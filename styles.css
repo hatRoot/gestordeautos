@@ -6143,3 +6143,35 @@ main {
         padding: 1.5rem 1.2rem !important;
     }
 }
+
+/* 5. Header Contrast Hairline Outline (Desktop & Mobile over white backgrounds) */
+.header .site-title,
+.header .nav-links a,
+.header .lang-btn {
+    paint-order: stroke fill;
+    -webkit-text-stroke: 0.85px rgba(15, 23, 42, 0.45);
+    text-shadow: 0 1px 1.5px rgba(15, 23, 42, 0.16);
+}
+
+.header .site-title span,
+.header .nav-links a:hover,
+.header .lang-btn:hover {
+    -webkit-text-stroke: 0;
+    text-shadow: none;
+}
+
+.header .header-slogan {
+    paint-order: stroke fill;
+    -webkit-text-stroke: 0.45px rgba(15, 23, 42, 0.35);
+    text-shadow: 0 1px 1.5px rgba(15, 23, 42, 0.14);
+}
+
+.header.scrolled .lang-btn,
+.header.scrolled .mobile-menu-toggle {
+    box-shadow: 0 0 0 0.75px rgba(15, 23, 42, 0.25), 0 1px 2px rgba(15, 23, 42, 0.12);
+}
+
+.header .mobile-menu-toggle i {
+    paint-order: stroke fill;
+    -webkit-text-stroke: 0.8px rgba(15, 23, 42, 0.45);
+}
