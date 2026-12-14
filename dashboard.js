@@ -460,7 +460,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (filterPills) filterPills.style.display = 'none';
                 btnNewItem.style.display = 'none';
                 if (sociosView) sociosView.style.display = 'flex';
-                viewTitleH2.textContent = 'Socios QR y Lavados Gratis';
+                viewTitleH2.textContent = 'Sistema de Gestión de Trámites Auto Lavado';
                 viewSubtitle.textContent = 'Control de folios consecutivos, comisiones ($500), escaneo en caja y canje con PIN.';
                 if (window.gaSociosModule) {
                     await window.gaSociosModule.activate();
