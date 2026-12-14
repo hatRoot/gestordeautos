@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Pase Verde de Lavado Gratis | Gestor de Autos</title>
+    <link rel="icon" type="image/png" href="assets/images/favicon.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
+            background: radial-gradient(circle at top, #1e293b 0%, #0f172a 70%);
+            color: #f8fafc;
+            min-height: 100vh;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+        .page-wrap {
+            max-width: 440px;
+            margin: 0 auto;
+            padding: 20px 16px 40px;
+        }
+        .top-mini-brand {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+        .top-mini-brand img {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+        .top-mini-brand span {
+            font-weight: 800;
+            font-size: 0.98rem;
+            letter-spacing: -0.3px;
+        }
+        .top-mini-brand b { color: #3b82f6; }
+
+        /* Gate Card (Google Maps Review Step) */
+        .gate-card {
+            background: #ffffff;
+            color: #0f172a;
+            border-radius: 24px;
+            padding: 24px 20px;
+            box-shadow: 0 24px 50px rgba(0, 0, 0, 0.4);
+            text-align: center;
+        }
+        .gate-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #dcfce7;
+            color: #15803d;
+            font-size: 0.76rem;
+            font-weight: 800;
+            padding: 5px 12px;
+            border-radius: 999px;
+            margin-bottom: 12px;
+        }
+        .gate-card h1 {
+            font-size: 1.25rem;
+            line-height: 1.25;
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+        .gate-card p {
+            font-size: 0.88rem;
+            color: #475569;
+            line-height: 1.45;
+            margin-bottom: 16px;
+        }
+        .gate-folio-chip {
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            padding: 10px 12px;
+            margin-bottom: 16px;
+            font-size: 0.85rem;
+            color: #334155;
+        }
+        .gate-folio-chip strong { color: #0f172a; }
+        .btn-maps {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            padding: 14px 16px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 0.94rem;
+            text-decoration: none;
+            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+            margin-bottom: 14px;
+            cursor: pointer;
+            border: none;
+        }
+        .reviewer-input {
+            width: 100%;
+            padding: 11px 12px;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 12px;
+            font-size: 0.88rem;
+            margin-bottom: 10px;
+            display: none;
+        }
+        .btn-unlock {
+            width: 100%;
+            padding: 13px 16px;
+            border-radius: 980px;
+            border: none;
+            background: linear-gradient(180deg, #34c759 0%, #248a3d 100%);
+            color: #ffffff;
+            font-weight: 800;
+            font-size: 0.94rem;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(52, 199, 89, 0.32);
+            transition: opacity 0.2s ease;
+        }
+        .btn-unlock:disabled {
+            background: #cbd5e1;
+            color: #64748b;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        /* Apple Wallet Pass Card (Verde Apple) */
+        .apple-wallet-pass {
+            position: relative;
+            background: linear-gradient(155deg, #34c759 0%, #28a745 55%, #1e7e34 100%);
+            border-radius: 26px;
+            padding: 22px 18px 20px;
+            color: #ffffff;
+            box-shadow: 0 24px 56px rgba(20, 83, 45, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+            overflow: hidden;
+            display: none;
+        }
+        .apple-wallet-pass::before {
+            content: "";
+            position: absolute;
+            top: -80px;
+            left: -40px;
+            width: 280px;
+            height: 220px;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 70%);
+            pointer-events: none;
+        }
+        .pass-header {
+            position: relative;
+            z-index: 1;
+        }
+        .pass-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.22);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+        .pass-brand-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .pass-title {
+            font-size: 1.32rem;
+            font-weight: 900;
+            letter-spacing: -0.4px;
+            line-height: 1.15;
+        }
+        .pass-partner {
+            font-size: 0.85rem;
+            font-weight: 600;
+            opacity: 0.92;
+            margin-top: 3px;
+        }
+        .pass-divider {
+            position: relative;
+            margin: 16px -18px;
+            border-top: 2px dashed rgba(255, 255, 255, 0.4);
+        }
+        .pass-divider::before,
+        .pass-divider::after {
+            content: "";
+            position: absolute;
+            top: -11px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #0f172a;
+        }
+        .pass-divider::before { left: -10px; }
+        .pass-divider::after { right: -10px; }
+
+        .qr-white-box {
+            background: #ffffff;
+            border-radius: 18px;
+            padding: 16px;
+            width: 222px;
+            height: 222px;
+            margin: 0 auto 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.2);
+        }
+        .qr-white-box img, .qr-white-box canvas {
+            width: 190px !important;
+            height: 190px !important;
+            display: block;
+        }
+        .qr-caption {
+            text-align: center;
+            font-size: 0.78rem;
+            font-weight: 600;
+            opacity: 0.95;
+            margin-bottom: 14px;
+        }
+        .pass-data-panel {
+            background: rgba(6, 40, 16, 0.28);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            border-radius: 16px;
+            padding: 14px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px 10px;
+        }
+        .pass-field.full { grid-column: span 2; }
+        .pass-field label {
+            display: block;
+            font-size: 0.66rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            opacity: 0.78;
+            margin-bottom: 2px;
+        }
+        .pass-field strong {
+            display: block;
+            font-size: 0.95rem;
+            font-weight: 800;
+            word-break: break-word;
+        }
+        .pin-badge {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.22);
+            padding: 2px 10px;
+            border-radius: 8px;
+            letter-spacing: 2px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        }
+        .pass-actions {
+            margin-top: 14px;
+            display: grid;
+            gap: 8px;
+        }
+        .btn-save-png {
+            width: 100%;
+            border: none;
+            border-radius: 980px;
+            padding: 12px 16px;
+            background: #ffffff;
+            color: #166534;
+            font-weight: 800;
+            font-size: 0.92rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+        }
+        .pass-security-note {
+            text-align: center;
+            font-size: 0.72rem;
+            opacity: 0.9;
+            margin-top: 6px;
+            line-height: 1.35;
+        }
+
+        /* Status Card (Used / Expired / Invalid / Pending) */
+        .status-card {
+            display: none;
+            background: #ffffff;
+            color: #0f172a;
+            border-radius: 24px;
+            padding: 26px 20px;
+            text-align: center;
+            box-shadow: 0 24px 50px rgba(0, 0, 0, 0.4);
+        }
+        .status-icon-circle {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            margin: 0 auto 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.7rem;
+        }
+        .status-card.danger .status-icon-circle { background: #fee2e2; color: #dc2626; }
+        .status-card.warn .status-icon-circle { background: #fef3c7; color: #d97706; }
+        .status-card h2 { font-size: 1.2rem; font-weight: 800; margin-bottom: 8px; }
+        .status-card p { font-size: 0.88rem; color: #475569; line-height: 1.45; margin-bottom: 14px; }
+        .btn-wa-support {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: #25d366;
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 0.88rem;
+            padding: 11px 18px;
+            border-radius: 980px;
+            text-decoration: none;
+        }
+        .terms-box {
+            margin-top: 14px;
+            font-size: 0.76rem;
+            color: rgba(255, 255, 255, 0.82);
+        }
+        .terms-box summary {
+            cursor: pointer;
+            text-align: center;
+            font-weight: 700;
+            padding: 6px;
+        }
+        .terms-box p {
+            margin-top: 6px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 12px;
+            padding: 10px 12px;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+    <div class="page-wrap">
+        <div class="top-mini-brand">
+            <img src="assets/images/logo1.png" alt="Gestor de Autos">
+            <span>GESTOR DE <b>AUTOS</b></span>
+        </div>
+
+        <!-- Loading -->
+        <div id="loadingBox" class="gate-card">
+            <i class="fas fa-spinner fa-spin" style="font-size: 1.6rem; color: #2563eb; margin-bottom: 10px;"></i>
+            <p style="margin: 0;">Verificando tu pase oficial...</p>
+        </div>
+
+        <!-- Step 1: Google Maps Review Gate -->
+        <section id="gateCard" class="gate-card" style="display: none;">
+            <span class="gate-badge"><i class="fas fa-check-circle"></i> Trámite Concluido</span>
+            <h1>¡Felicidades <span id="gateClientName">Cliente</span>!<br>Activa tu Lavado Gratis</h1>
+            <p>
+                Tu trámite vehicular ha concluido con éxito. Para desbloquear tu <strong>Cupón Verde Apple + QR</strong>, califica tu experiencia con Gestor de Autos en Google Maps y regresa a esta ventana.
+            </p>
+
+            <div class="gate-folio-chip">
+                Folio: <strong id="gateFolio">—</strong> · Sucursal: <strong id="gatePartner">—</strong>
+            </div>
+
+            <a id="btnGoogleReview" href="https://maps.app.goo.gl/HEGvNwtQ4kYn3rpS7" target="_blank" rel="noopener" class="btn-maps">
+                <i class="fas fa-star" style="color: #fde047;"></i>
+                <span>1. Calificar experiencia en Google Maps</span>
+            </a>
+
+            <input type="text" id="reviewerNameInput" class="reviewer-input" placeholder="Nombre de perfil con el que calificaste (opcional)" maxlength="60">
+
+            <button type="button" id="btnUnlockPass" class="btn-unlock" disabled>
+                <i class="fas fa-lock"></i> <span>Primero toca el botón de Google Maps</span>
+            </button>
+        </section>
+
+        <!-- Step 2: Apple Wallet Green Coupon -->
+        <article id="applePassCard" class="apple-wallet-pass">
+            <div class="pass-header">
+                <span class="pass-pill"><i class="fas fa-sparkles"></i> Pase Oficial · Lavado Básico Gratis</span>
+                <div class="pass-brand-row">
+                    <div>
+                        <div class="pass-title">GESTOR DE AUTOS</div>
+                        <div class="pass-partner" id="passPartnerName">Autolavado Aliado #1</div>
+                    </div>
+                    <img src="assets/images/logo1.png" alt="Logo" style="width: 44px; height: 44px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.45);">
+                </div>
+            </div>
+
+            <div class="pass-divider"></div>
+
+            <div class="qr-white-box" id="passQrBox"></div>
+            <div class="qr-caption">Presenta este QR en caja (uso único · no se canjea fuera de sucursal)</div>
+
+            <div class="pass-data-panel">
+                <div class="pass-field full">
+                    <label>Titular / Cliente</label>
+                    <strong id="passClientName">—</strong>
+                </div>
+                <div class="pass-field">
+                    <label>Folio Oficial</label>
+                    <strong id="passFolio">—</strong>
+                </div>
+                <div class="pass-field">
+                    <label>PIN de Respaldo</label>
+                    <strong><span class="pin-badge" id="passPin">••••</span></strong>
+                </div>
+                <div class="pass-field">
+                    <label>Trámite Concluido</label>
+                    <strong id="passConcludedDate">—</strong>
+                </div>
+                <div class="pass-field">
+                    <label>Válido Hasta</label>
+                    <strong id="passExpiresDate">—</strong>
+                </div>
+            </div>
+
+            <div class="pass-actions">
+                <button type="button" id="btnDownloadPassPng" class="btn-save-png">
+                    <i class="fas fa-download"></i> Guardar Ticket en Imagen (PNG)
+                </button>
+                <div class="pass-security-note">
+                    En caso de falla de cámara o pantalla dañada, dicta tu <strong>Folio + PIN</strong> en la caja del autolavado.
+                </div>
+            </div>
+        </article>
+
+        <!-- Status Card (Used / Expired / Not concluded / Invalid) -->
+        <section id="statusCard" class="status-card">
+            <div class="status-icon-circle" id="statusIconBox"><i class="fas fa-info-circle"></i></div>
+            <h2 id="statusTitle">—</h2>
+            <p id="statusDesc">—</p>
+            <div id="statusMetaBox" class="gate-folio-chip" style="display: none;"></div>
+            <a id="btnWaSupport" href="https://wa.me/525535757364" target="_blank" rel="noopener" class="btn-wa-support">
+                <i class="fab fa-whatsapp"></i> Soporte por WhatsApp
+            </a>
+        </section>
+
+        <details class="terms-box" id="termsAccordion" style="display: none;">
+            <summary>Leer términos de la promoción</summary>
+            <p id="passTermsText"></p>
+        </details>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-client.js"></script>
+    <script src="qrcode.min.js"></script>
+    <script src="partners-service.js?v=1"></script>
+    <script>
+        (function () {
+            const params = new URLSearchParams(window.location.search);
+            const rawToken = params.get('t') || '';
+
+            const loadingBox = document.getElementById('loadingBox');
+            const gateCard = document.getElementById('gateCard');
+            const applePassCard = document.getElementById('applePassCard');
+            const statusCard = document.getElementById('statusCard');
+            const termsAccordion = document.getElementById('termsAccordion');
+            const passTermsText = document.getElementById('passTermsText');
+
+            const btnGoogleReview = document.getElementById('btnGoogleReview');
+            const reviewerNameInput = document.getElementById('reviewerNameInput');
+            const btnUnlockPass = document.getElementById('btnUnlockPass');
+            const btnDownloadPassPng = document.getElementById('btnDownloadPassPng');
+
+            let currentPass = null;
+            let countdownTimer = null;
+
+            function showStatus(kind, iconClass, title, desc, metaText) {
+                loadingBox.style.display = 'none';
+                gateCard.style.display = 'none';
+                applePassCard.style.display = 'none';
+                statusCard.className = `status-card ${kind}`;
+                statusCard.style.display = 'block';
+                document.getElementById('statusIconBox').innerHTML = `<i class="${iconClass}"></i>`;
+                document.getElementById('statusTitle').textContent = title;
+                document.getElementById('statusDesc').textContent = desc;
+                const metaEl = document.getElementById('statusMetaBox');
+                if (metaText) {
+                    metaEl.textContent = metaText;
+                    metaEl.style.display = 'block';
+                } else {
+                    metaEl.style.display = 'none';
+                }
+                const waText = `Hola, tengo una consulta sobre mi pase de lavado${currentPass?.folio ? ` (Folio ${currentPass.folio})` : ''}.`;
+                document.getElementById('btnWaSupport').href = `https://wa.me/${window.gaPartners.WHATSAPP_NUMBER}?text=${encodeURIComponent(waText)}`;
+            }
+
+            function renderApplePass(data) {
+                currentPass = data;
+                loadingBox.style.display = 'none';
+                gateCard.style.display = 'none';
+                statusCard.style.display = 'none';
+                applePassCard.style.display = 'block';
+
+                document.getElementById('passPartnerName').textContent = data.partner_name || 'Autolavado Aliado';
+                document.getElementById('passClientName').textContent = data.client_name || 'Cliente';
+                document.getElementById('passFolio').textContent = data.folio || '—';
+                document.getElementById('passPin').textContent = data.redeem_pin || '••••';
+                document.getElementById('passConcludedDate').textContent = window.gaPartners.formatDateMx(data.concluded_at, false);
+                document.getElementById('passExpiresDate').textContent = window.gaPartners.formatDateMx(data.expires_at, false);
+
+                const qrBox = document.getElementById('passQrBox');
+                qrBox.innerHTML = '';
+                const qrUrl = window.gaPartners.buildCanjeUrl(rawToken);
+                if (typeof QRCode !== 'undefined') {
+                    new QRCode(qrBox, {
+                        text: qrUrl,
+                        width: 190,
+                        height: 190,
+                        colorDark: '#0f172a',
+                        colorLight: '#ffffff',
+                        correctLevel: QRCode.CorrectLevel.M
+                    });
+                }
+            }
+
+            function handlePassData(data) {
+                currentPass = data;
+                if (!data || !data.ok) {
+                    showStatus(
+                        'danger',
+                        'fas fa-times-circle',
+                        'Pase no encontrado o reemplazado',
+                        data?.message || 'Este enlace no corresponde a un pase activo. Si extraviaste tu boleto, solicita reenvío a tu gestor por WhatsApp.'
+                    );
+                    return;
+                }
+
+                if (data.promo_terms) {
+                    passTermsText.textContent = data.promo_terms;
+                    termsAccordion.style.display = 'block';
+                }
+
+                if (data.redeemed_at) {
+                    showStatus(
+                        'danger',
+                        'fas fa-ban',
+                        'QR YA USADO',
+                        'Este boleto ya fue canjeado en caja anteriormente y la promoción quedó cerrada.',
+                        `Folio: ${data.folio} · Canjeado: ${window.gaPartners.formatDateMx(data.redeemed_at, true)}`
+                    );
+                    return;
+                }
+
+                if (data.status !== 'concluido') {
+                    showStatus(
+                        'warn',
+                        'fas fa-hourglass-half',
+                        'Trámite aún en proceso',
+                        'Tu pase verde se habilitará automáticamente en cuanto concluyamos tu trámite vehicular.',
+                        `Folio: ${data.folio} · Estatus actual: ${data.status}`
+                    );
+                    return;
+                }
+
+                if (data.expires_at && new Date(data.expires_at).getTime() < Date.now()) {
+                    showStatus(
+                        'warn',
+                        'fas fa-calendar-times',
+                        'Promoción vencida',
+                        'La vigencia de este boleto expiró.',
+                        `Folio: ${data.folio} · Venció el ${window.gaPartners.formatDateMx(data.expires_at, false)}`
+                    );
+                    return;
+                }
+
+                if (data.review_unlocked) {
+                    renderApplePass(data);
+                    return;
+                }
+
+                // Mostrar puerta de reseña en Google Maps
+                loadingBox.style.display = 'none';
+                gateCard.style.display = 'block';
+                document.getElementById('gateClientName').textContent = data.client_name || 'Cliente';
+                document.getElementById('gateFolio').textContent = data.folio || '—';
+                document.getElementById('gatePartner').textContent = data.partner_name || 'Autolavado Aliado';
+                btnGoogleReview.href = window.gaPartners.GOOGLE_MAPS_REVIEW_URL;
+            }
+
+            btnGoogleReview.addEventListener('click', () => {
+                if (countdownTimer) return;
+                reviewerNameInput.style.display = 'block';
+                let seconds = 8;
+                btnUnlockPass.disabled = true;
+                btnUnlockPass.innerHTML = `<i class="fas fa-clock"></i> <span>Espera ${seconds}s mientras calificas...</span>`;
+
+                countdownTimer = setInterval(() => {
+                    seconds -= 1;
+                    if (seconds > 0) {
+                        btnUnlockPass.innerHTML = `<i class="fas fa-clock"></i> <span>Espera ${seconds}s mientras calificas...</span>`;
+                    } else {
+                        clearInterval(countdownTimer);
+                        countdownTimer = null;
+                        btnUnlockPass.disabled = false;
+                        btnUnlockPass.innerHTML = '<i class="fas fa-unlock-alt"></i> <span>2. Generar mi Pase Verde Apple + QR</span>';
+                    }
+                }, 1000);
+            });
+
+            btnUnlockPass.addEventListener('click', async () => {
+                btnUnlockPass.disabled = true;
+                btnUnlockPass.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Generando cupón...</span>';
+                const updated = await window.gaPartners.markReviewStep(rawToken, reviewerNameInput.value.trim());
+                handlePassData(updated);
+            });
+
+            btnDownloadPassPng.addEventListener('click', () => {
+                if (!currentPass) return;
+                window.gaPartners.downloadApplePassPng(currentPass, document.getElementById('passQrBox'));
+            });
+
+            async function init() {
+                if (!rawToken) {
+                    showStatus('danger', 'fas fa-exclamation-triangle', 'Enlace incompleto', 'Falta el código de pase en el enlace.');
+                    return;
+                }
+                const data = await window.gaPartners.getWashPass(rawToken);
+                handlePassData(data);
+            }
+
+            init();
+        })();
+    </script>
+</body>
+</html>

@@ -281,10 +281,9 @@
             <p>Gestor de Autos • Sistema de Módulos</p>
         </div>
 
-        <!-- Pestañas para Iniciar Sesión o Registrarse -->
-        <div class="auth-tabs">
-            <button type="button" class="auth-tab active" id="tabLogin" onclick="switchMode('login')">Iniciar Sesión</button>
-            <button type="button" class="auth-tab" id="tabSignup" onclick="switchMode('signup')">Crear Cuenta</button>
+        <!-- Acceso exclusivo para usuarios autorizados (Admin y Socios) -->
+        <div class="auth-tabs" style="justify-content: center;">
+            <button type="button" class="auth-tab active" id="tabLogin" style="cursor: default;">Acceso Autorizado · Admin / Socio</button>
         </div>
 
         <div id="alertBox" class="alert-msg"></div>
@@ -332,46 +331,47 @@
     <script src="db.js"></script>
     
     <script>
-        let currentMode = 'login'; // 'login' o 'signup'
         const loginForm = document.getElementById('loginForm');
         const alertBox = document.getElementById('alertBox');
         const btnSubmit = document.getElementById('btnSubmit');
-        const btnText = document.getElementById('btnText');
-        const tabLogin = document.getElementById('tabLogin');
-        const tabSignup = document.getElementById('tabSignup');
 
-        // Detectar si el usuario viene de un enlace de confirmación de Supabase
+        function getSafeRedirectUrl() {
+            const params = new URLSearchParams(window.location.search);
+            const raw = params.get('redirect');
+            if (!raw) return 'dashboard.html';
+            try {
+                const parsed = new URL(raw, window.location.origin);
+                if (parsed.origin === window.location.origin) return parsed.href;
+            } catch (e) { /* noop */ }
+            return 'dashboard.html';
+        }
+
+        // Redirigir si ya existe sesión activa verificada
         window.addEventListener('DOMContentLoaded', async () => {
             try {
                 if (window.gaSupabase && window.gaSupabase.client) {
                     const { data: { session } } = await window.gaSupabase.client.auth.getSession();
                     if (session && session.user) {
+                        const profile = await window.gaSupabase.getProfile();
+                        if (profile && profile.role === 'unauthorized') {
+                            showAlert('Tu usuario aún no tiene un perfil asignado en Supabase (tabla profiles). Contacta al administrador.', 'error');
+                            return;
+                        }
                         localStorage.setItem('ga_active_session', JSON.stringify({
-                            user: session.user.email,
+                            user: profile?.full_name || session.user.email,
+                            email: session.user.email,
+                            role: profile?.role || 'admin',
+                            partner_id: profile?.partner_id || null,
                             loginTime: Date.now(),
                             auth: true
                         }));
-                        window.location.href = 'dashboard.html';
+                        window.location.href = getSafeRedirectUrl();
                     }
                 }
             } catch (e) {
                 console.warn(e);
             }
         });
-
-        function switchMode(mode) {
-            currentMode = mode;
-            alertBox.style.display = 'none';
-            if (mode === 'login') {
-                tabLogin.classList.add('active');
-                tabSignup.classList.remove('active');
-                btnText.textContent = 'Iniciar Sesión';
-            } else {
-                tabSignup.classList.add('active');
-                tabLogin.classList.remove('active');
-                btnText.textContent = 'Crear Cuenta y Entrar';
-            }
-        }
 
         loginForm.addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -385,53 +385,40 @@
                 return;
             }
 
-            btnSubmit.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${currentMode === 'login' ? 'Iniciando sesión...' : 'Creando cuenta...'}`;
+            btnSubmit.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Iniciando sesión...';
             btnSubmit.disabled = true;
 
             try {
-                if (currentMode === 'signup') {
-                    // REGISTRO EN SUPABASE
-                    const { data, error } = await window.gaSupabase.signUp(email, password);
-                    if (error) {
-                        if (error.message.includes('User already registered')) {
-                            throw new Error('Este correo ya está registrado en Supabase. Haz clic en "Iniciar Sesión".');
-                        }
-                        throw error;
+                const { error } = await window.gaSupabase.login(email, password);
+                if (error) {
+                    if (error.message.includes('Email logins are disabled')) {
+                        throw new Error('El inicio por correo está deshabilitado en Supabase.');
                     }
+                    if (error.message.includes('Email not confirmed')) {
+                        throw new Error('Tu correo requiere confirmación en Supabase.');
+                    }
+                    if (error.message.includes('Invalid login credentials')) {
+                        throw new Error('Credenciales incorrectas o usuario no dado de alta por el administrador.');
+                    }
+                    throw error;
+                }
 
-                    // Si Supabase devuelve usuario pero la sesión es null (requiere confirmación por correo)
-                    if (data?.user && !data?.session) {
-                        showAlert('¡Cuenta creada! Revisa tu correo para confirmarla, o desactiva "Confirm email" en Supabase para entrar directo.', 'success');
-                        btnSubmit.innerHTML = '<span>Crear Cuenta y Entrar</span> <i class="fas fa-arrow-right"></i>';
-                        btnSubmit.disabled = false;
-                        return;
-                    }
-
-                } else {
-                    // INICIO DE SESIÓN EN SUPABASE
-                    const { data, error } = await window.gaSupabase.login(email, password);
-                    if (error) {
-                        if (error.message.includes('Email logins are disabled')) {
-                            throw new Error('El inicio por correo está deshabilitado en Supabase. En tu panel de Supabase ve a Sign In / Providers > Email y activa el interruptor "Enable Email Provider".');
-                        }
-                        if (error.message.includes('Email not confirmed')) {
-                            throw new Error('Tu correo requiere confirmación. Desactiva "Confirm email" en tu panel de Supabase para entrar sin confirmación previa.');
-                        }
-                        if (error.message.includes('Invalid login credentials')) {
-                            throw new Error('Contraseña incorrecta o usuario no registrado. Si no te has registrado, selecciona "Crear Cuenta".');
-                        }
-                        throw error;
-                    }
+                const profile = await window.gaSupabase.getProfile();
+                if (profile && profile.role === 'unauthorized') {
+                    await window.gaSupabase.logout();
+                    throw new Error('Tu usuario no tiene un rol asignado en la tabla profiles de Supabase.');
                 }
 
                 // Guardar registro de acceso en la base de datos
                 if (window.appDB) {
-                    await window.appDB.registrarAcceso(email, 'Autenticado con Supabase');
+                    await window.appDB.registrarAcceso(email, `Rol: ${profile?.role || 'admin'}`);
                 }
 
-                // Guardar la sesión activa
                 const sessionData = {
-                    user: email,
+                    user: profile?.full_name || email,
+                    email: email,
+                    role: profile?.role || 'admin',
+                    partner_id: profile?.partner_id || null,
                     loginTime: Date.now(),
                     auth: true
                 };
@@ -445,13 +432,13 @@
                 showAlert('Acceso autorizado. Entrando al Dashboard...', 'success');
 
                 setTimeout(() => {
-                    window.location.href = 'dashboard.html';
+                    window.location.href = getSafeRedirectUrl();
                 }, 300);
 
             } catch (err) {
                 console.error(err);
                 showAlert(err.message || 'Error al autenticar con la base de datos.', 'error');
-                btnSubmit.innerHTML = `<span>${currentMode === 'login' ? 'Iniciar Sesión' : 'Crear Cuenta y Entrar'}</span> <i class="fas fa-arrow-right"></i>`;
+                btnSubmit.innerHTML = '<span>Iniciar Sesión</span> <i class="fas fa-arrow-right"></i>';
                 btnSubmit.disabled = false;
             }
         });

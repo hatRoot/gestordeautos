@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Validación en Caja | Gestor de Autos</title>
+    <link rel="icon" type="image/png" href="assets/images/favicon.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
+            background: #0f172a;
+            color: #f8fafc;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            overflow-x: hidden;
+        }
+        .scan-card {
+            width: 100%;
+            max-width: 440px;
+            background: #ffffff;
+            color: #0f172a;
+            border-radius: 24px;
+            padding: 28px 22px;
+            text-align: center;
+            box-shadow: 0 24px 50px rgba(0, 0, 0, 0.45);
+        }
+        .icon-circle {
+            width: 76px;
+            height: 76px;
+            border-radius: 50%;
+            margin: 0 auto 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.1rem;
+        }
+        .scan-card.ok .icon-circle { background: #dcfce7; color: #16a34a; }
+        .scan-card.danger .icon-circle { background: #fee2e2; color: #dc2626; }
+        .scan-card.warn .icon-circle { background: #fef3c7; color: #d97706; }
+        .scan-card.info .icon-circle { background: #dbeafe; color: #2563eb; }
+        h1 { font-size: 1.3rem; font-weight: 900; margin-bottom: 10px; line-height: 1.25; }
+        p { font-size: 0.9rem; color: #475569; line-height: 1.45; margin-bottom: 16px; }
+        .detail-box {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 14px;
+            padding: 12px 14px;
+            margin-bottom: 18px;
+            text-align: left;
+            font-size: 0.86rem;
+            display: none;
+        }
+        .detail-box div { margin-bottom: 5px; }
+        .detail-box div:last-child { margin-bottom: 0; }
+        .btn-action {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            padding: 13px 16px;
+            border-radius: 980px;
+            background: #2563eb;
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 0.94rem;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div id="scanCard" class="scan-card info">
+        <div class="icon-circle" id="iconCircle"><i class="fas fa-spinner fa-spin"></i></div>
+        <h1 id="resultTitle">Verificando pase...</h1>
+        <p id="resultDesc">Comprobando sesión autorizada de caja...</p>
+        <div id="detailBox" class="detail-box"></div>
+        <a id="actionBtn" href="dashboard.html" class="btn-action" style="display: none;">Ir al Dashboard</a>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-client.js"></script>
+    <script src="partners-service.js?v=1"></script>
+    <script>
+        (function () {
+            const params = new URLSearchParams(window.location.search);
+            const token = params.get('t') || '';
+            const scanCard = document.getElementById('scanCard');
+            const iconCircle = document.getElementById('iconCircle');
+            const resultTitle = document.getElementById('resultTitle');
+            const resultDesc = document.getElementById('resultDesc');
+            const detailBox = document.getElementById('detailBox');
+            const actionBtn = document.getElementById('actionBtn');
+
+            function renderResult(kind, icon, title, desc, rows, btnLabel, btnHref) {
+                scanCard.className = `scan-card ${kind}`;
+                iconCircle.innerHTML = `<i class="${icon}"></i>`;
+                resultTitle.textContent = title;
+                resultDesc.textContent = desc;
+                if (rows && rows.length > 0) {
+                    detailBox.innerHTML = rows.map(([k, v]) =>
+                        `<div><strong>${window.gaPartners.escapeHtml(k)}:</strong> ${window.gaPartners.escapeHtml(v)}</div>`
+                    ).join('');
+                    detailBox.style.display = 'block';
+                }
+                if (btnLabel) {
+                    actionBtn.textContent = btnLabel;
+                    actionBtn.href = btnHref;
+                    actionBtn.style.display = 'inline-flex';
+                }
+            }
+
+            async function run() {
+                if (!token) {
+                    renderResult('danger', 'fas fa-times-circle', 'QR Incompleto', 'Este enlace no incluye un código de ticket válido.');
+                    return;
+                }
+
+                // Verificar si el dispositivo actual tiene sesión de cajero/admin (evita que clientes quemen su QR por error)
+                let supaSession = null;
+                if (window.gaSupabase) {
+                    supaSession = await window.gaSupabase.getSession();
+                }
+                const localSession = JSON.parse(localStorage.getItem('ga_active_session') || sessionStorage.getItem('ga_active_session') || 'null');
+                const hasAuth = Boolean((supaSession && supaSession.user) || (localSession && localSession.auth));
+
+                if (!hasAuth) {
+                    const pass = await window.gaPartners.getWashPass(token);
+                    if (pass && pass.ok && pass.redeemed_at) {
+                        renderResult(
+                            'danger',
+                            'fas fa-ban',
+                            'QR YA USADO',
+                            'Este lavado gratis ya fue canjeado anteriormente y el boleto quedó cerrado.',
+                            [
+                                ['Folio', pass.folio],
+                                ['Canjeado el', window.gaPartners.formatDateMx(pass.redeemed_at, true)]
+                            ]
+                        );
+                        return;
+                    }
+                    renderResult(
+                        'info',
+                        'fas fa-shield-alt',
+                        'Validación Exclusiva en Caja',
+                        'Este QR NO se canjea desde el celular del cliente. Muéstralo en caja del autolavado autorizado para validarlo.',
+                        pass && pass.ok ? [['Folio', pass.folio], ['Sucursal', pass.partner_name]] : [],
+                        '¿Eres cajero? Iniciar sesión',
+                        `login.html?redirect=${encodeURIComponent(window.location.href)}`
+                    );
+                    return;
+                }
+
+                // Si hay sesión autorizada, ejecutar canje atómico único
+                const res = await window.gaPartners.redeemWashPass({ token });
+                if (res.ok) {
+                    renderResult(
+                        'ok',
+                        'fas fa-check-circle',
+                        'FOLIO ORIGINAL · LAVADO AUTORIZADO',
+                        'Trámite concluido verificado. El QR y la promoción quedan cerrados permanentemente.',
+                        [
+                            ['Folio', res.folio],
+                            ['Cliente', res.client_name],
+                            ['Servicio', res.service_interest],
+                            ['Trámite concluido', window.gaPartners.formatDateMx(res.concluded_at, false)],
+                            ['Canjeado ahora', window.gaPartners.formatDateMx(res.redeemed_at, true)]
+                        ],
+                        'Volver al Dashboard de Caja',
+                        'dashboard.html'
+                    );
+                } else if (res.code === 'ALREADY_REDEEMED') {
+                    renderResult(
+                        'danger',
+                        'fas fa-ban',
+                        'QR YA USADO',
+                        res.message || 'Este QR ya fue canjeado anteriormente.',
+                        [
+                            ['Folio', res.folio || '—'],
+                            ['Cliente', res.client_name || '—'],
+                            ['Canjeado el', window.gaPartners.formatDateMx(res.redeemed_at, true)]
+                        ],
+                        'Volver al Dashboard',
+                        'dashboard.html'
+                    );
+                } else if (res.code === 'NOT_CONCLUDED' || res.code === 'EXPIRED') {
+                    renderResult(
+                        'warn',
+                        'fas fa-exclamation-triangle',
+                        res.code === 'EXPIRED' ? 'Promoción Vencida' : 'Trámite No Concluido',
+                        res.message,
+                        res.folio ? [['Folio', res.folio], ['Cliente', res.client_name || '—']] : [],
+                        'Volver al Dashboard',
+                        'dashboard.html'
+                    );
+                } else {
+                    renderResult(
+                        'danger',
+                        'fas fa-times-circle',
+                        'QR No Válido',
+                        res.message || 'El código escaneado no corresponde a un pase autorizado.',
+                        [],
+                        'Volver al Dashboard',
+                        'dashboard.html'
+                    );
+                }
+            }
+
+            run();
+        })();
+    </script>
+</body>
+</html>

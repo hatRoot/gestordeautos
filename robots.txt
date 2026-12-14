@@ -6,6 +6,12 @@ Disallow: /dashboard.html
 Disallow: /dashboard.css
 Disallow: /dashboard.js
 Disallow: /login.html
+Disallow: /qr.html
+Disallow: /ticket.html
+Disallow: /canje.html
+Disallow: /partners-service.js
+Disallow: /partners-module.js
+Disallow: /supabase-partners-setup.sql
 Disallow: /harness/
 
 Sitemap: https://gestordeautos.com.mx/sitemap.xml

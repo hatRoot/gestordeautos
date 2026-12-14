@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Pase Preferencial · Lavado Gratis | Gestor de Autos</title>
+    <link rel="icon" type="image/png" href="assets/images/favicon.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+            background: linear-gradient(160deg, #0b1329 0%, #172554 48%, #0f172a 100%);
+            color: #f8fafc;
+            min-height: 100vh;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+        .qr-wrap {
+            max-width: 500px;
+            margin: 0 auto;
+            padding: 20px 16px 40px;
+        }
+        .brand-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+        .brand-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .brand-logo {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid rgba(255, 255, 255, 0.25);
+        }
+        .brand-title {
+            font-size: 1.05rem;
+            font-weight: 800;
+            letter-spacing: -0.3px;
+        }
+        .brand-title span { color: #3b82f6; }
+        .partner-pill {
+            font-size: 0.72rem;
+            font-weight: 700;
+            background: rgba(52, 199, 89, 0.16);
+            color: #86efac;
+            border: 1px solid rgba(52, 199, 89, 0.4);
+            padding: 5px 10px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+        .main-card {
+            background: #ffffff;
+            color: #0f172a;
+            border-radius: 22px;
+            padding: 22px 18px;
+            box-shadow: 0 22px 48px rgba(0, 0, 0, 0.35);
+        }
+        .promo-banner {
+            background: linear-gradient(135deg, #34c759 0%, #1e7e34 100%);
+            color: #ffffff;
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 18px;
+            box-shadow: 0 10px 24px rgba(36, 138, 61, 0.28);
+        }
+        .promo-kicker {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 4px 10px;
+            border-radius: 999px;
+            margin-bottom: 8px;
+        }
+        .promo-banner h1 {
+            font-size: 1.24rem;
+            line-height: 1.25;
+            font-weight: 800;
+            margin-bottom: 6px;
+        }
+        .promo-banner p {
+            font-size: 0.84rem;
+            line-height: 1.38;
+            opacity: 0.94;
+        }
+        .section-label {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #334155;
+            margin-bottom: 10px;
+            display: block;
+        }
+        .service-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+        .service-chip {
+            border: 1.5px solid #cbd5e1;
+            background: #f8fafc;
+            color: #1e293b;
+            border-radius: 12px;
+            padding: 10px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.18s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .service-chip i { color: #2563eb; font-size: 0.95rem; flex-shrink: 0; }
+        .service-chip.active {
+            border-color: #2563eb;
+            background: #eff6ff;
+            color: #1e3a8a;
+            box-shadow: 0 0 0 1px #2563eb;
+        }
+        .service-chip.wide { grid-column: span 2; }
+        .input-field {
+            width: 100%;
+            padding: 11px 13px;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 12px;
+            font-size: 0.92rem;
+            margin-bottom: 14px;
+            outline: none;
+            color: #0f172a;
+        }
+        .input-field:focus { border-color: #2563eb; }
+        .btn-wa-activate {
+            width: 100%;
+            border: none;
+            border-radius: 980px;
+            background: linear-gradient(180deg, #25d366 0%, #128c7e 100%);
+            color: #ffffff;
+            font-size: 0.98rem;
+            font-weight: 700;
+            padding: 14px 18px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(37, 211, 102, 0.35);
+            transition: transform 0.15s ease;
+            text-align: center;
+        }
+        .btn-wa-activate:active { transform: scale(0.98); }
+        .btn-wa-activate:disabled { opacity: 0.65; cursor: wait; }
+        .folio-result {
+            display: none;
+            margin-top: 14px;
+            background: #f0fdf4;
+            border: 1.5px solid #4ade80;
+            border-radius: 14px;
+            padding: 14px;
+            text-align: center;
+        }
+        .folio-result code {
+            display: inline-block;
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: #15803d;
+            background: #ffffff;
+            padding: 5px 12px;
+            border-radius: 8px;
+            border: 1px dashed #22c55e;
+            margin: 6px 0;
+        }
+        .folio-result a {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 6px;
+            color: #15803d;
+            font-weight: 700;
+            font-size: 0.85rem;
+            text-decoration: underline;
+        }
+        .terms-details {
+            margin-top: 16px;
+            border-top: 1px solid #e2e8f0;
+            padding-top: 12px;
+            font-size: 0.8rem;
+            color: #475569;
+        }
+        .terms-details summary {
+            cursor: pointer;
+            font-weight: 700;
+            color: #1e40af;
+            list-style: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .terms-details p {
+            margin-top: 8px;
+            line-height: 1.45;
+            background: #f8fafc;
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+        }
+        .promos-section {
+            margin-top: 22px;
+        }
+        .promos-title {
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: #cbd5e1;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .promo-mini-list {
+            display: grid;
+            gap: 10px;
+        }
+        .promo-mini-card {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 14px;
+            padding: 12px 14px;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+        .promo-mini-card i {
+            color: #4ade80;
+            font-size: 1.05rem;
+            margin-top: 2px;
+        }
+        .promo-mini-card strong {
+            display: block;
+            font-size: 0.88rem;
+            color: #ffffff;
+            margin-bottom: 2px;
+        }
+        .promo-mini-card span {
+            font-size: 0.78rem;
+            color: #cbd5e1;
+            line-height: 1.35;
+        }
+        .demo-note {
+            display: none;
+            margin-top: 10px;
+            font-size: 0.74rem;
+            color: #fef08a;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="qr-wrap">
+        <div class="brand-bar">
+            <div class="brand-left">
+                <img src="assets/images/logo1.png" alt="Gestor de Autos" class="brand-logo">
+                <div>
+                    <div class="brand-title">GESTOR DE <span>AUTOS</span></div>
+                    <div style="font-size: 0.7rem; color: #94a3b8;">Alianza Oficial en Sucursal</div>
+                </div>
+            </div>
+            <span class="partner-pill" id="partnerBadge">Cargando...</span>
+        </div>
+
+        <main class="main-card">
+            <div class="promo-banner">
+                <span class="promo-kicker"><i class="fas fa-gift"></i> Beneficio Exclusivo QR</span>
+                <h1 id="promoHeadline">Escanea y activa un lavado básico gratis en tu próxima visita</h1>
+                <p>Elige el trámite que necesitas, genera tu folio consecutivo en 1 segundo y envíalo por WhatsApp. Al concluir tu trámite recibirás tu Cupón Verde QR para tu lavado.</p>
+            </div>
+
+            <span class="section-label">1. ¿Qué trámite vehicular te interesa cotizar?</span>
+            <div class="service-grid" id="serviceGrid">
+                <button type="button" class="service-chip active" data-service="Placas EdoMex">
+                    <i class="fas fa-car"></i> <span>Placas EdoMex</span>
+                </button>
+                <button type="button" class="service-chip" data-service="Cambio de Propietario">
+                    <i class="fas fa-file-signature"></i> <span>Cambio Propietario</span>
+                </button>
+                <button type="button" class="service-chip" data-service="Licencia Permanente CDMX">
+                    <i class="fas fa-id-card"></i> <span>Licencia Permanente</span>
+                </button>
+                <button type="button" class="service-chip" data-service="Permiso Provisional">
+                    <i class="fas fa-road"></i> <span>Permiso Provisional</span>
+                </button>
+                <button type="button" class="service-chip wide" data-service="Otro Trámite / Liberación">
+                    <i class="fas fa-shield-alt"></i> <span>Otro trámite, adeudos o liberación vehicular</span>
+                </button>
+            </div>
+
+            <label for="clientNameInput" class="section-label">2. Tu nombre (opcional para personalizar tu folio)</label>
+            <input type="text" id="clientNameInput" class="input-field" placeholder="Ej. Carlos Mendoza" maxlength="60">
+
+            <button type="button" id="btnActivateFolio" class="btn-wa-activate">
+                <i class="fab fa-whatsapp" style="font-size: 1.25rem;"></i>
+                <span>Activar mi Folio y Cotizar por WhatsApp</span>
+            </button>
+
+            <div id="folioResultBox" class="folio-result">
+                <div style="font-size: 0.82rem; font-weight: 700; color: #166534;">¡Folio asignado! Abriendo WhatsApp...</div>
+                <code id="generatedFolioText">AL1-000000-01</code>
+                <div>
+                    <a href="#" id="fallbackWaLink"><i class="fab fa-whatsapp"></i> Toca aquí si no abrió WhatsApp automático</a>
+                </div>
+            </div>
+
+            <details class="terms-details">
+                <summary>
+                    <span><i class="fas fa-file-contract"></i> Leer términos de la promoción</span>
+                    <i class="fas fa-chevron-down"></i>
+                </summary>
+                <p id="promoTermsText">
+                    Válido por 1 lavado básico (auto sedán/compacto) al concluir y liquidar un trámite vehicular con Gestor de Autos. Vigencia de 30 días naturales posteriores a la conclusión del trámite. Personal, intransferible y de un solo uso presentando el Cupón Verde QR en caja.
+                </p>
+            </details>
+        </main>
+
+        <section class="promos-section" aria-label="Promociones vigentes">
+            <div class="promos-title"><i class="fas fa-bolt" style="color: #fbbf24;"></i> Promociones y trámites sin filas</div>
+            <div class="promo-mini-list">
+                <div class="promo-mini-card">
+                    <i class="fas fa-check-circle"></i>
+                    <div>
+                        <strong>Placas EdoMex 2026 sin citas ni filas</strong>
+                        <span>Alta, renovación o reemplacamiento 100% legal y verificable en portal oficial, con entrega a domicilio.</span>
+                    </div>
+                </div>
+                <div class="promo-mini-card">
+                    <i class="fas fa-id-card"></i>
+                    <div>
+                        <strong>Licencia Permanente Tipo A (CDMX)</strong>
+                        <span>Olvídate de renovar cada 3 años. Válida en toda la República Mexicana.</span>
+                    </div>
+                </div>
+                <div class="promo-mini-card">
+                    <i class="fas fa-exchange-alt"></i>
+                    <div>
+                        <strong>Cambio de Propietario y Baja/Alta</strong>
+                        <span>Regulariza tu vehículo recién comprado y circula tranquilo sin multas ni corralón.</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div id="demoModeNotice" class="demo-note">
+            Modo vista previa local activo (los folios se guardan localmente hasta ejecutar el SQL en Supabase).
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-client.js"></script>
+    <script src="partners-service.js?v=1"></script>
+    <script>
+        (function () {
+            const params = new URLSearchParams(window.location.search);
+            const partnerCode = (params.get('c') || 'AL1').trim().toUpperCase();
+            let selectedService = 'Placas EdoMex';
+            let partnerName = partnerCode;
+
+            const partnerBadge = document.getElementById('partnerBadge');
+            const promoHeadline = document.getElementById('promoHeadline');
+            const promoTermsText = document.getElementById('promoTermsText');
+            const btnActivate = document.getElementById('btnActivateFolio');
+            const clientNameInput = document.getElementById('clientNameInput');
+            const folioResultBox = document.getElementById('folioResultBox');
+            const generatedFolioText = document.getElementById('generatedFolioText');
+            const fallbackWaLink = document.getElementById('fallbackWaLink');
+            const demoModeNotice = document.getElementById('demoModeNotice');
+
+            document.querySelectorAll('#serviceGrid .service-chip').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('#serviceGrid .service-chip').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    selectedService = btn.getAttribute('data-service') || 'Trámite Vehicular';
+                });
+            });
+
+            async function initPartner() {
+                const info = await window.gaPartners.getPartnerInfo(partnerCode);
+                if (info && info.ok) {
+                    partnerName = info.name || partnerCode;
+                    partnerBadge.textContent = `${partnerName} (${info.code || partnerCode})`;
+                    if (info.promo_headline) promoHeadline.textContent = info.promo_headline;
+                    if (info.promo_terms) promoTermsText.textContent = info.promo_terms;
+                    if (info.isDemo) demoModeNotice.style.display = 'block';
+                } else {
+                    partnerBadge.textContent = 'QR Inactivo';
+                    btnActivate.disabled = true;
+                    btnActivate.innerHTML = '<i class="fas fa-ban"></i> <span>Este código QR no está activo</span>';
+                }
+            }
+
+            btnActivate.addEventListener('click', async () => {
+                btnActivate.disabled = true;
+                btnActivate.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Generando tu folio...</span>';
+
+                try {
+                    const clientName = clientNameInput.value.trim();
+                    const res = await window.gaPartners.createPartnerFolio({
+                        partnerCode,
+                        service: selectedService,
+                        clientName
+                    });
+
+                    const folio = res.folio;
+                    const greetingName = clientName ? `Soy ${clientName}. ` : '';
+                    const waText = `Hola, escaneé el QR en ${res.partner_name || partnerName}. ${greetingName}Mi folio es *${folio}* para activar mi lavado básico gratis al concluir mi trámite. Me interesa cotizar: *${selectedService}*.`;
+                    const waUrl = `https://wa.me/${window.gaPartners.WHATSAPP_NUMBER}?text=${encodeURIComponent(waText)}`;
+
+                    generatedFolioText.textContent = folio;
+                    fallbackWaLink.href = waUrl;
+                    folioResultBox.style.display = 'block';
+                    if (res.isDemo) demoModeNotice.style.display = 'block';
+
+                    btnActivate.disabled = false;
+                    btnActivate.innerHTML = '<i class="fab fa-whatsapp"></i> <span>Abrir WhatsApp con mi Folio</span>';
+
+                    window.location.href = waUrl;
+                } catch (err) {
+                    alert(err.message || 'No se pudo generar el folio. Intenta nuevamente.');
+                    btnActivate.disabled = false;
+                    btnActivate.innerHTML = '<i class="fab fa-whatsapp"></i> <span>Activar mi Folio y Cotizar por WhatsApp</span>';
+                }
+            });
+
+            initPartner();
+        })();
+    </script>
+</body>
+</html>

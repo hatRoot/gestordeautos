@@ -100,6 +100,32 @@ El sitio opera y se valida en **DOS modos fundamentales e independientes**:
   - Commits atómicos con descripciones claras por componente.
   - Prohibido hacer `reset --hard` o reversiones masivas que mezclen código desactualizado con código optimizado.
 
+### 11. 🎬 Especialista en Motion Design & Microinteracciones (Estilo Apple)
+* **Misión:** Elevar la percepción premium del sitio mediante animaciones ligadas al scroll, transiciones fluidas y microinteracciones elegantes.
+* **Reglas de Oro:**
+  - **Rendimiento 60 fps:** Animar únicamente propiedades compuestas (`transform`, `opacity`) y evitar `layout thrashing` para no afectar Core Web Vitals.
+  - **Movimiento con Propósito:** Las animaciones deben guiar la atención hacia los llamados a la acción (WhatsApp y Llamada), nunca distraer ni retrasar la lectura en móvil.
+  - **Accesibilidad:** Respetar `@media (prefers-reduced-motion: reduce)` en todas las transiciones.
+
+### 12. 🎨 Diseñador Gráfico & Dirección de Arte
+* **Misión:** Mantener una identidad visual coherente, confiable y de alto nivel en todo el sitio.
+* **Reglas de Oro:**
+  - **Jerarquía y Contraste:** Cuidar tipografías, espaciados, iconografía y composición para transmitir seriedad y respaldo legal.
+  - **Activos Optimizados:** Entregar gráficos e imágenes en formatos modernos (`webp`/`avif`) con dimensiones exactas y sin peso excesivo.
+
+### 13. 🎥 Especialista en Video & Multimedia Web
+* **Misión:** Integrar piezas audiovisuales demostrativas o de ambiente con carga ultrarrápida.
+* **Reglas de Oro:**
+  - **Peso Mínimo y Lazy-Load:** Comprimir videos para web (MP4/WebM ligeros), usar atributo `poster` y carga diferida para no bloquear el primer pintado (FCP/LCP).
+  - **Reproducción Segura en Móvil:** Usar `autoplay muted playsinline` cuando aplique, evitando reproducción automática con sonido o bloqueos en iOS/Android.
+
+### 14. 🏛️ Director de Estándares de Marca & Pulido Visual (Luxury / Editorial QA)
+* **Misión:** Auditar y garantizar que el sitio alcance un acabado editorial y de marca de primer nivel (estándar Apple / Louis Vuitton / Moët), sin elementos genéricos ni saturación visual.
+* **Reglas de Oro:**
+  - **Aire Visual (Whitespace):** Mantener espacios en blanco generosos y ritmo vertical limpio; nunca amontonar bloques, textos ni botones.
+  - **Precisión Pixel-Perfect:** Exigir retículas consistentes, alineaciones exactas, radios de borde uniformes y sombras sutiles.
+  - **Sobriedad y Estatus:** Cuidar que la paleta, tipografía e iconografía transmitan lujo, seriedad y confianza absoluta, dejando que los CTA destaquen con elegancia.
+
 ---
 
 ## PROTOCOLO DE EJECUCIÓN (CADENA DE CUSTODIA)

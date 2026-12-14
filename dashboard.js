@@ -32,6 +32,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const viewSubtitle = document.getElementById('viewSubtitle');
     const liberacionesView = document.getElementById('liberacionesView');
     const remisionesView = document.getElementById('remisionesView');
+    const sociosView = document.getElementById('sociosView');
     const badgeRemisionesCount = document.getElementById('badgeRemisionesCount');
     const accesosView = document.getElementById('accesosView');
     const accesosTableBody = document.getElementById('accesosTableBody');
@@ -376,6 +377,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     searchInput.addEventListener('input', (e) => {
         searchQuery = e.target.value;
         renderTable();
+        if (window.gaSociosModule && sociosView && sociosView.style.display !== 'none') {
+            window.gaSociosModule.onGlobalSearch(searchQuery);
+        }
     });
 
     // 11. Filtros de vista
@@ -411,6 +415,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (menu === 'liberaciones') {
                 if (cotizadorView) cotizadorView.style.display = 'none';
                 if (remisionesView) remisionesView.style.display = 'none';
+                if (sociosView) sociosView.style.display = 'none';
                 liberacionesView.style.display = 'block';
                 if (filterPills) filterPills.style.display = 'flex';
                 viewTitleH2.textContent = 'Liberaciones en Módulo';
@@ -420,6 +425,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             } else if (menu === 'cotizador') {
                 liberacionesView.style.display = 'none';
                 if (remisionesView) remisionesView.style.display = 'none';
+                if (sociosView) sociosView.style.display = 'none';
                 if (filterPills) filterPills.style.display = 'none';
                 btnNewItem.style.display = 'none';
                 if (cotizadorView) cotizadorView.style.display = 'flex';
@@ -429,6 +435,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             } else if (menu === 'remisiones') {
                 liberacionesView.style.display = 'none';
                 if (cotizadorView) cotizadorView.style.display = 'none';
+                if (sociosView) sociosView.style.display = 'none';
                 if (filterPills) filterPills.style.display = 'none';
                 btnNewItem.style.display = 'none';
                 if (remisionesView) remisionesView.style.display = 'flex';
@@ -446,10 +453,23 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (typeof updateRemisionesStats === 'function') {
                     updateRemisionesStats();
                 }
+            } else if (menu === 'socios') {
+                liberacionesView.style.display = 'none';
+                if (cotizadorView) cotizadorView.style.display = 'none';
+                if (remisionesView) remisionesView.style.display = 'none';
+                if (filterPills) filterPills.style.display = 'none';
+                btnNewItem.style.display = 'none';
+                if (sociosView) sociosView.style.display = 'flex';
+                viewTitleH2.textContent = 'Socios QR y Lavados Gratis';
+                viewSubtitle.textContent = 'Control de folios consecutivos, comisiones ($500), escaneo en caja y canje con PIN.';
+                if (window.gaSociosModule) {
+                    await window.gaSociosModule.activate();
+                }
             } else {
                 // Otros módulos demostrativos
                 if (cotizadorView) cotizadorView.style.display = 'none';
                 if (remisionesView) remisionesView.style.display = 'none';
+                if (sociosView) sociosView.style.display = 'none';
                 liberacionesView.style.display = 'block';
                 const menuTitle = item.querySelector('span')?.textContent || 'Módulo';
                 viewTitleH2.textContent = menuTitle;
@@ -3071,5 +3091,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     // =====================================================================
 
     // Iniciar
+    if (window.gaSociosModule) {
+        const access = await window.gaSociosModule.enforceRoleAccess();
+        if (access && access.role === 'partner') return;
+    }
     loadData();
 });

@@ -78,6 +78,14 @@
                             </div>
                             <span class="mac-badge" id="badgeRemisionesCount" style="background: #10b981; color: #ffffff; font-weight: 700; font-size: 10px; padding: 1px 6px;">0</span>
                         </li>
+                        <!-- CUARTO MENÚ: SOCIOS QR Y LAVADOS GRATIS -->
+                        <li class="mac-sidebar-item" data-menu="socios">
+                            <div class="mac-sidebar-item-left">
+                                <i class="fas fa-qrcode" style="color: #16a34a;"></i>
+                                <span>Socios QR y Lavados</span>
+                            </div>
+                            <span class="mac-badge" id="badgeSociosCount" style="background: #16a34a; color: #ffffff; font-weight: 700; font-size: 10px; padding: 1px 6px;">0</span>
+                        </li>
                         <li class="mac-sidebar-item" data-menu="logout">
                             <div class="mac-sidebar-item-left">
                                 <i class="fas fa-sign-out-alt" style="color: #dc2626;"></i>
@@ -1131,6 +1139,92 @@
 
                 </div> <!-- Cierre remisionesView -->
 
+                <!-- VISTA: SOCIOS QR, COMISIONES ($500), ESCÁNER EN CAJA Y CUPONES APPLE -->
+                <div class="socios-container" id="sociosView" style="display: none;">
+                    <div id="sociosSetupBanner" class="socios-setup-banner" style="display: none;">
+                        <i class="fas fa-database"></i>
+                        <span><strong>Modo Vista Previa Local:</strong> Para sincronizar en tiempo real entre clientes, cajero y administrador, ejecuta <code>supabase-partners-setup.sql</code> en el SQL Editor de tu Supabase.</span>
+                    </div>
+
+                    <div class="socios-action-bar">
+                        <div class="socios-cashier-tools">
+                            <button type="button" class="mac-btn socios-btn-scan" id="btnOpenQrScanner">
+                                <i class="fas fa-camera"></i> <span>Escanear QR de Lavado</span>
+                            </button>
+                            <button type="button" class="mac-btn socios-btn-pin" id="btnOpenManualRedeem">
+                                <i class="fas fa-key"></i> <span>Canje por Extravío (Folio + PIN)</span>
+                            </button>
+                            <button type="button" class="mac-btn" id="btnRefreshSocios" title="Actualizar lista">
+                                <i class="fas fa-sync-alt"></i>
+                            </button>
+                        </div>
+
+                        <div class="socios-admin-tools" id="sociosAdminTools">
+                            <select id="sociosPartnerFilter" class="mac-select" style="width: auto; min-width: 170px; height: 30px; font-size: 11.5px;">
+                                <option value="all">Todas las sucursales</option>
+                            </select>
+                            <button type="button" class="mac-btn" id="btnShowBannerQr">
+                                <i class="fas fa-qrcode" style="color: #1e40af;"></i> <span>QR para Lona / Socios</span>
+                            </button>
+                            <button type="button" class="mac-btn mac-btn-primary" id="btnCreateManualFolio">
+                                <i class="fas fa-plus"></i> <span>Folio Prueba</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="socios-kpi-grid" id="sociosKpis">
+                        <div class="socio-kpi-card">
+                            <span class="kpi-label">Folios Acumulados</span>
+                            <strong class="kpi-val" id="kpiTotalFolios">0</strong>
+                        </div>
+                        <div class="socio-kpi-card">
+                            <span class="kpi-label">En Cotización / Trámite</span>
+                            <strong class="kpi-val" style="color: #d97706;" id="kpiEnProceso">0</strong>
+                        </div>
+                        <div class="socio-kpi-card kpi-green">
+                            <span class="kpi-label">Trámites Concluidos</span>
+                            <strong class="kpi-val" style="color: #15803d;" id="kpiConcluidos">0</strong>
+                        </div>
+                        <div class="socio-kpi-card kpi-green">
+                            <span class="kpi-label">Comisión Ganada ($500)</span>
+                            <strong class="kpi-val" style="color: #15803d;" id="kpiComisionGanada">$0</strong>
+                            <small id="kpiComisionSub" style="font-size: 10px; color: #475569;">Por cobrar: $0 · Pagado: $0</small>
+                        </div>
+                        <div class="socio-kpi-card">
+                            <span class="kpi-label">Lavados Canjeados</span>
+                            <strong class="kpi-val" style="color: #0369a1;" id="kpiLavadosCanjeados">0</strong>
+                        </div>
+                    </div>
+
+                    <div class="mac-filter-pills" id="sociosFilterPills" style="margin-bottom: 10px; flex-wrap: wrap;">
+                        <button type="button" class="mac-filter-btn active" data-sfilter="todos">Todos</button>
+                        <button type="button" class="mac-filter-btn" data-sfilter="generado">Folio generado</button>
+                        <button type="button" class="mac-filter-btn" data-sfilter="contactado">En cotización</button>
+                        <button type="button" class="mac-filter-btn" data-sfilter="en_proceso">En trámite</button>
+                        <button type="button" class="mac-filter-btn" data-sfilter="concluido">Concluidos (Verde)</button>
+                        <button type="button" class="mac-filter-btn" data-sfilter="canjeado">Lavados Canjeados</button>
+                        <button type="button" class="mac-filter-btn" data-sfilter="no_concretado">No concretados</button>
+                    </div>
+
+                    <div class="mac-table-container" style="flex: 1; overflow: auto;">
+                        <table class="mac-table" id="sociosTable">
+                            <thead>
+                                <tr>
+                                    <th style="width: 135px;">Folio</th>
+                                    <th style="width: 125px;">Fecha</th>
+                                    <th style="width: 145px;">Prospecto / Cliente</th>
+                                    <th style="width: 145px;">Servicio</th>
+                                    <th style="min-width: 185px;">Progreso / Estatus</th>
+                                    <th style="width: 105px;">Comisión</th>
+                                    <th style="width: 155px;">Lavado Gratis</th>
+                                    <th style="width: 110px; text-align: center;">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="sociosTableBody"></tbody>
+                        </table>
+                    </div>
+                </div> <!-- Cierre sociosView -->
+
                 <!-- Barra de Estado Inferior -->
                 <footer class="mac-status-bar">
                     <div id="totalCount">0 ítems</div>
@@ -1699,11 +1793,199 @@
         </div>
     </div>
 
-    <!-- Scripts de Supabase, DB, QRCode y Funcionalidad -->
+    <!-- MODAL: ESCÁNER DE CÁMARA EN CAJA -->
+    <div class="mac-sheet-overlay" id="qrScannerModal" style="display: none;">
+        <div class="mac-sheet" style="max-width: 460px; width: 95%; background: #ffffff;">
+            <div class="mac-sheet-title" style="color: #15803d;">
+                <i class="fas fa-camera"></i>
+                <span>Escanear QR de Lavado en Caja</span>
+            </div>
+            <p style="font-size: 11.5px; color: #475569; margin-bottom: 10px;">
+                Apunta la cámara al Cupón Verde del cliente. El sistema valida y cierra la promoción en un solo escaneo.
+            </p>
+            <div id="qrReaderViewport" class="qr-reader-viewport"></div>
+            <video id="nativeScannerVideo" playsinline style="display: none; width: 100%; border-radius: 10px; margin-bottom: 10px;"></video>
+
+            <div style="display: flex; gap: 6px; margin-top: 10px;">
+                <input type="text" id="qrManualTokenInput" class="mac-input" placeholder="O pega aquí el código / URL del QR..." style="flex: 1;">
+                <button type="button" class="mac-btn mac-btn-primary" id="btnValidateManualToken">Validar</button>
+            </div>
+
+            <div id="qrScannerResult" class="redeem-result-banner" style="display: none;"></div>
+
+            <div class="mac-sheet-actions" style="margin-top: 14px;">
+                <button type="button" class="mac-btn" id="btnCloseQrScanner">Cerrar Escáner</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: CANJE MANUAL POR EXTRAVÍO (FOLIO + PIN) -->
+    <div class="mac-sheet-overlay" id="pinRedeemModal" style="display: none;">
+        <div class="mac-sheet" style="max-width: 420px; width: 95%; background: #ffffff;">
+            <div class="mac-sheet-title" style="color: #1e40af;">
+                <i class="fas fa-key"></i>
+                <span>Canje por Extravío o Falla de Cámara</span>
+            </div>
+            <p style="font-size: 11.5px; color: #475569; margin-bottom: 12px;">
+                Solicita al cliente su <strong>Folio</strong> y su <strong>PIN de respaldo de 4 dígitos</strong>. (Máximo 5 intentos fallidos cada 5 min).
+            </p>
+            <form id="pinRedeemForm">
+                <div class="mac-form-row">
+                    <label for="pinRedeemFolio">Folio Oficial</label>
+                    <input type="text" id="pinRedeemFolio" class="mac-input" placeholder="Ej. AL1-071226-01" style="text-transform: uppercase; font-weight: 700;" required>
+                </div>
+                <div class="mac-form-row">
+                    <label for="pinRedeemPin">PIN de Seguridad (4 dígitos)</label>
+                    <input type="text" id="pinRedeemPin" class="mac-input" placeholder="••••" maxlength="6" inputmode="numeric" style="font-size: 16px; letter-spacing: 4px; font-weight: 800;" required>
+                </div>
+                <div id="pinRedeemResult" class="redeem-result-banner" style="display: none;"></div>
+                <div class="mac-sheet-actions" style="margin-top: 12px;">
+                    <button type="button" class="mac-btn" id="btnClosePinRedeem">Cerrar</button>
+                    <button type="submit" class="mac-btn mac-btn-primary" id="btnSubmitPinRedeem">
+                        <i class="fas fa-check-circle"></i> Validar y Canjear Lavado
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL ADMIN: EDITAR FOLIO Y PROGRESO -->
+    <div class="mac-sheet-overlay" id="folioAdminModal" style="display: none;">
+        <div class="mac-sheet" style="max-width: 480px; width: 95%; background: #ffffff;">
+            <div class="mac-sheet-title">
+                <i class="fas fa-sliders-h" style="color: #2563eb;"></i>
+                <span id="editFolioTitle">Actualizar Folio</span>
+            </div>
+            <form id="folioAdminForm">
+                <input type="hidden" id="editFolioId">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div class="mac-form-row">
+                        <label for="editFolioClientName">Nombre del Cliente</label>
+                        <input type="text" id="editFolioClientName" class="mac-input" required>
+                    </div>
+                    <div class="mac-form-row">
+                        <label for="editFolioClientPhone">WhatsApp (10 dígitos)</label>
+                        <input type="text" id="editFolioClientPhone" class="mac-input" placeholder="5512345678">
+                    </div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div class="mac-form-row">
+                        <label for="editFolioService">Servicio</label>
+                        <input type="text" id="editFolioService" class="mac-input">
+                    </div>
+                    <div class="mac-form-row">
+                        <label for="editFolioStatus">Estatus del Progreso</label>
+                        <select id="editFolioStatus" class="mac-select">
+                            <option value="generado">Gris · Folio generado</option>
+                            <option value="contactado">Azul · Contactado / Cotización</option>
+                            <option value="en_proceso">Ámbar · Aceptó · En trámite</option>
+                            <option value="concluido">Verde · Concluido ($500 + Ticket)</option>
+                            <option value="no_concretado">Rojo · No concretado</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mac-form-row">
+                    <label for="editFolioNote">Nota de progreso / motivo (visible al socio)</label>
+                    <input type="text" id="editFolioNote" class="mac-input" placeholder="Ej. Aceptó placas EdoMex · Entregado el viernes">
+                </div>
+                <div style="display: flex; gap: 16px; margin: 8px 0 12px; font-size: 11.5px;">
+                    <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+                        <input type="checkbox" id="editFolioCommissionPaid"> Comisión $500 Liquidada
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+                        <input type="checkbox" id="editFolioReviewConfirmed"> Reseña confirmada (salta espera)
+                    </label>
+                </div>
+                <div class="mac-sheet-actions">
+                    <button type="button" class="mac-btn" id="btnCloseFolioAdmin">Cancelar</button>
+                    <button type="submit" class="mac-btn mac-btn-primary" id="btnSaveFolioAdmin">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL ADMIN: VISTA PREVIA CUPÓN VERDE APPLE + REENVÍO / EXTRAVÍO -->
+    <div class="mac-sheet-overlay" id="applePassPreviewModal" style="display: none;">
+        <div class="mac-sheet" style="max-width: 440px; width: 95%; background: #ffffff;">
+            <div class="apple-mini-pass-preview">
+                <div style="font-size: 10px; font-weight: 800; letter-spacing: 0.7px; opacity: 0.9;">PASE OFICIAL · LAVADO BÁSICO GRATIS</div>
+                <div style="font-size: 17px; font-weight: 900; margin-top: 2px;">GESTOR DE AUTOS × <span id="previewPassPartner">Autolavado</span></div>
+                <div id="previewPassQrContainer" class="apple-mini-qr-box"></div>
+                <div class="apple-mini-grid">
+                    <div><small>Cliente</small><strong id="previewPassClient">—</strong></div>
+                    <div><small>Folio</small><strong id="previewPassFolio">—</strong></div>
+                    <div><small>PIN Respaldo</small><strong id="previewPassPin" style="letter-spacing: 2px;">••••</strong></div>
+                    <div><small>Concluido / Vigencia</small><strong><span id="previewPassConcluded">—</span> → <span id="previewPassExpires">—</span></strong></div>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 6px; margin-top: 10px;">
+                <input type="text" id="previewTicketUrlInput" class="mac-input" readonly style="flex: 1; font-size: 11px;">
+                <button type="button" class="mac-btn" id="btnCopyTicketUrl" title="Copiar link de activación"><i class="far fa-copy"></i></button>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px;">
+                <button type="button" class="mac-btn" id="btnDownloadAdminPassPng"><i class="fas fa-download"></i> Descargar PNG</button>
+                <button type="button" class="mac-btn" id="btnSendPreviewWhatsApp" style="background: #25d366; color: #fff; border-color: #16a34a;"><i class="fab fa-whatsapp"></i> Enviar WhatsApp</button>
+                <button type="button" class="mac-btn" id="btnRegenerateLostPass" style="grid-column: span 2; color: #b45309; border-color: #fcd34d; background: #fffbeb;">
+                    <i class="fas fa-sync"></i> Extravío Total: Regenerar Nuevo QR + PIN (invalida anterior)
+                </button>
+            </div>
+
+            <div class="mac-sheet-actions" style="margin-top: 12px;">
+                <button type="button" class="mac-btn" id="btnCloseApplePreview">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL ADMIN: QR PARA LONA Y ALTA DE AUTOLAVADOS -->
+    <div class="mac-sheet-overlay" id="bannerQrModal" style="display: none;">
+        <div class="mac-sheet" style="max-width: 500px; width: 95%; background: #ffffff;">
+            <div class="mac-sheet-title" style="color: #1e40af;">
+                <i class="fas fa-qrcode"></i>
+                <span>QR para Lona y Gestión de Autolavados</span>
+            </div>
+            <div style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-bottom: 12px;">
+                <div id="bannerQrCodeRender" style="background: #fff; padding: 10px; border: 1px solid #cbd5e1; border-radius: 10px;"></div>
+                <div style="flex: 1; min-width: 200px;">
+                    <label style="font-size: 11px; font-weight: 700; color: #475569; display: block; margin-bottom: 4px;">Sucursal / Socio</label>
+                    <select id="bannerQrPartnerSelect" class="mac-select" style="margin-bottom: 8px;"></select>
+                    <label style="font-size: 11px; font-weight: 700; color: #475569; display: block; margin-bottom: 4px;">URL privada para imprimir en la lona</label>
+                    <div style="display: flex; gap: 6px;">
+                        <input type="text" id="bannerQrUrlDisplay" class="mac-input" readonly style="flex: 1; font-size: 11px;">
+                        <button type="button" class="mac-btn" id="btnCopyBannerUrl"><i class="far fa-copy"></i></button>
+                    </div>
+                </div>
+            </div>
+
+            <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 12px 0;">
+            <form id="newPartnerForm">
+                <div style="font-size: 11.5px; font-weight: 700; color: #1e293b; margin-bottom: 8px;">Dar de alta o actualizar socio</div>
+                <div style="display: grid; grid-template-columns: 90px 1fr 90px 80px; gap: 6px;">
+                    <input type="text" id="newPartnerCode" class="mac-input" placeholder="AL2" maxlength="10" style="text-transform: uppercase;" required>
+                    <input type="text" id="newPartnerName" class="mac-input" placeholder="Nombre del Autolavado" required>
+                    <input type="number" id="newPartnerCommission" class="mac-input" value="500" title="Comisión MXN" required>
+                    <input type="number" id="newPartnerValidity" class="mac-input" value="30" title="Vigencia días" required>
+                </div>
+                <div style="margin-top: 8px; text-align: right;">
+                    <button type="submit" class="mac-btn mac-btn-primary">Guardar Socio</button>
+                </div>
+            </form>
+
+            <div class="mac-sheet-actions" style="margin-top: 12px;">
+                <button type="button" class="mac-btn" id="btnCloseBannerQr">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts de Supabase, DB, QRCode, Escáner y Funcionalidad -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <script src="supabase-client.js"></script>
     <script src="db.js"></script>
     <script src="qrcode.min.js"></script>
-    <script src="dashboard.js?v=8"></script>
+    <script src="partners-service.js?v=1"></script>
+    <script src="partners-module.js?v=1"></script>
+    <script src="dashboard.js?v=9"></script>
 </body>
 </html>
