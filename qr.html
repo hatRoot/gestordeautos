@@ -266,6 +266,43 @@
             color: #fef08a;
             text-align: center;
         }
+        @media (max-width: 600px) {
+            .qr-wrap {
+                padding: 76px 12px 92px;
+            }
+            .main-card {
+                padding: 16px 14px;
+                border-radius: 16px;
+            }
+            .promo-banner {
+                padding: 16px !important;
+            }
+            .promo-banner h1 {
+                font-size: 1.18rem !important;
+            }
+            .service-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px;
+            }
+            .service-chip {
+                min-height: 46px;
+                padding: 10px 8px;
+                font-size: 0.82rem;
+            }
+            .input-field {
+                font-size: 16px;
+                min-height: 46px;
+            }
+            .btn-activate {
+                min-height: 48px;
+                font-size: 0.96rem;
+            }
+        }
+        @media (max-width: 370px) {
+            .service-grid {
+                grid-template-columns: 1fr;
+            }
+        }
     </style>
 </head>
 <body>
