@@ -11,11 +11,12 @@
         html, body {
             height: 100%;
             font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
-            background: #020814;
+            background: transparent;
             color: #ffffff;
             overflow: hidden;
             -webkit-font-smoothing: antialiased;
         }
+        html { background: #020814; }
         .qr-splash {
             position: fixed;
             inset: 0;
@@ -52,18 +53,30 @@
         .qr-splash { z-index: 2; padding: var(--safe); }
         .qr-splash[hidden] { display: none; }
         .qr-screen {
-            transition: opacity 600ms ease-in-out, visibility 600ms;
+            transition: opacity 800ms cubic-bezier(.42, 0, .58, 1);
         }
         .qr-screen[inert] {
             opacity: 0;
-            visibility: hidden;
             pointer-events: none;
+        }
+        /* Evita animar la selección inicial antes del primer fotograma. */
+        body:not(.ready) .qr-screen {
+            transition: none;
         }
         body {
             --safe: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
                     env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
             padding: var(--safe);
             height: 100dvh;
+            isolation: isolate;
+        }
+        /* Una sola capa detrás de todas las vistas, incluidas las zonas seguras. */
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
             background:
                 radial-gradient(ellipse 70% 45% at 88% 12%, rgba(29, 120, 255, 0.34) 0%, rgba(2, 10, 24, 0) 70%),
                 radial-gradient(ellipse 65% 40% at 10% 82%, rgba(29, 120, 255, 0.28) 0%, rgba(2, 10, 24, 0) 70%),
@@ -86,15 +99,14 @@
             aspect-ratio: 798 / 1332;
         }
         .poster img { position: absolute; width: 100%; display: block; }
-        .poster .car { top: 56.53%; height: 30%; mask-image: linear-gradient(transparent, black 14%, black 91%, transparent); }
+        .poster .car { top: 56.53%; height: 30%; mask-image: linear-gradient(transparent, #0002 7%, black 20%, black 83%, #0009 92%, transparent); }
         .poster .art {
             inset: 0;
             height: 100%;
-            mask-image: linear-gradient(transparent, black 1.5%);
         }
         @container (aspect-ratio > 798 / 1332) {
             .poster .car {
-                mask-image: linear-gradient(transparent, black 14%, black 91%, transparent),
+                mask-image: linear-gradient(transparent, #0002 7%, black 20%, black 83%, #0009 92%, transparent),
                             linear-gradient(to right, transparent, black 12%, black 88%, transparent);
                 mask-composite: intersect;
             }
@@ -181,7 +193,7 @@
     <main id="promo" class="qr-screen">
         <div class="poster">
             <img class="car" src="assets/qr-auto-hd.webp" width="1774" height="887" fetchpriority="high" alt="">
-            <img class="art" src="assets/qr-arte-3840.webp" width="2301" height="3840" fetchpriority="high"
+            <img class="art" src="assets/qr-contenido.svg" width="2301" height="3840" fetchpriority="high"
                  alt="GESTOERY Gestoría Vehicular. ¡Realiza tu trámite y llévate un lavado básico gratis aquí en el autolavado!">
             <button id="menuToggle" aria-label="Menú" aria-expanded="false" aria-controls="menu"></button>
             <nav id="menu" hidden>
@@ -219,7 +231,6 @@
             }
         });
 
-        // Permite revisar cada pantalla por separado solo en el servidor local.
         function showScreen(active) {
             document.querySelectorAll('.qr-screen').forEach(screen => {
                 screen.inert = screen !== active;
@@ -228,9 +239,12 @@
 
         const preview = ['localhost', '127.0.0.1'].includes(location.hostname)
             ? new URLSearchParams(location.search).get('pantalla') : null;
-        if (preview !== '2') {
+        if (preview === '2') {
+            document.body.classList.add('ready');
+        } else {
             splash.hidden = false;
             showScreen(splash);
+            requestAnimationFrame(() => document.body.classList.add('ready'));
             if (preview !== '1') {
                 Promise.all([
                     ...Array.from(promo.querySelectorAll('img'), img => img.decode().catch(() => {})),
