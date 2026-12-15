@@ -19,11 +19,6 @@
         .qr-splash {
             position: fixed;
             inset: 0;
-            background:
-                radial-gradient(ellipse 70% 45% at 88% 12%, rgba(29, 120, 255, 0.34) 0%, rgba(2, 10, 24, 0) 70%),
-                radial-gradient(ellipse 65% 40% at 10% 82%, rgba(29, 120, 255, 0.28) 0%, rgba(2, 10, 24, 0) 70%),
-                radial-gradient(ellipse 50% 35% at 92% 94%, rgba(29, 120, 255, 0.22) 0%, rgba(2, 10, 24, 0) 70%),
-                linear-gradient(155deg, #020814 0%, #041430 50%, #020814 100%);
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -54,11 +49,97 @@
             margin-top: -8px;
         }
         @keyframes spin { to { transform: rotate(360deg); } }
+        .qr-splash { z-index: 2; padding: var(--safe); }
+        .qr-splash[hidden] { display: none; }
+        .qr-screen {
+            transition: opacity 600ms ease-in-out, visibility 600ms;
+        }
+        .qr-screen[inert] {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        body {
+            --safe: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+                    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+            padding: var(--safe);
+            height: 100dvh;
+            background:
+                radial-gradient(ellipse 70% 45% at 88% 12%, rgba(29, 120, 255, 0.34) 0%, rgba(2, 10, 24, 0) 70%),
+                radial-gradient(ellipse 65% 40% at 10% 82%, rgba(29, 120, 255, 0.28) 0%, rgba(2, 10, 24, 0) 70%),
+                radial-gradient(ellipse 50% 35% at 92% 94%, rgba(29, 120, 255, 0.22) 0%, rgba(2, 10, 24, 0) 70%),
+                linear-gradient(155deg, #020814 0%, #041430 50%, #020814 100%);
+        }
+        /* El cartel y sus controles comparten las coordenadas del original. */
+        #promo {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: grid;
+            place-items: center;
+            container-type: size;
+        }
+        .poster {
+            position: relative;
+            width: min(100%, 59.91vh);
+            width: min(100%, 59.90991cqh);
+            aspect-ratio: 798 / 1332;
+        }
+        .poster img { position: absolute; width: 100%; display: block; }
+        .poster .car { top: 56.53%; height: 30%; mask-image: linear-gradient(transparent, black 14%, black 91%, transparent); }
+        .poster .art {
+            inset: 0;
+            height: 100%;
+            mask-image: linear-gradient(transparent, black 1.5%);
+        }
+        @container (aspect-ratio > 798 / 1332) {
+            .poster .car {
+                mask-image: linear-gradient(transparent, black 14%, black 91%, transparent),
+                            linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+                mask-composite: intersect;
+            }
+        }
+        #menuToggle, #contact {
+            position: absolute;
+            background: transparent;
+            border: 0;
+            cursor: pointer;
+            min-width: 44px;
+            min-height: 44px;
+        }
+        #menuToggle { right: 0; top: 2%; width: 20%; height: 9%; }
+        #contact { left: 2%; bottom: 1.5%; width: 95%; height: 12.8%; border-radius: 999px; }
+        #menu { z-index: 1; max-height: 65%; overflow: auto; }
+        :focus-visible { outline: 3px solid #ffda00; outline-offset: -3px; }
+        nav {
+            position: absolute;
+            right: 2%;
+            top: max(12%, calc(3% + 48px));
+            background: #02152c;
+            border: 1px solid #ffffff40;
+            border-radius: 12px;
+        }
+        nav a { display: block; padding: 14px 22px; color: white; text-decoration: none; }
+        nav a:hover { background: #ffffff18; }
+        @media (min-width: 540px) and (max-aspect-ratio: 1/1) {
+            .splash-logo-svg { width: min(60vw, 480px); }
+        }
+        @media (orientation: landscape) {
+            .qr-splash { gap: min(4vh, 22px); }
+            .splash-logo-svg { width: min(52vw, 68vh); }
+        }
+        @media (min-width: 1025px) and (hover: hover) and (pointer: fine) {
+            .splash-logo-svg { width: 270px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .qr-screen { transition: none; }
+            .splash-spinner { animation: none; }
+        }
     </style>
 </head>
 <body>
-    <main class="qr-splash">
-        <svg class="splash-logo-svg" viewBox="0 0 360 138" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="GESTOERY Gestoría Vehicular">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <symbol id="gestoery" viewBox="0 0 360 138" fill="none">
             <defs>
                 <filter id="blueGlow" x="-15%" y="-30%" width="130%" height="160%">
                     <feDropShadow dx="0" dy="0" stdDeviation="3.5" flood-color="#38bdf8" flood-opacity="0.85"/>
@@ -88,9 +169,77 @@
             <line x1="20" y1="115" x2="66" y2="115" stroke="#e2e8f0" stroke-width="1.6" stroke-opacity="0.75"/>
             <text x="180" y="120" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', sans-serif" font-size="13.5" font-weight="700" font-style="italic" letter-spacing="3.2" fill="#f1f5f9">GESTORÍA VEHICULAR</text>
             <line x1="294" y1="115" x2="340" y2="115" stroke="#e2e8f0" stroke-width="1.6" stroke-opacity="0.75"/>
+        </symbol>
+    </svg>
+    <div class="qr-screen qr-splash" role="status" hidden>
+        <svg class="splash-logo-svg" viewBox="0 0 360 138" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="GESTOERY Gestoría Vehicular">
+            <use href="#gestoery" width="360" height="138"/>
         </svg>
         <div class="splash-spinner"></div>
         <div class="splash-loading-text">Cargando...</div>
+    </div>
+    <main id="promo" class="qr-screen">
+        <div class="poster">
+            <img class="car" src="assets/qr-auto-hd.webp" width="1774" height="887" fetchpriority="high" alt="">
+            <img class="art" src="assets/qr-arte-3840.webp" width="2301" height="3840" fetchpriority="high"
+                 alt="GESTOERY Gestoría Vehicular. ¡Realiza tu trámite y llévate un lavado básico gratis aquí en el autolavado!">
+            <button id="menuToggle" aria-label="Menú" aria-expanded="false" aria-controls="menu"></button>
+            <nav id="menu" hidden>
+                <a href="index.html">Inicio</a>
+                <a href="tramites-edomex.html">Trámites EdoMex</a>
+                <a href="tel:+525522917267">Llamar</a>
+            </nav>
+            <a id="contact" aria-label="Solicitar trámite por WhatsApp"
+               href="https://wa.me/525522917267?text=Hola%2C%20quiero%20cotizar%20un%20tr%C3%A1mite%20vehicular%20con%20la%20promoci%C3%B3n%20de%20lavado%20b%C3%A1sico%20gratis."></a>
+        </div>
     </main>
+    <script>
+        const splash = document.querySelector('.qr-splash');
+        const promo = document.getElementById('promo');
+        const contact = document.getElementById('contact');
+        const code = new URLSearchParams(location.search).get('c')?.trim();
+        if (code && /^[a-z0-9_-]{1,32}$/i.test(code)) {
+            contact.href += encodeURIComponent(' Código QR: ' + code.toUpperCase());
+        }
+
+        const toggle = document.getElementById('menuToggle');
+        const menu = document.getElementById('menu');
+        function showMenu(open) {
+            menu.hidden = !open;
+            toggle.setAttribute('aria-expanded', String(open));
+        }
+        toggle.addEventListener('click', () => showMenu(menu.hidden));
+        document.addEventListener('click', event => {
+            if (!menu.contains(event.target) && !toggle.contains(event.target)) showMenu(false);
+        });
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && !menu.hidden) {
+                showMenu(false);
+                toggle.focus();
+            }
+        });
+
+        // Permite revisar cada pantalla por separado solo en el servidor local.
+        function showScreen(active) {
+            document.querySelectorAll('.qr-screen').forEach(screen => {
+                screen.inert = screen !== active;
+            });
+        }
+
+        const preview = ['localhost', '127.0.0.1'].includes(location.hostname)
+            ? new URLSearchParams(location.search).get('pantalla') : null;
+        if (preview !== '2') {
+            splash.hidden = false;
+            showScreen(splash);
+            if (preview !== '1') {
+                Promise.all([
+                    ...Array.from(promo.querySelectorAll('img'), img => img.decode().catch(() => {})),
+                    new Promise(resolve => setTimeout(resolve, 1200))
+                ]).then(() => {
+                    showScreen(promo);
+                });
+            }
+        }
+    </script>
 </body>
 </html>
