@@ -7,6 +7,8 @@
     <meta name="robots" content="noindex, nofollow">
     <title>GESTOERY · Gestoría Vehicular</title>
     <link rel="icon" type="image/png" sizes="64x64" href="assets/qr-favicon.png">
+    <script defer src="supabase-client.js"></script>
+    <script defer src="qr-prospecto.js"></script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         html, body {
@@ -213,28 +215,224 @@
             letter-spacing: -.32cqw;
             -webkit-text-stroke: .18cqw;
         }
-        .catalog ul {
-            display: grid;
-            grid-template-rows: 85fr 71fr 70fr 64fr 65fr 105fr;
-            height: calc(100% - 14.5cqw);
+        .service-groups {
             list-style: none;
-            border-radius: 6cqw 6cqw 0 0;
             background: linear-gradient(110deg, #eceef1, #fbfbfc 48%, #eee);
-        }
-        .catalog li {
+            color: #061330;
             display: grid;
-            grid-template-columns: 27.5cqw auto;
-            align-items: center;
-            border-top: .5cqw solid #071e441a;
-            font-size: 5.72cqw;
-            line-height: 1.12;
-            font-weight: 700;
-            letter-spacing: -.26cqw;
         }
-        .catalog li:first-child { font-size: 5.45cqw; }
-        .catalog li:nth-child(2) { font-size: 5.39cqw; }
-        .catalog li:last-child { padding-bottom: 3cqw; }
-        .catalog svg { justify-self: center; width: 12.5cqw; height: 12.5cqw; }
+        .catalog .service-groups {
+            height: calc(100% - 14.5cqw);
+            grid-template-rows: 2.15fr 1fr 1fr;
+            border-radius: 6cqw 6cqw 0 0;
+        }
+        .service-groups > li {
+            display: grid;
+            grid-template-columns: 19cqw 1fr;
+            align-items: center;
+            padding-right: 2cqw;
+            font-size: 4.35cqw;
+            letter-spacing: -.12cqw;
+            line-height: 1.23;
+        }
+        .service-groups > li + li { border-top: .4cqw solid #071e441a; }
+        .service-groups svg { justify-self: center; width: 11cqw; height: 11cqw; }
+        .service-groups h2 {
+            font-size: 5.45cqw;
+            letter-spacing: -.2cqw;
+            margin-bottom: .6cqw;
+        }
+        .plate-list { list-style: disc; padding-left: 5cqw; line-height: 1.48; }
+        .plate-list li::marker { color: #075ebd; }
+        .plate-list li { font-weight: 500; font-size: 4.65cqw; }
+        .quote {
+            width: min(100%, 60cqh);
+            container-type: inline-size;
+            font-family: Arial, sans-serif;
+        }
+        .quote .service-groups {
+            margin: 0 2cqw 2.6cqw;
+            height: 56.8cqw;
+            grid-template-rows: repeat(3, 1fr);
+            border-radius: 0 0 7cqw 7cqw;
+        }
+        .quote .service-groups > li { font-size: 4.1cqw; text-wrap: balance; }
+        .quote .service-groups h2 { font-size: 4.9cqw; }
+        #leadForm {
+            margin: 0 1.6cqw;
+            padding: 3.6cqw 3.2cqw;
+            border-radius: 7cqw;
+            background: linear-gradient(155deg, #001635, #002158 38%, #001328 90%);
+            box-shadow: inset 0 .5cqw .8cqw #0876cbcc;
+        }
+        #leadForm h2 {
+            text-align: center;
+            font: italic 800 7.65cqw/1.1 Arial, sans-serif;
+            letter-spacing: -.3cqw;
+            margin-bottom: 3cqw;
+        }
+        #leadForm label {
+            display: block;
+            font-size: max(13px, 4cqw);
+            font-weight: 600;
+            margin-bottom: 2.1cqw;
+        }
+        #leadForm label b { color: #ffda00; }
+        .entry {
+            position: relative;
+            display: flex;
+            align-items: center;
+            margin-top: .9cqw;
+            color: #34415a;
+            background: white;
+            border-radius: 3.6cqw;
+            padding: 0 3cqw;
+            gap: 2cqw;
+            height: max(42px, 11.7cqw);
+            font-size: max(16px, 4.7cqw);
+        }
+        .entry svg { flex: none; width: 8cqw; height: 8cqw; }
+        .entry input, .entry select {
+            min-width: 0;
+            width: 100%;
+            height: 100%;
+            font: 400 max(16px, 4.7cqw) Arial, sans-serif;
+            background: transparent;
+            color: #061330;
+            border: 0;
+        }
+        .entry:focus-within { box-shadow: 0 0 0 2px #ffda00; }
+        .entry :focus-visible { outline: none; }
+        #leadSubmit, #continueChat {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3cqw;
+            width: 100%;
+            min-height: max(46px, 14cqw);
+            margin-top: 3cqw;
+            border: none;
+            border-radius: 8cqw;
+            color: white;
+            background: linear-gradient(#25d366, #008831 48%, #006319);
+            box-shadow: inset 0 .4cqw .5cqw #baffb56b, 0 1cqw 2cqw #0006;
+            font: bold 5.9cqw Arial, sans-serif;
+            letter-spacing: -.18cqw;
+            cursor: pointer;
+        }
+        #leadSubmit svg, #continueChat svg { width: 10cqw; height: 10cqw; }
+        .privacy, #leadStatus {
+            display: flex;
+            justify-content: center;
+            gap: 2cqw;
+            margin-top: 3cqw;
+            font-size: max(12px, 4cqw);
+            line-height: 1.18;
+        }
+        .privacy svg { width: 6cqw; height: 6cqw; }
+        #leadStatus { overflow-wrap: anywhere; color: #ffda00; text-align: center; }
+        #leadStatus:empty, #leadStatus:not(:empty) + .privacy { display: none; }
+        @container (height < 560px) {
+            .quote { width: min(100%, 340px); }
+            .quote .service-groups { margin-bottom: 2cqw; height: 56cqw; }
+            .quote li svg { height: 9cqw; }
+        }
+        .quote-slide { overflow-y: auto; align-items: safe center; }
+        /* La confirmación solo se activa desde el formulario, nunca por scroll. */
+        #receipt {
+            position: fixed;
+            inset: calc(var(--bar) + env(safe-area-inset-top)) env(safe-area-inset-right)
+                   env(safe-area-inset-bottom) env(safe-area-inset-left);
+            display: grid;
+            place-items: safe center;
+            overflow-y: auto;
+            container-type: size;
+            text-align: center;
+        }
+        .receipt-body {
+            width: min(96%, 59cqh);
+            min-width: min(94%, 300px);
+            container-type: inline-size;
+            padding-block: 5px;
+        }
+        .receipt-mark {
+            width: 23cqw;
+            height: 23cqw;
+            margin: 0 auto 3cqw;
+            border-radius: 50%;
+            border: 2cqw solid #ffffff38;
+            border-top-color: white;
+        }
+        #receipt:not([inert]):not(.confirmed) .receipt-mark { animation: spin .8s linear infinite; }
+        .receipt-mark svg { display: none; width: 100%; height: 100%; }
+        .confirmed .receipt-mark {
+            background: linear-gradient(#54e04b, #00b71e);
+            border-color: white;
+            box-shadow: 0 0 8cqw #00ffc875;
+        }
+        .confirmed .receipt-mark svg { display: block; }
+        #receiptTitle { font: italic 900 8.5cqw/1.1 Arial, sans-serif; letter-spacing: -.38cqw; }
+        #receiptTitle:focus { outline: none; }
+        #receipt:not(.confirmed) .receipt-details { display: none; }
+        .receipt-details > p { margin: 3cqw auto 5cqw; font-size: 5.5cqw; line-height: 1.25; }
+        .wash-reminder {
+            border: 1.15cqw solid white;
+            border-radius: 8cqw;
+            padding: 2cqw 0 4cqw;
+            margin: 0 3cqw;
+            background: linear-gradient(#00255866, #000918a6);
+            box-shadow: 0 1cqw 5cqw #008cff35;
+        }
+        .wash-reminder h3 {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3cqw;
+            color: #ffda00;
+            font: italic 900 9cqw Arial, sans-serif;
+            letter-spacing: -.4cqw;
+        }
+        .wash-reminder svg { width: 18cqw; height: 15cqw; }
+        .wash-reminder p { font: italic bold 6.3cqw/1.12 Arial, sans-serif; margin: 1cqw 0 2.5cqw; }
+        .wash-reminder strong {
+            display: block;
+            margin: auto;
+            width: 79cqw;
+            background: linear-gradient(#ff1627, #c50000);
+            border-radius: 4cqw;
+            font: italic 900 8cqw/1.5 Arial, sans-serif;
+            transform: rotate(-1deg);
+        }
+        .wash-reminder b {
+            display: block;
+            color: #ffdf00;
+            font: italic 1000 16cqw/1 Arial, sans-serif;
+            letter-spacing: -.8cqw;
+            -webkit-text-stroke: .35cqw;
+            text-shadow: 0 .9cqw #000;
+        }
+        .receipt-details .folio-line { margin: 4cqw 0 2cqw; font-size: 5cqw; overflow-wrap: anywhere; }
+        #leadFolio { color: #ffda00; font-variant-numeric: tabular-nums; }
+        #continueChat { text-decoration: none; }
+        @keyframes rise {
+            from { opacity: 0; transform: translateY(14px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes check-in {
+            0% { opacity: 0; transform: scale(.65); }
+            70% { transform: scale(1.07); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        @media (prefers-reduced-motion: no-preference) {
+            #receipt { transition-duration: 240ms; }
+            .confirmed .receipt-mark { animation: check-in 360ms ease-out both; }
+            .confirmed .receipt-details { animation: rise 300ms ease-out both; }
+            .confirmed .wash-reminder { animation: rise 320ms 80ms ease-out both; }
+            .confirmed #continueChat { animation: rise 320ms 150ms ease-out both; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #receipt:not([inert]):not(.confirmed) .receipt-mark { animation: none; }
+        }
         :focus-visible { outline: 3px solid #ffda00; outline-offset: -3px; }
         nav {
             position: absolute;
@@ -246,7 +444,6 @@
         }
         nav a { display: block; padding: 14px 22px; color: white; text-decoration: none; }
         nav a:hover { background: #ffffff18; }
-        .catalog li:nth-child(-n+2) svg { width: 14cqw; height: 14cqw; }
         .poster img { pointer-events: none; }
         @media (min-width: 540px) {
             body { --bar: clamp(60px, 11dvh, 200px); }
@@ -300,24 +497,120 @@
         <section class="slide" aria-labelledby="services-title">
           <div class="services">
             <div class="benefits">
-                <div><svg aria-hidden="true"><use href="assets/qr-iconos.svg#bolt"/></svg><span>Trámite<br>Rápido</span></div>
-                <div><svg aria-hidden="true"><use href="assets/qr-iconos.svg#shield"/></svg><span>Seguro<br>y Confiable</span></div>
-                <div><svg aria-hidden="true"><use href="assets/qr-iconos.svg#handshake"/></svg><span>Asesoría<br>Personalizada</span></div>
+                <div><svg aria-hidden="true"><use href="assets/qr-iconos.svg?v=4#bolt"/></svg><span>Trámite<br>Rápido</span></div>
+                <div><svg aria-hidden="true"><use href="assets/qr-iconos.svg?v=4#shield"/></svg><span>Seguro<br>y Confiable</span></div>
+                <div><svg aria-hidden="true"><use href="assets/qr-iconos.svg?v=4#handshake"/></svg><span>Asesoría<br>Personalizada</span></div>
             </div>
             <div class="catalog">
                 <h1 id="services-title">Nuestros servicios</h1>
-                <ul>
-                    <li><svg aria-hidden="true"><use href="assets/qr-iconos.svg#car"/></svg><span>Placas (CDMX, EDOMEX,<br>Morelos y más estados)</span></li>
-                    <li><svg aria-hidden="true"><use href="assets/qr-iconos.svg#license"/></svg><span>Licencias (A, A1, A2 y Moto)</span></li>
-                    <li><svg aria-hidden="true"><use href="assets/qr-iconos.svg#permit"/></svg><span>Permisos de circulación</span></li>
-                    <li><svg aria-hidden="true"><use href="assets/qr-iconos.svg#arrows"/></svg><span>Altas y bajas de vehículos</span></li>
-                    <li><svg aria-hidden="true"><use href="assets/qr-iconos.svg#person"/></svg><span>Cambios de propietario</span></li>
-                    <li><svg aria-hidden="true"><use href="assets/qr-iconos.svg#renew"/></svg><span>Renovación de tarjeta de<br>circulación</span></li>
+                <ul class="service-groups">
+                    <li>
+                        <svg aria-hidden="true"><use href="assets/qr-iconos.svg?v=4#car"/></svg>
+                        <div><h2>Placas EdoMex</h2><ul class="plate-list"><li>Alta de placas</li><li>Baja de placas</li><li>Renovación de placas</li><li>Reposición de placas extraviadas</li></ul></div>
+                    </li>
+                    <li>
+                        <svg aria-hidden="true"><use href="assets/qr-iconos.svg?v=4#arrows"/></svg>
+                        <div><h2>Placas en otras entidades</h2>CDMX, Morelos y otros estados</div>
+                    </li>
+                    <li>
+                        <svg aria-hidden="true"><use href="assets/qr-iconos.svg?v=4#license"/></svg>
+                        <div><h2>Licencias</h2>Tipo A, A1, A2 y moto</div>
+                    </li>
                 </ul>
             </div>
           </div>
         </section>
+        <section class="slide quote-slide" aria-labelledby="quoteTitle">
+            <div class="quote">
+                <ul class="service-groups" aria-label="Más servicios">
+                    <li>
+                        <svg aria-hidden="true"><use href="assets/qr-iconos.svg?v=4#permit"/></svg>
+                        <div><h2>Circulación</h2>Permisos de circulación y renovación de tarjeta</div>
+                    </li>
+                    <li>
+                        <svg aria-hidden="true"><use href="assets/qr-iconos.svg?v=4#person"/></svg>
+                        <div><h2>Propiedad y documentos</h2>Cambio de propietario y recuperación de facturas</div>
+                    </li>
+                    <li>
+                        <svg aria-hidden="true"><use href="assets/qr-iconos.svg?v=4#coins"/></svg>
+                        <div><h2>Pagos y regularización</h2>Tenencias, refrendos y regularización vehicular</div>
+                    </li>
+                </ul>
+                <form id="leadForm" method="post">
+                    <h2 id="quoteTitle">¡Cotiza tu trámite hoy!</h2>
+                    <label>Ingresa tu número de WhatsApp <b>*</b>
+                        <span class="entry"><svg aria-hidden="true"><use href="assets/qr-iconos.svg?v=4#flag-mx"/></svg> +52
+                            <input id="leadPhone" type="tel" autocomplete="tel-national" inputmode="tel" placeholder="55 1234 5678" maxlength="22" required>
+                        </span>
+                    </label>
+                    <label>Tu nombre para personalizar la atención <b>*</b>
+                        <span class="entry"><input id="leadName" autocomplete="given-name" placeholder="Escribe tu nombre" minlength="2" maxlength="100" required></span>
+                    </label>
+                    <label>¿Qué trámite necesitas? <b>*</b>
+                        <span class="entry">
+                            <select id="leadService" required>
+                                <option value="">Selecciona tu trámite</option>
+                                <optgroup label="Placas EdoMex">
+                                    <option>Alta de placas EdoMex</option>
+                                    <option>Baja de placas EdoMex</option>
+                                    <option>Renovación de placas EdoMex</option>
+                                    <option>Placas extraviadas EdoMex</option>
+                                </optgroup>
+                                <optgroup label="Placas en otras entidades">
+                                    <option>Placas CDMX</option>
+                                    <option>Placas Morelos</option>
+                                    <option>Placas en otro estado</option>
+                                </optgroup>
+                                <optgroup label="Licencias">
+                                    <option>Licencia tipo A</option>
+                                    <option>Licencia A1</option>
+                                    <option>Licencia A2</option>
+                                    <option>Licencia de moto</option>
+                                </optgroup>
+                                <optgroup label="Circulación">
+                                    <option>Permiso de circulación</option>
+                                    <option>Renovación de tarjeta de circulación</option>
+                                </optgroup>
+                                <optgroup label="Propiedad y documentos">
+                                    <option>Cambio de propietario</option>
+                                    <option>Recuperación de facturas</option>
+                                </optgroup>
+                                <optgroup label="Pagos y regularización">
+                                    <option>Tenencias y refrendos</option>
+                                    <option>Regularización vehicular</option>
+                                </optgroup>
+                                <option>Otro trámite vehicular</option>
+                            </select>
+                        </span>
+                    </label>
+                    <button type="submit" id="leadSubmit" disabled><svg aria-hidden="true"><use href="assets/qr-iconos.svg?v=4#whatsapp"/></svg><span>Enviar por WhatsApp</span></button>
+                    <p id="leadStatus" role="status"></p>
+                    <p class="privacy"><svg aria-hidden="true"><use href="assets/qr-iconos.svg?v=4#lock"/></svg><span>Tu información es confidencial<br>y solo se usará para tu trámite.</span></p>
+                </form>
+            </div>
+        </section>
     </main>
+    <section id="receipt" class="qr-screen" aria-labelledby="receiptTitle" inert>
+        <div class="receipt-body">
+            <div class="receipt-mark" aria-hidden="true">
+                <svg viewBox="0 0 80 80">
+                    <path d="M20 41L34 55L61 26" fill="none" stroke="white" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+            <h2 id="receiptTitle" tabindex="-1" aria-live="polite">Registrando tu solicitud…</h2>
+            <div class="receipt-details">
+                <p>En WhatsApp, pulsa <strong>Enviar</strong><br>para continuar con tu trámite.</p>
+                <div class="wash-reminder">
+                    <h3><svg aria-hidden="true"><use href="assets/qr-iconos.svg?v=4#car"/></svg>Recuerda</h3>
+                    <p>Al concluir y liquidar<br>tu trámite, obtienes aquí<br>en el autolavado un</p>
+                    <strong>LAVADO BÁSICO</strong>
+                    <b>GRATIS</b>
+                </div>
+                <p class="folio-line">Tu folio <strong id="leadFolio"></strong></p>
+                <a id="continueChat" rel="noreferrer"><svg aria-hidden="true"><use href="assets/qr-iconos.svg?v=4#whatsapp"/></svg>Continuar en WhatsApp</a>
+            </div>
+        </div>
+    </section>
     <script>
         const splash = document.querySelector('.qr-splash');
         const promo = document.getElementById('promo');

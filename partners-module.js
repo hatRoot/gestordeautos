@@ -165,6 +165,31 @@
         renderTable();
     }
 
+    // Solo consultar la fila más reciente mientras el módulo está visible.
+    let checkingQueue = false;
+    async function checkProspectQueue() {
+        const client = getClient();
+        if (!client || checkingQueue || document.hidden || !$('sociosView')?.getClientRects().length ||
+            state.legacyMode || state.isDemo || !state.profile) return;
+        checkingQueue = true;
+        try {
+            const { data, error } = await client.from('referral_folios')
+                .select('id').order('created_at', { ascending: false }).limit(1);
+            if (!error && data?.[0] && data[0].id !== state.folios[0]?.id) {
+                const result = await client.from('referral_folios')
+                    .select('*').order('created_at', { ascending: false });
+                if (result.error || !Array.isArray(result.data)) return;
+                state.folios = result.data;
+                updateStats();
+                renderTable();
+            }
+        } catch {
+            // Conservar la fila actual hasta que se restablezca la conexión.
+        } finally {
+            checkingQueue = false;
+        }
+    }
+
     function populatePartnerSelects() {
         const filterSel = $('sociosPartnerFilter');
         const bannerSel = $('bannerQrPartnerSelect');
@@ -821,6 +846,8 @@
 
     document.addEventListener('DOMContentLoaded', () => {
         wireUiEvents();
+        setInterval(checkProspectQueue, 15000);
+        document.addEventListener('visibilitychange', checkProspectQueue);
     });
 
     global.gaSociosModule = {

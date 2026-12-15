@@ -1,6 +1,7 @@
 -- ============================================================================
 -- GESTOR DE AUTOS — ESQUEMA SUPABASE PARA SOCIOS QR, CUPONES APPLE Y CANJE
 -- Ejecutar una sola vez en: Supabase Dashboard > SQL Editor > New Query
+-- Después, ejecutar supabase-qr-prospectos.sql para habilitar el formulario QR.
 -- ============================================================================
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
@@ -237,7 +238,7 @@ BEGIN
     FROM public.referral_folios
     WHERE partner_id = v_partner.id AND seq_date = v_today;
 
-    v_folio := UPPER(v_partner.code) || '-' || TO_CHAR(v_today, 'DDMMYY') || '-' || LPAD(v_next_seq::TEXT, 2, '0');
+    v_folio := UPPER(v_partner.code) || '-' || TO_CHAR(v_today, 'DDMMYY') || '-' || LPAD(v_next_seq::TEXT, GREATEST(2, LENGTH(v_next_seq::TEXT)), '0');
     v_clean_name := COALESCE(NULLIF(TRIM(p_client_name), ''), 'Prospecto QR');
     v_clean_service := COALESCE(NULLIF(TRIM(p_service), ''), 'Trámite Vehicular');
 
