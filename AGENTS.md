@@ -136,3 +136,7 @@ Cada vez que el usuario dé una orden:
 3. **Paso 3 (Validación de Arnés):** El Experto en Arnés corre `node harness/check.js`.
 4. **Paso 4 (Auditoría QA):** El Experto en QA revisa links, visualización móvil y consola.
 5. **Paso 5 (Entrega al Usuario):** El Manager presenta el reporte claro con lo realizado y verificado.
+
+## Palabra clave «Clónalo» para las pantallas QR
+
+Cuando Joel diga «Clónalo» con una maqueta, reproduce su composición y proporciones con texto nítido e iconos vectoriales aptos para 4K. Conserva el fondo continuo de la pantalla 1 hasta las barras de Safari, el inicio con el logo y las transiciones suaves con movimiento reducido. Integra cada nueva pantalla completa mediante desplazamiento vertical sin recortes. Respeta el estado de los controles. Comprueba el centrado ampliado, el recorrido desde la URL normal, móvil, escritorio y 4K antes de entregar. No implica publicar.

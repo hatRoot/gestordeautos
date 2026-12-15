@@ -27,12 +27,40 @@
             justify-content: center;
             gap: 22px;
         }
-        .splash-logo-svg {
-            width: 270px;
-            max-width: 82vw;
-            height: auto;
-            filter: drop-shadow(0 6px 22px rgba(29, 120, 255, 0.28));
+        .logo-origin {
+            width: min(82vw, 330px, 68vh);
+            aspect-ratio: 412 / 160;
         }
+        .qr-header {
+            position: relative;
+            z-index: 3;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: min(100%, 69dvh);
+            margin: auto;
+            height: var(--bar);
+            padding: 0 4%;
+        }
+        .brand {
+            width: min(52%, calc(var(--bar) * 2.26));
+            height: auto;
+            transform-origin: top left;
+            flex-shrink: 0;
+        }
+        .menu-toggle {
+            width: max(44px, var(--bar));
+            height: 100%;
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            color: white;
+            transition: opacity 400ms ease;
+        }
+        .menu-toggle svg { width: 58%; }
+        .menu-toggle:disabled { position: absolute; right: 0; opacity: 0; pointer-events: none; }
         .splash-spinner {
             width: 58px;
             height: 58px;
@@ -53,8 +81,15 @@
         @keyframes spin { to { transform: rotate(360deg); } }
         .qr-splash { z-index: 2; padding: var(--safe); }
         .qr-splash[hidden] { display: none; }
+        .splash-spinner, .splash-loading-text {
+            transition: opacity 150ms ease-out;
+        }
+        .loaded .splash-spinner, .loaded .splash-loading-text {
+            opacity: 0;
+        }
+        .qr-splash[inert] .splash-spinner { animation: none; }
         .qr-screen {
-            transition: opacity 800ms cubic-bezier(.42, 0, .58, 1);
+            transition: opacity 400ms ease-in-out;
         }
         .qr-screen[inert] {
             opacity: 0;
@@ -70,6 +105,7 @@
             padding: var(--safe);
             height: 100dvh;
             isolation: isolate;
+            --bar: clamp(48px, 9dvh, 60px);
         }
         /* Una sola capa detrás de todas las vistas, incluidas las zonas seguras. */
         body::before {
@@ -91,6 +127,20 @@
         }
         /* El cartel y sus controles comparten las coordenadas del original. */
         #promo {
+            height: calc(100% - var(--bar));
+            overflow: hidden auto;
+            scroll-snap-type: y mandatory;
+            overscroll-behavior-y: contain;
+            scrollbar-width: none;
+        }
+        #promo::-webkit-scrollbar { display: none; }
+        #promo[inert] { overflow: hidden; }
+        @media (prefers-reduced-motion: no-preference) {
+            #promo { scroll-behavior: smooth; }
+        }
+        .slide {
+            scroll-snap-align: start;
+            scroll-snap-stop: always;
             position: relative;
             width: 100%;
             height: 100%;
@@ -100,133 +150,182 @@
         }
         .poster {
             position: relative;
-            width: min(100%, 59.91vh);
-            width: min(100%, 59.90991cqh);
-            aspect-ratio: 798 / 1332;
+            width: min(100%, 69.27vh);
+            width: min(100%, 69.27083cqh);
+            aspect-ratio: 798 / 1152;
+            overflow: hidden;
         }
         .poster img { position: absolute; width: 100%; display: block; }
-        .poster .car { top: 56.53%; height: 30%; mask-image: linear-gradient(transparent, #0002 7%, black 20%, black 83%, #0009 92%, transparent); }
+        .poster .car { top: 49.74%; height: 34.6875%; mask-image: linear-gradient(transparent, #0002 7%, black 20%, black 83%, #0009 92%, transparent); }
         .poster .art {
-            inset: 0;
-            height: 100%;
+            bottom: 0;
+            height: 115.625%;
         }
-        @container (aspect-ratio > 798 / 1332) {
+        @container (aspect-ratio > 798 / 1152) {
             .poster .car {
                 mask-image: linear-gradient(transparent, #0002 7%, black 20%, black 83%, #0009 92%, transparent),
                             linear-gradient(to right, transparent, black 12%, black 88%, transparent);
                 mask-composite: intersect;
             }
         }
-        #menuToggle, #contact {
-            position: absolute;
-            background: transparent;
-            border: 0;
-            cursor: pointer;
-            min-width: 44px;
-            min-height: 44px;
+        #contact { pointer-events: none; position: absolute; background: transparent; border: 0; left: 2.381%; bottom: 1.736%; width: 95.238%; height: 14.67%; border-radius: 999px; }
+        nav { z-index: 1; max-height: 65dvh; overflow: auto; }
+        .services {
+            position: relative;
+            width: min(100%, 71.60839cqh);
+            aspect-ratio: 512 / 715;
+            container-type: inline-size;
+            font-family: Arial, sans-serif;
         }
-        #menuToggle { right: 0; top: 2%; width: 20%; height: 9%; }
-        #contact { left: 2.381%; bottom: 1.502%; width: 95.238%; height: 12.688%; border-radius: 999px; }
-        #menu { z-index: 1; max-height: 65%; overflow: auto; }
+        .benefits {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.8cqw;
+            height: 20.56%;
+            margin: 0 2.5cqw 3.94cqw;
+        }
+        .benefits div {
+            display: grid;
+            justify-items: center;
+            align-content: center;
+            gap: 1.1cqw;
+            text-align: center;
+            font-size: 4.5cqw;
+            font-weight: 700;
+            line-height: 1.1;
+            letter-spacing: -.2cqw;
+            border-radius: 5.5cqw;
+            background: linear-gradient(#001a38aa, #000b1cee);
+            box-shadow: inset 0 .45cqw .6cqw #0876cb99;
+        }
+        .benefits svg { width: 14cqw; height: 13cqw; color: #ffda00; }
+        .catalog {
+            margin: 0 1cqw;
+            height: 74.54%;
+            border-radius: 7cqw;
+            background: #fff;
+            color: #061330;
+            overflow: hidden;
+        }
+        .catalog h1 {
+            text-align: center;
+            font: italic 900 9cqw/14.5cqw Arial, sans-serif;
+            letter-spacing: -.32cqw;
+            -webkit-text-stroke: .18cqw;
+        }
+        .catalog ul {
+            display: grid;
+            grid-template-rows: 85fr 71fr 70fr 64fr 65fr 105fr;
+            height: calc(100% - 14.5cqw);
+            list-style: none;
+            border-radius: 6cqw 6cqw 0 0;
+            background: linear-gradient(110deg, #eceef1, #fbfbfc 48%, #eee);
+        }
+        .catalog li {
+            display: grid;
+            grid-template-columns: 27.5cqw auto;
+            align-items: center;
+            border-top: .5cqw solid #071e441a;
+            font-size: 5.72cqw;
+            line-height: 1.12;
+            font-weight: 700;
+            letter-spacing: -.26cqw;
+        }
+        .catalog li:first-child { font-size: 5.45cqw; }
+        .catalog li:nth-child(2) { font-size: 5.39cqw; }
+        .catalog li:last-child { padding-bottom: 3cqw; }
+        .catalog svg { justify-self: center; width: 12.5cqw; height: 12.5cqw; }
         :focus-visible { outline: 3px solid #ffda00; outline-offset: -3px; }
         nav {
             position: absolute;
             right: 2%;
-            top: max(12%, calc(3% + 48px));
+            top: 100%;
             background: #02152c;
             border: 1px solid #ffffff40;
             border-radius: 12px;
         }
         nav a { display: block; padding: 14px 22px; color: white; text-decoration: none; }
         nav a:hover { background: #ffffff18; }
-        @media (min-width: 540px) and (max-aspect-ratio: 1/1) {
-            .splash-logo-svg { width: min(60vw, 480px); }
+        .catalog li:nth-child(-n+2) svg { width: 14cqw; height: 14cqw; }
+        .poster img { pointer-events: none; }
+        @media (min-width: 540px) {
+            body { --bar: clamp(60px, 11dvh, 200px); }
+            .logo-origin { width: min(65vw, 54vh); }
+            .qr-header { padding: 0 16px; }
         }
-        @media (orientation: landscape) {
-            .qr-splash { gap: min(4vh, 22px); }
-            .splash-logo-svg { width: min(52vw, 68vh); }
-        }
-        @media (min-width: 1025px) and (hover: hover) and (pointer: fine) {
-            .splash-logo-svg { width: 270px; }
+        @media (orientation: landscape) and (max-height: 540px) {
+            body { --bar: 44px; }
+            .qr-header { padding: 0 6px; }
+            .qr-splash { gap: 10px; }
         }
         @media (prefers-reduced-motion: reduce) {
-            .qr-screen { transition: none; }
+            .menu-toggle, .qr-screen, .splash-spinner, .splash-loading-text { transition: none; }
             .splash-spinner { animation: none; }
         }
     </style>
 </head>
 <body>
-    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-        <symbol id="gestoery" viewBox="0 0 360 138" fill="none">
-            <defs>
-                <filter id="blueGlow" x="-15%" y="-30%" width="130%" height="160%">
-                    <feDropShadow dx="0" dy="0" stdDeviation="3.5" flood-color="#38bdf8" flood-opacity="0.85"/>
-                </filter>
-                <linearGradient id="goldCurve" x1="0%" y1="0%" x2="100%" y2="0%">
-                    <stop offset="0%" stop-color="#eab308"/>
-                    <stop offset="45%" stop-color="#fde047"/>
-                    <stop offset="100%" stop-color="#facc15"/>
-                </linearGradient>
-                <linearGradient id="goldText" x1="0%" y1="0%" x2="0%" y2="100%">
-                    <stop offset="0%" stop-color="#fde047"/>
-                    <stop offset="100%" stop-color="#eab308"/>
-                </linearGradient>
-            </defs>
-            <!-- Techo blanco con brillo azul y marco interior de ventana -->
-            <g filter="url(#blueGlow)">
-                <path d="M98 44 C134 11, 224 8, 286 35 C307 44, 324 49, 338 51 C315 49, 294 45, 270 34 C222 14, 145 18, 108 46 Z" fill="#ffffff"/>
-                <path d="M188 38 C218 35, 248 37, 274 42 C248 43, 214 43, 174 42 Z" fill="#ffffff"/>
-            </g>
-            <!-- Curva amarilla en S (cofre/salpicadera izquierda) -->
-            <path d="M22 57 C46 31, 90 29, 126 42 C139 47, 148 47, 158 45 C144 51, 128 51, 112 46 C82 37, 48 39, 22 57 Z" fill="url(#goldCurve)"/>
-            <!-- Texto GESTOERY -->
-            <text x="180" y="95" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif" font-size="52" font-weight="900" font-style="italic" letter-spacing="0.5">
-                <tspan fill="#ffffff">GESTO</tspan><tspan fill="url(#goldText)">ERY</tspan>
-            </text>
-            <!-- Subtítulo GESTORÍA VEHICULAR -->
-            <line x1="20" y1="115" x2="66" y2="115" stroke="#e2e8f0" stroke-width="1.6" stroke-opacity="0.75"/>
-            <text x="180" y="120" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', sans-serif" font-size="13.5" font-weight="700" font-style="italic" letter-spacing="3.2" fill="#f1f5f9">GESTORÍA VEHICULAR</text>
-            <line x1="294" y1="115" x2="340" y2="115" stroke="#e2e8f0" stroke-width="1.6" stroke-opacity="0.75"/>
-        </symbol>
-    </svg>
+    <header class="qr-header">
+        <img class="brand" width="412" height="160" src="assets/qr-logo.svg" alt="GESTOERY Gestoría Vehicular">
+        <button class="menu-toggle" id="menuToggle" aria-label="Menú" aria-expanded="false" aria-controls="menu">
+            <svg viewBox="0 0 48 36" aria-hidden="true">
+                <path d="M4 4H44M4 18H44M4 32H44" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+            </svg>
+        </button>
+        <nav id="menu" hidden>
+            <a href="index.html">Inicio</a>
+            <a href="tramites-edomex.html">Trámites EdoMex</a>
+            <a href="tel:+525522917267">Llamar</a>
+        </nav>
+    </header>
     <div class="qr-screen qr-splash" role="status" hidden>
-        <svg class="splash-logo-svg" viewBox="0 0 360 138" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="GESTOERY Gestoría Vehicular">
-            <use href="#gestoery" width="360" height="138"/>
-        </svg>
+        <div class="logo-origin" aria-hidden="true"></div>
         <div class="splash-spinner"></div>
         <div class="splash-loading-text">Cargando...</div>
     </div>
     <main id="promo" class="qr-screen">
-        <div class="poster">
-            <img class="car" src="assets/qr-auto-hd.webp" width="1774" height="887" fetchpriority="high" alt="">
-            <img class="art" src="assets/qr-contenido.svg?v=3" width="2301" height="3840" fetchpriority="high"
-                 alt="GESTOERY Gestoría Vehicular. ¡Realiza tu trámite y llévate un lavado básico gratis aquí en el autolavado!">
-            <button id="menuToggle" aria-label="Menú" aria-expanded="false" aria-controls="menu"></button>
-            <nav id="menu" hidden>
-                <a href="index.html">Inicio</a>
-                <a href="tramites-edomex.html">Trámites EdoMex</a>
-                <a href="tel:+525522917267">Llamar</a>
-            </nav>
-            <a id="contact" aria-label="Solicitar trámite por WhatsApp"
-               href="https://wa.me/525522917267?text=Hola%2C%20quiero%20cotizar%20un%20tr%C3%A1mite%20vehicular%20con%20la%20promoci%C3%B3n%20de%20lavado%20b%C3%A1sico%20gratis."></a>
-        </div>
+        <section class="slide" aria-label="Promoción de lavado">
+            <div class="poster">
+                <img class="car" src="assets/qr-auto-hd.webp" width="1774" height="887" fetchpriority="high" alt="">
+                <img class="art" src="assets/qr-contenido.svg?v=4" width="2301" height="3840" fetchpriority="high"
+                     alt="¡Realiza tu trámite y llévate un lavado básico gratis aquí en el autolavado!">
+                <button id="contact" disabled aria-label="Solicitar trámite por WhatsApp"></button>
+            </div>
+        </section>
+        <section class="slide" aria-labelledby="services-title">
+          <div class="services">
+            <div class="benefits">
+                <div><svg aria-hidden="true"><use href="assets/qr-iconos.svg#bolt"/></svg><span>Trámite<br>Rápido</span></div>
+                <div><svg aria-hidden="true"><use href="assets/qr-iconos.svg#shield"/></svg><span>Seguro<br>y Confiable</span></div>
+                <div><svg aria-hidden="true"><use href="assets/qr-iconos.svg#handshake"/></svg><span>Asesoría<br>Personalizada</span></div>
+            </div>
+            <div class="catalog">
+                <h1 id="services-title">Nuestros servicios</h1>
+                <ul>
+                    <li><svg aria-hidden="true"><use href="assets/qr-iconos.svg#car"/></svg><span>Placas (CDMX, EDOMEX,<br>Morelos y más estados)</span></li>
+                    <li><svg aria-hidden="true"><use href="assets/qr-iconos.svg#license"/></svg><span>Licencias (A, A1, A2 y Moto)</span></li>
+                    <li><svg aria-hidden="true"><use href="assets/qr-iconos.svg#permit"/></svg><span>Permisos de circulación</span></li>
+                    <li><svg aria-hidden="true"><use href="assets/qr-iconos.svg#arrows"/></svg><span>Altas y bajas de vehículos</span></li>
+                    <li><svg aria-hidden="true"><use href="assets/qr-iconos.svg#person"/></svg><span>Cambios de propietario</span></li>
+                    <li><svg aria-hidden="true"><use href="assets/qr-iconos.svg#renew"/></svg><span>Renovación de tarjeta de<br>circulación</span></li>
+                </ul>
+            </div>
+          </div>
+        </section>
     </main>
     <script>
         const splash = document.querySelector('.qr-splash');
         const promo = document.getElementById('promo');
-        const contact = document.getElementById('contact');
-        const code = new URLSearchParams(location.search).get('c')?.trim();
-        if (code && /^[a-z0-9_-]{1,32}$/i.test(code)) {
-            contact.href += encodeURIComponent(' Código QR: ' + code.toUpperCase());
-        }
-
         const toggle = document.getElementById('menuToggle');
-        const menu = document.getElementById('menu');
+        const menu = document.getElementById(toggle.getAttribute('aria-controls'));
         function showMenu(open) {
             menu.hidden = !open;
             toggle.setAttribute('aria-expanded', String(open));
         }
         toggle.addEventListener('click', () => showMenu(menu.hidden));
+        promo.addEventListener('scroll', () => {
+            if (!menu.hidden) showMenu(false);
+        }, { passive: true });
         document.addEventListener('click', event => {
             if (!menu.contains(event.target) && !toggle.contains(event.target)) showMenu(false);
         });
@@ -243,14 +342,43 @@
             });
         }
 
+        // El logo permanece en el encabezado. Solo se transforma durante la carga.
+        const brand = document.querySelector('.brand');
+        const origin = document.querySelector('.logo-origin');
+        function centerBrand() {
+            const start = origin.getBoundingClientRect();
+            brand.style.width = start.width + 'px';
+            const header = brand.parentElement.getBoundingClientRect();
+            brand.style.transform = `translate(${start.left - header.left - brand.offsetLeft}px, ${start.top - header.top - brand.offsetTop}px)`;
+        }
         splash.hidden = false;
+        toggle.disabled = true;
+        centerBrand();
+        window.addEventListener('resize', centerBrand);
         showScreen(splash);
-        requestAnimationFrame(() => {
+        const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+        requestAnimationFrame(async () => {
             document.body.classList.add('ready');
-            Promise.all([
-                ...Array.from(promo.querySelectorAll('img'), img => img.decode().catch(() => {})),
-                new Promise(resolve => setTimeout(resolve, 1200))
-            ]).then(() => showScreen(promo));
+            await Promise.all([
+                ...Array.from(document.images, img => img.decode().catch(() => {})),
+                wait(900)
+            ]);
+            // Mantener el logo en su sitio al desvanecer los indicadores.
+            splash.classList.add('loaded');
+            await wait(300);
+            window.removeEventListener('resize', centerBrand);
+            const start = brand.getBoundingClientRect();
+            brand.style.width = '';
+            brand.style.transform = '';
+            const end = brand.getBoundingClientRect();
+            const from = `translate(${start.left - end.left}px, ${start.top - end.top}px) scale(${start.width / end.width})`;
+            if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                brand.animate([{ transform: from }, { transform: 'none' }],
+                    { duration: 540, easing: 'cubic-bezier(.4,0,.15,1)' });
+                await wait(300);
+            }
+            toggle.disabled = false;
+            showScreen(promo);
         });
     </script>
 </body>
