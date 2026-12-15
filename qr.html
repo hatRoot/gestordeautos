@@ -126,7 +126,7 @@
             min-height: 44px;
         }
         #menuToggle { right: 0; top: 2%; width: 20%; height: 9%; }
-        #contact { left: 2%; bottom: 1.5%; width: 95%; height: 12.8%; border-radius: 999px; }
+        #contact { left: 2.381%; bottom: 1.502%; width: 95.238%; height: 12.688%; border-radius: 999px; }
         #menu { z-index: 1; max-height: 65%; overflow: auto; }
         :focus-visible { outline: 3px solid #ffda00; outline-offset: -3px; }
         nav {
@@ -199,7 +199,7 @@
     <main id="promo" class="qr-screen">
         <div class="poster">
             <img class="car" src="assets/qr-auto-hd.webp" width="1774" height="887" fetchpriority="high" alt="">
-            <img class="art" src="assets/qr-contenido.svg" width="2301" height="3840" fetchpriority="high"
+            <img class="art" src="assets/qr-contenido.svg?v=3" width="2301" height="3840" fetchpriority="high"
                  alt="GESTOERY Gestoría Vehicular. ¡Realiza tu trámite y llévate un lavado básico gratis aquí en el autolavado!">
             <button id="menuToggle" aria-label="Menú" aria-expanded="false" aria-controls="menu"></button>
             <nav id="menu" hidden>
@@ -243,23 +243,15 @@
             });
         }
 
-        const preview = ['localhost', '127.0.0.1'].includes(location.hostname)
-            ? new URLSearchParams(location.search).get('pantalla') : null;
-        if (preview === '2') {
+        splash.hidden = false;
+        showScreen(splash);
+        requestAnimationFrame(() => {
             document.body.classList.add('ready');
-        } else {
-            splash.hidden = false;
-            showScreen(splash);
-            requestAnimationFrame(() => document.body.classList.add('ready'));
-            if (preview !== '1') {
-                Promise.all([
-                    ...Array.from(promo.querySelectorAll('img'), img => img.decode().catch(() => {})),
-                    new Promise(resolve => setTimeout(resolve, 1200))
-                ]).then(() => {
-                    showScreen(promo);
-                });
-            }
-        }
+            Promise.all([
+                ...Array.from(promo.querySelectorAll('img'), img => img.decode().catch(() => {})),
+                new Promise(resolve => setTimeout(resolve, 1200))
+            ]).then(() => showScreen(promo));
+        });
     </script>
 </body>
 </html>
