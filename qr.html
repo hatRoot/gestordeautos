@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#020814">
     <meta name="robots" content="noindex, nofollow">
     <title>GESTOERY · Gestoría Vehicular</title>
-    <link rel="icon" type="image/png" href="assets/images/favicon.png">
+    <link rel="icon" type="image/png" sizes="64x64" href="assets/qr-favicon.png">
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         html, body {
@@ -266,7 +266,7 @@
 </head>
 <body>
     <header class="qr-header">
-        <img class="brand" width="412" height="160" src="assets/qr-logo.svg" alt="GESTOERY Gestoría Vehicular">
+        <img class="brand" fetchpriority="high" width="412" height="160" src="assets/qr-logo.svg" alt="GESTOERY Gestoría Vehicular">
         <button class="menu-toggle" id="menuToggle" aria-label="Menú" aria-expanded="false" aria-controls="menu">
             <svg viewBox="0 0 48 36" aria-hidden="true">
                 <path d="M4 4H44M4 18H44M4 32H44" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
@@ -286,7 +286,12 @@
     <main id="promo" class="qr-screen">
         <section class="slide" aria-label="Promoción de lavado">
             <div class="poster">
-                <img class="car" src="assets/qr-auto-hd.webp" width="1774" height="887" fetchpriority="high" alt="">
+                <picture>
+                    <source type="image/avif"
+                            srcset="assets/qr-auto-800.avif 800w, assets/qr-auto-1200.avif 1200w, assets/qr-auto-1774.avif 1774w"
+                            sizes="min(100vw, 69vh)">
+                    <img class="car" src="assets/qr-auto-hd.webp" width="1774" height="887" alt="">
+                </picture>
                 <img class="art" src="assets/qr-contenido.svg?v=4" width="2301" height="3840" fetchpriority="high"
                      alt="¡Realiza tu trámite y llévate un lavado básico gratis aquí en el autolavado!">
                 <button id="contact" disabled aria-label="Solicitar trámite por WhatsApp"></button>
@@ -361,11 +366,11 @@
             document.body.classList.add('ready');
             await Promise.all([
                 ...Array.from(document.images, img => img.decode().catch(() => {})),
-                wait(900)
+                wait(600)
             ]);
             // Mantener el logo en su sitio al desvanecer los indicadores.
             splash.classList.add('loaded');
-            await wait(300);
+            await wait(230);
             window.removeEventListener('resize', centerBrand);
             const start = brand.getBoundingClientRect();
             brand.style.width = '';
@@ -375,7 +380,7 @@
             if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
                 brand.animate([{ transform: from }, { transform: 'none' }],
                     { duration: 540, easing: 'cubic-bezier(.4,0,.15,1)' });
-                await wait(300);
+                await wait(240);
             }
             toggle.disabled = false;
             showScreen(promo);
