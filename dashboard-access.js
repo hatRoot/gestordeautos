@@ -138,7 +138,7 @@
 
     function deny(text) {
         const link = document.createElement('a');
-        link.href = 'login.html';
+        link.href = 'login.html?admin=1';
         link.textContent = 'Volver al inicio de sesión';
         document.body.replaceChildren(text + ' ', link);
         document.documentElement.classList.add('access-ready');
@@ -150,7 +150,7 @@
             if (!client) return deny('Supabase no está disponible.');
             const session = await api.getSession();
             if (!session?.user) {
-                location.replace('login.html');
+                location.replace('login.html?admin=1');
                 return false;
             }
             const profile = await api.getProfile();
@@ -176,12 +176,12 @@
             }
             byId('btnCfgLogout').onclick = async () => {
                 await api.logout();
-                location.replace('login.html');
+                location.replace('login.html?admin=1');
             };
             byId('btnRefreshAutoLavado').onclick = window.loadAutoLavadoLeads;
             client.auth.onAuthStateChange?.((event, current) => {
                 if (event === 'SIGNED_OUT' || (current && current.user.id !== profile.user_id)) {
-                    location.replace('login.html');
+                    location.replace('login.html?admin=1');
                 }
             });
             document.documentElement.classList.add('access-ready');
