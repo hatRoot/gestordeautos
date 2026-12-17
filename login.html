@@ -7,6 +7,13 @@
     <meta name="robots" content="noindex, nofollow">
     <meta name="description" content="Portal de acceso seguro para gestión de trámites y liberaciones en módulo de Gestor de Autos.">
     
+    <script>
+        // Acceso temporal a documentos del navegador sin abrir una sesión administrativa.
+        const entry = new URLSearchParams(location.search);
+        if (entry.get('admin') !== '1' && !entry.has('redirect') && !location.hash) {
+            location.replace('dashboard.html');
+        }
+    </script>
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -346,12 +353,12 @@
             if (profile.role === 'cajero') return 'canje.html';
             const params = new URLSearchParams(window.location.search);
             const raw = params.get('redirect');
-            if (!raw) return 'dashboard.html';
+            if (!raw) return 'dashboard.html?admin=1';
             try {
                 const parsed = new URL(raw, window.location.origin);
                 if (parsed.origin === window.location.origin) return parsed.href;
             } catch (e) { /* noop */ }
-            return 'dashboard.html';
+            return 'dashboard.html?admin=1';
         }
 
         // Redirigir si ya existe sesión activa verificada

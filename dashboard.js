@@ -4,7 +4,7 @@
  */
 
 document.addEventListener('DOMContentLoaded', async () => {
-    if (!await window.dashboardReady) return;
+    if (!await window.documentsReady) return;
 
     // 2. Estado de la aplicación
     let liberaciones = [];

@@ -1647,7 +1647,7 @@
                         <p style="font-size:12.5px;color:#94a3b8;">Sesión actual: <strong id="cfgSessionEmail" style="color:#fff;">Administrador</strong> · Rol: <strong id="cfgSessionRole" style="color:#facc15;">owner / admin</strong></p>
                     </div>
                     <div style="display:flex;gap:10px;">
-                        <a href="login.html" class="act-btn" style="padding:0 16px;height:38px;"><i class="fas fa-sign-in-alt"></i> Ir a Login</a>
+                        <a href="login.html?admin=1" class="act-btn" style="padding:0 16px;height:38px;"><i class="fas fa-sign-in-alt"></i> Ir a Login</a>
                         <button type="button" id="btnCfgLogout" class="act-btn" style="padding:0 16px;height:38px;border-color:rgba(239,68,68,0.45);color:#fca5a5;"><i class="fas fa-sign-out-alt"></i> Cerrar Sesión</button>
                     </div>
                 </div>
@@ -2143,12 +2143,32 @@
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="supabase-client.js?v=profiles-2"></script>
-    <script src="partners-service.js"></script>
     <script src="qrcode.min.js"></script>
-    <script defer src="dashboard-access.js"></script>
-    <script defer src="dashboard-folios.js"></script>
+    <script>
+        const documentsOnly = new URLSearchParams(location.search).get('admin') !== '1';
+        // En modo documentos no se inicia Supabase ni se cargan los módulos privados.
+        window.documentsReady = (async () => {
+            if (documentsOnly) return true;
+            try {
+                for (const src of ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
+                    'supabase-client.js?v=profiles-2', 'partners-service.js',
+                    'dashboard-access.js?v=access-3', 'dashboard-folios.js']) {
+                    await new Promise((resolve, reject) => {
+                        const script = document.createElement('script');
+                        script.src = src;
+                        script.onload = resolve;
+                        script.onerror = reject;
+                        document.head.append(script);
+                    });
+                }
+                return await window.dashboardReady;
+            } catch {
+                document.body.replaceChildren('No se pudo cargar el acceso privado. Recarga la página.');
+                document.documentElement.classList.add('access-ready');
+                return false;
+            }
+        })();
+    </script>
     <script>
         (function () {
             const navDash = document.getElementById('navDashboard');
@@ -2188,6 +2208,23 @@
                     viewDash.style.display = 'flex';
                 }
             }
+            if (documentsOnly) {
+                document.title = 'GESTOERY · Documentos locales';
+                navCot.addEventListener('click', e => { e.preventDefault(); switchView('cotizador'); });
+                navRem.addEventListener('click', e => { e.preventDefault(); switchView('remisiones'); });
+                switchView(new URLSearchParams(location.search).get('tab') === 'remisiones' ? 'remisiones' : 'cotizador');
+                for (const item of [navDash, navAuto, navCfg]) item.closest('li').remove();
+                for (const section of [viewDash, viewAuto, viewCfg, document.querySelector('.promo-card')]) section.remove();
+                const info = document.createElement('span');
+                info.textContent = 'Documentos de este navegador';
+                const access = document.createElement('a');
+                access.className = 'admin-pill';
+                access.href = 'login.html?admin=1';
+                access.textContent = 'Acceso privado';
+                document.querySelector('.topbar').replaceChildren(info, access);
+                document.documentElement.classList.add('access-ready');
+                return;
+            }
             navDash.addEventListener('click', (e) => { e.preventDefault(); switchView('dashboard'); });
             navCot.addEventListener('click', (e) => { e.preventDefault(); switchView('cotizador'); });
             if (navRem) navRem.addEventListener('click', (e) => { e.preventDefault(); switchView('remisiones'); });
@@ -2196,6 +2233,6 @@
 
         })();
     </script>
-    <script src="dashboard.js"></script>
+    <script src="dashboard.js?v=documents-1"></script>
 </body>
 </html>
