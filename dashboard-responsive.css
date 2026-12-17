@@ -1,0 +1,44 @@
+@media screen {
+    .layout { width: 100%; height: 100vh; height: 100dvh; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+    .sidebar { overflow-y: auto; }
+    .main, .main > *, .cotizador-split-workspace { min-width: 0; min-height: 0; }
+    .main > :is(.topbar, #dashboardView, #configView, #autoLavadoView) { flex: none; }
+    .main > [id$="View"], .topbar { width: 100%; max-width: 1680px; margin-inline: auto; }
+    .table-card, .cot-table-wrapper, .cot-table-container { overflow-x: auto; }
+    .table-card table { min-width: 640px; }
+    .cotizador-form-column, .chart-card { overflow-wrap: anywhere; }
+    .rem-subnav-bar, .rem-tabs-group, .table-head, .filter-pills, .page-head,
+    .cot-actions-bar, .kpi-num-row, .preview-panel-header { flex-wrap: wrap; height: auto; gap: 8px; }
+    .cot-form-group, .mac-input, .kpi-meta { min-width: 0; }
+}
+@media screen and (max-width: 1350px) {
+    .kpi-grid, .actions-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cot-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cot-totals-box { flex-direction: column; align-items: stretch; }
+}
+@media screen and (max-width: 1024px) {
+    .layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    .sidebar { padding: 6px 10px; }
+    .brand-wrap, .promo-card { display: none; }
+    .nav-list { flex-direction: row; overflow-x: auto; }
+    .nav-item { white-space: nowrap; min-height: 44px; }
+    .main { padding: 12px; gap: 12px; }
+    .cotizador-preview-column { height: auto; min-width: 0; }
+    .letter-sheet-viewport { overflow: auto; }
+    .cotizador-form-column { padding: 4px; }
+}
+@media screen and (max-width: 760px) {
+    .topbar { flex-wrap: wrap; gap: 8px; }
+    .search-box { flex: 1; min-width: 120px; }
+    .search-box input { min-width: 0; }
+    .search-box kbd { display: none; }
+    .charts-grid, .cot-form-grid, .actions-row, .rem-stats-grid { grid-template-columns: minmax(0, 1fr); }
+    .cot-form-group { grid-column: 1 / -1 !important; }
+    .kpi-card { padding: 10px; flex-direction: column; align-items: flex-start; }
+    .donut-wrap { flex-direction: column; }
+    .legend-list { width: 100%; }
+    .cot-totals-right, .cot-options-col { min-width: 0; width: 100%; }
+    .rem-tabs-group, .rem-quick-actions, .rem-tab-btn { width: 100%; }
+    .rem-tab-btn { justify-content: center; }
+    .chart-card > div { flex-wrap: wrap; }
+}

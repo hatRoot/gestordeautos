@@ -4,12 +4,7 @@
  */
 
 document.addEventListener('DOMContentLoaded', async () => {
-    // 1. Verificación básica de sesión
-    const session = JSON.parse(localStorage.getItem('ga_active_session') || sessionStorage.getItem('ga_active_session') || 'null');
-    const userNameDisplay = document.getElementById('currentUserName');
-    if (session && session.user) {
-        if (userNameDisplay) userNameDisplay.textContent = session.user;
-    }
+    if (!await window.dashboardReady) return;
 
     // 2. Estado de la aplicación
     let liberaciones = [];
@@ -179,12 +174,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
 
     // 8. Abrir Modal / Sheet para Nuevo o Editar
-    btnNewItem.addEventListener('click', () => {
+    btnNewItem?.addEventListener('click', () => {
         sheetTitle.innerHTML = '<i class="fas fa-plus-circle" style="color: #2b7de9;"></i> Nueva Liberación o Trámite';
         libForm.reset();
         document.getElementById('itemId').value = '';
         document.getElementById('itemFolio').value = ''; // Folio en blanco
-        document.getElementById('itemFecha').value = new Date().toISOString().split('T')[0];
+        document.getElementById('itemFecha').value = fechaLocal();
         document.getElementById('itemTipo').value = 'Liberación';
         document.getElementById('itemEstatus').value = 'En proceso';
         document.getElementById('itemRfc').value = '';
@@ -211,12 +206,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         sheetOverlay.style.display = 'flex';
     };
 
-    btnCancelSheet.addEventListener('click', () => {
+    btnCancelSheet?.addEventListener('click', () => {
         sheetOverlay.style.display = 'none';
     });
 
     // Cerrar sheet al hacer clic afuera
-    sheetOverlay.addEventListener('click', (e) => {
+    sheetOverlay?.addEventListener('click', (e) => {
         if (e.target === sheetOverlay) {
             sheetOverlay.style.display = 'none';
         }
@@ -228,7 +223,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         
         const id = document.getElementById('itemId').value;
         const folioVal = document.getElementById('itemFolio').value.trim();
-        const fechaVal = document.getElementById('itemFecha').value || new Date().toISOString().split('T')[0];
+        const fechaVal = document.getElementById('itemFecha').value || fechaLocal();
         const tipoVal = document.getElementById('itemTipo').value || 'Liberación';
         const estatusVal = document.getElementById('itemEstatus').value || 'En proceso';
         const rfcVal = document.getElementById('itemRfc').value.trim().toUpperCase();
@@ -303,7 +298,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     };
 
-    libForm.addEventListener('submit', handleSave);
+    libForm?.addEventListener('submit', handleSave);
 
     const btnSaveSheet = document.getElementById('btnSaveSheet');
     if (btnSaveSheet) {
@@ -374,7 +369,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     // 10. Buscador en vivo
-    searchInput.addEventListener('input', (e) => {
+    searchInput?.addEventListener('input', (e) => {
         searchQuery = e.target.value;
         renderTable();
         if (window.gaSociosModule && sociosView && sociosView.style.display !== 'none') {
@@ -511,6 +506,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     let isAnticipoActive = false;
     let currentSecurityHash = '';
 
+    function fechaLocal() {
+        const now = new Date();
+        return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    }
+
     function formatMoney(amount) {
         return '$' + Number(amount || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
@@ -606,7 +606,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         const folio = cotFolioInput?.value.trim() || 'COT-2026-0001';
-        const fechaVal = cotFechaInput?.value || new Date().toISOString().split('T')[0];
+        const fechaVal = cotFechaInput?.value || fechaLocal();
         let fechaFormateada = fechaVal;
         if (fechaVal && fechaVal.includes('-')) {
             const parts = fechaVal.split('-');
@@ -753,7 +753,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
     if (cotFechaInput && !cotFechaInput.value) {
-        cotFechaInput.value = new Date().toISOString().split('T')[0];
+        cotFechaInput.value = fechaLocal();
     }
 
     // Escuchar cambios en campos de texto para actualizar la vista previa en vivo
@@ -807,7 +807,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         if (cotSubtotalText) cotSubtotalText.textContent = formatMoney(subtotal);
 
-        const iva = isIvaActive ? (subtotal * 0.16) : 0;
+        const iva = isIvaActive ? Math.round(subtotal * 16) / 100 : 0;
         if (cotIvaText) cotIvaText.textContent = formatMoney(iva);
         if (cotIvaRow) cotIvaRow.style.display = isIvaActive ? 'flex' : 'none';
 
@@ -834,10 +834,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <input type="text" class="cot-row-input cot-desc-input" placeholder="Ej. Alta de Placas EdoMex / Gestoría" value="${escapeHtml(desc)}">
             </td>
             <td style="text-align: center;">
-                <input type="number" class="cot-row-input cot-cant-input" value="${cant}" min="1" style="text-align: center; width: 60px;">
+                <input type="number" class="cot-row-input cot-cant-input" value="${Number(cant) || 1}" min="1" style="text-align: center; width: 60px;">
             </td>
             <td style="text-align: right;">
-                <input type="number" class="cot-row-input cot-precio-input" placeholder="0.00" value="${precio}" min="0" step="50" style="text-align: right; width: 100px;">
+                <input type="number" class="cot-row-input cot-precio-input" placeholder="0.00" value="${precio === '' ? '' : Number(precio) || 0}" min="0" step="50" style="text-align: right; width: 100px;">
             </td>
             <td style="text-align: right; font-weight: 700; color: #1e293b;" class="cot-row-subtotal">
                 $0.00
@@ -924,7 +924,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const anioInput = document.getElementById('cotAnio');
 
                 if (cotFolioInput) cotFolioInput.value = generarFolioAleatorio();
-                if (cotFechaInput) cotFechaInput.value = new Date().toISOString().split('T')[0];
+                if (cotFechaInput) cotFechaInput.value = fechaLocal();
                 if (clienteInput) clienteInput.value = '';
                 if (serieInput) serieInput.value = '';
                 if (marcaInput) marcaInput.value = '';
@@ -955,7 +955,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const folio = cotFolioInput?.value.trim() || generarFolioAleatorio();
         if (cotFolioInput && !cotFolioInput.value) cotFolioInput.value = folio;
 
-        const fechaVal = cotFechaInput?.value || new Date().toISOString().split('T')[0];
+        const fechaVal = cotFechaInput?.value || fechaLocal();
         let fechaFormateada = fechaVal;
         if (fechaVal && fechaVal.includes('-')) {
             const parts = fechaVal.split('-');
@@ -1102,7 +1102,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function compilarObjetoCotizacion() {
         const folio = cotFolioInput?.value.trim() || 'COT-2026-0001';
-        const fechaVal = cotFechaInput?.value || new Date().toISOString().split('T')[0];
+        const fechaVal = cotFechaInput?.value || fechaLocal();
         const cliente = document.getElementById('cotCliente')?.value.trim() || 'Cliente Particular';
         const gestor = document.getElementById('cotGestor')?.value.trim() || 'Ing. Joel Durán';
         const vin = document.getElementById('cotSerie')?.value.trim() || '';
@@ -1129,7 +1129,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
 
         const subtotalNum = conceptos.reduce((sum, c) => sum + c.importe, 0);
-        const ivaNum = isIvaActive ? Math.round(subtotalNum * 0.16) : 0;
+        const ivaNum = isIvaActive ? Math.round(subtotalNum * 16) / 100 : 0;
         const totalNum = subtotalNum + ivaNum;
         const anticipoNum = isAnticipoActive ? Math.round(totalNum * 0.5) : 0;
         const saldoNum = totalNum - anticipoNum;
@@ -1238,7 +1238,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (btnCopiarWhatsApp) {
         btnCopiarWhatsApp.addEventListener('click', () => {
             const folio = cotFolioInput?.value.trim() || 'COT-2026-0001';
-            const fechaVal = cotFechaInput?.value || new Date().toISOString().split('T')[0];
+            const fechaVal = cotFechaInput?.value || fechaLocal();
             const cliente = document.getElementById('cotCliente')?.value.trim() || 'Cliente';
             const gestor = document.getElementById('cotGestor')?.value.trim() || 'Ing. Joel Durán';
             const vin = document.getElementById('cotSerie')?.value.trim() || 'N/A';
@@ -1349,7 +1349,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Activar pestaña por parámetro de URL (?tab=cotizador)
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('tab') === 'cotizador') {
-        const cotItem = document.querySelector('.mac-sidebar-item[data-menu="cotizador"]');
+        const cotItem = document.getElementById('navCotizador');
         if (cotItem) {
             cotItem.click();
         }
@@ -1508,6 +1508,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const remModeloInput = document.getElementById('remModelo');
     const remAnioInput = document.getElementById('remAnio');
     const remColorInput = document.getElementById('remColor');
+    const remDocCheckboxes = document.querySelectorAll('.rem-doc-chk');
     const remConceptosBody = document.getElementById('remConceptosBody');
     const btnRemAddConcepto = document.getElementById('btnRemAddConcepto');
     const remAnticipoInput = document.getElementById('remAnticipoInput');
@@ -1589,7 +1590,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // Inicializar Fechas y Folio por Defecto
     if (remFechaInput) {
-        remFechaInput.value = new Date().toISOString().split('T')[0];
+        remFechaInput.value = fechaLocal();
     }
     if (remFolioInput && !remFolioInput.value) {
         remFolioInput.value = generarFolioRemision();
@@ -1792,8 +1793,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             remConceptosBody.innerHTML = '';
             if (Array.isArray(cot.conceptos) && cot.conceptos.length > 0) {
                 cot.conceptos.forEach(c => {
-                    addConceptoRemFila(c.descripcion || '', c.cantidad || 1, c.precio || c.importe || 0);
+                    addConceptoRemFila(c.descripcion || '', c.cantidad || 1, c.precio ?? c.importe ?? 0);
                 });
+                if (cot.tipo === 'cotizacion_gestor_autos' && Number(cot.iva) > 0) {
+                    addConceptoRemFila('IVA (16%)', 1, Number(cot.iva));
+                }
             } else {
                 addConceptoRemFila('Gestoría Vehicular y Derechos Oficiales', 1, cot.total || 0);
             }
@@ -1830,10 +1834,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <input type="text" class="mac-input rem-desc-input" value="${escapeHtml(desc)}" placeholder="Descripción del trámite o derecho..." style="width: 100%; font-size: 11.5px;">
             </td>
             <td style="text-align: center;">
-                <input type="number" class="mac-input rem-cant-input" value="${cant}" min="1" max="99" style="width: 55px; text-align: center; font-size: 11.5px;">
+                <input type="number" class="mac-input rem-cant-input" value="${Number(cant) || 1}" min="1" max="99" style="width: 55px; text-align: center; font-size: 11.5px;">
             </td>
             <td style="text-align: right;">
-                <input type="number" class="mac-input rem-precio-input" value="${precio}" min="0" step="50" style="width: 90px; text-align: right; font-size: 11.5px; font-weight: 600;">
+                <input type="number" class="mac-input rem-precio-input" value="${precio === '' ? '' : Number(precio) || 0}" min="0" step="50" style="width: 90px; text-align: right; font-size: 11.5px; font-weight: 600;">
             </td>
             <td style="text-align: right; font-weight: 700; color: #047857;" class="rem-row-importe">
                 ${formatMoney(cant * precio)}
@@ -2049,7 +2053,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     // Checkboxes de Documentos Entregados
-    const remDocCheckboxes = document.querySelectorAll('.rem-doc-chk');
     remDocCheckboxes.forEach(chk => {
         chk.addEventListener('change', () => actualizarVistaPreviaRemision(false));
     });
@@ -2072,7 +2075,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const folio = remFolioInput?.value.trim() || 'REM-2026-0001';
         const cotOrigen = remCotOrigenInput?.value.trim() || 'N/A';
-        const fechaVal = remFechaInput?.value || new Date().toISOString().split('T')[0];
+        const fechaVal = remFechaInput?.value || fechaLocal();
         let fechaFormateada = fechaVal;
         if (fechaVal && fechaVal.includes('-')) {
             const p = fechaVal.split('-');
@@ -2236,7 +2239,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const folio = remFolioInput?.value.trim() || 'REM-2026-0001';
         const cotOrigen = remCotOrigenInput?.value.trim() || 'N/A';
-        const fechaVal = remFechaInput?.value || new Date().toISOString().split('T')[0];
+        const fechaVal = remFechaInput?.value || fechaLocal();
         let fechaFormateada = fechaVal;
         if (fechaVal && fechaVal.includes('-')) {
             const p = fechaVal.split('-');
@@ -2483,7 +2486,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (btnRemCopiarWhatsApp) {
         btnRemCopiarWhatsApp.addEventListener('click', () => {
             const folio = remFolioInput?.value.trim() || 'REM-2026-0001';
-            const fechaVal = remFechaInput?.value || new Date().toISOString().split('T')[0];
+            const fechaVal = remFechaInput?.value || fechaLocal();
             const estatus = remEstatusSelect?.value || 'En proceso';
             const cliente = remClienteInput?.value.trim() || 'Cliente';
             const telefono = remTelefonoInput?.value.trim() || '';
@@ -2614,7 +2617,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     function compilarObjetoRemision() {
         const folio = remFolioInput?.value.trim() || generarFolioRemision();
         const cotOrigen = remCotOrigenInput?.value.trim() || '';
-        const fecha = remFechaInput?.value || new Date().toISOString().split('T')[0];
+        const fecha = remFechaInput?.value || fechaLocal();
         const estatus = remEstatusSelect?.value || 'En proceso';
         const cliente = remClienteInput?.value.trim() || 'Cliente Particular';
         const telefono = remTelefonoInput?.value.trim() || '';
@@ -2736,7 +2739,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         currentEditingRemId = null;
         if (remFolioInput) remFolioInput.value = generarFolioRemision();
         if (remCotOrigenInput) remCotOrigenInput.value = '';
-        if (remFechaInput) remFechaInput.value = new Date().toISOString().split('T')[0];
+        if (remFechaInput) remFechaInput.value = fechaLocal();
         if (remEstatusSelect) remEstatusSelect.value = 'En proceso';
         if (remClienteInput) remClienteInput.value = '';
         if (remTelefonoInput) remTelefonoInput.value = '';
@@ -3082,6 +3085,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         remFilterStatus.addEventListener('change', () => renderRemisionesTable());
     }
 
+    document.getElementById('navRemisiones')?.addEventListener('click', () => {
+        cargarCotizacionesRecientesSelect();
+        actualizarVistaPreviaRemision(false);
+        renderRemisionesTable();
+        updateRemisionesStats();
+    });
+
     // Inicializar Estadísticas y Badges de Remisión
     updateRemisionesStats();
     cargarCotizacionesRecientesSelect();
@@ -3095,5 +3105,5 @@ document.addEventListener('DOMContentLoaded', async () => {
         const access = await window.gaSociosModule.enforceRoleAccess();
         if (access && access.role === 'partner') return;
     }
-    loadData();
+    if (tableBody && liberacionesView) await loadData();
 });

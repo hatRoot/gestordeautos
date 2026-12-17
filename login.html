@@ -50,7 +50,7 @@
 
         .ambient-glow {
             position: absolute;
-            width: 450px;
+            width: min(450px, 100vw);
             height: 450px;
             background: radial-gradient(circle, rgba(37, 99, 235, 0.25) 0%, rgba(37, 99, 235, 0) 70%);
             top: 20%;
@@ -335,7 +335,8 @@
         const alertBox = document.getElementById('alertBox');
         const btnSubmit = document.getElementById('btnSubmit');
 
-        function getSafeRedirectUrl() {
+        function getSafeRedirectUrl(profile) {
+            if (profile.role === 'cajero') return 'canje.html';
             const params = new URLSearchParams(window.location.search);
             const raw = params.get('redirect');
             if (!raw) return 'dashboard.html';
@@ -353,19 +354,19 @@
                     const { data: { session } } = await window.gaSupabase.client.auth.getSession();
                     if (session && session.user) {
                         const profile = await window.gaSupabase.getProfile();
-                        if (profile && profile.role === 'unauthorized') {
-                            showAlert('Tu usuario aún no tiene un perfil asignado en Supabase (tabla profiles). Contacta al administrador.', 'error');
+                        if (!profile?.role || profile.role === 'unauthorized' || (profile.role === 'cajero' && (profile.status !== 'active' || !profile.partner_id))) {
+                            showAlert('Verifica tu perfil y sucursal con el administrador.', 'error');
                             return;
                         }
                         localStorage.setItem('ga_active_session', JSON.stringify({
                             user: profile?.full_name || session.user.email,
                             email: session.user.email,
-                            role: profile?.role || 'admin',
+                            role: profile.role,
                             partner_id: profile?.partner_id || null,
                             loginTime: Date.now(),
                             auth: true
                         }));
-                        window.location.href = getSafeRedirectUrl();
+                        window.location.href = getSafeRedirectUrl(profile);
                     }
                 }
             } catch (e) {
@@ -389,6 +390,7 @@
             btnSubmit.disabled = true;
 
             try {
+                if (!window.gaSupabase?.client) throw new Error('No hay conexión con Supabase.');
                 const { error } = await window.gaSupabase.login(email, password);
                 if (error) {
                     if (error.message.includes('Email logins are disabled')) {
@@ -404,20 +406,20 @@
                 }
 
                 const profile = await window.gaSupabase.getProfile();
-                if (profile && profile.role === 'unauthorized') {
+                if (!profile?.role || profile.role === 'unauthorized' || (profile.role === 'cajero' && (profile.status !== 'active' || !profile.partner_id))) {
                     await window.gaSupabase.logout();
-                    throw new Error('Tu usuario no tiene un rol asignado en la tabla profiles de Supabase.');
+                    throw new Error('Verifica tu perfil y sucursal con el administrador.');
                 }
 
                 // Guardar registro de acceso en la base de datos
                 if (window.appDB) {
-                    await window.appDB.registrarAcceso(email, `Rol: ${profile?.role || 'admin'}`);
+                    await window.appDB.registrarAcceso(email, `Rol: ${profile.role}`);
                 }
 
                 const sessionData = {
                     user: profile?.full_name || email,
                     email: email,
-                    role: profile?.role || 'admin',
+                    role: profile.role,
                     partner_id: profile?.partner_id || null,
                     loginTime: Date.now(),
                     auth: true
@@ -429,10 +431,10 @@
                     sessionStorage.setItem('ga_active_session', JSON.stringify(sessionData));
                 }
 
-                showAlert('Acceso autorizado. Entrando al Dashboard...', 'success');
+                showAlert('Acceso autorizado. Entrando...', 'success');
 
                 setTimeout(() => {
-                    window.location.href = getSafeRedirectUrl();
+                    window.location.href = getSafeRedirectUrl(profile);
                 }, 300);
 
             } catch (err) {
