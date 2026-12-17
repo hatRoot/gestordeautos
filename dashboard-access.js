@@ -3,7 +3,6 @@
     const byId = id => document.getElementById(id);
     const api = window.gaSupabase;
     const client = api?.client;
-    const form = byId('cfgCreateUserForm');
     const users = byId('cfgUsersBody');
     const leads = byId('autoLavadoBody');
 
@@ -162,13 +161,10 @@
             window.dashboardProfile = profile;
             byId('cfgSessionEmail').textContent = session.user.email;
             byId('cfgSessionRole').textContent = profile.role;
-            // Auth admin requiere un servicio privilegiado fuera del navegador.
-            form.style.display = 'none';
-            const note = document.createElement('p');
-            note.textContent = 'El alta de cuentas requiere un administrador de Supabase.';
-            form.after(note);
+            byId('settingsLogin').hidden = true;
+            byId('btnCfgLogout').hidden = false;
             if (profile.role === 'owner') {
-                byId('navConfig').addEventListener('click', loadUsers);
+                byId('showUsers').addEventListener('click', loadUsers);
                 byId('btnCfgRefreshUsers').onclick = loadUsers;
             } else {
                 byId('btnCfgRefreshUsers').hidden = true;
