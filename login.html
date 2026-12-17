@@ -7,10 +7,12 @@
     <meta name="robots" content="noindex, nofollow">
     <meta name="description" content="Portal de acceso seguro para gestión de trámites y liberaciones en módulo de Gestor de Autos.">
     
+    <script src="local-owner.js"></script>
     <script>
         // Acceso temporal a documentos del navegador sin abrir una sesión administrativa.
         const entry = new URLSearchParams(location.search);
-        if (entry.get('admin') !== '1' && !entry.has('redirect') && !location.hash) {
+        const localLogin = entry.get('admin') !== '1' && !entry.has('redirect') && !location.hash;
+        if (localLogin && (!localOwner.owner() || localOwner.active(localOwner.owner()))) {
             location.replace('dashboard.html');
         }
     </script>
@@ -342,6 +344,35 @@
         const alertBox = document.getElementById('alertBox');
         const btnSubmit = document.getElementById('btnSubmit');
 
+        if (localLogin) {
+            const username = document.getElementById('username');
+            const password = document.getElementById('password');
+            username.type = 'text';
+            username.placeholder = 'Tu nombre de usuario';
+            username.autocomplete = 'username';
+            password.autocomplete = 'current-password';
+            document.querySelector('label[for=password]').textContent = 'Contraseña';
+            document.querySelector('label[for=username]').textContent = 'Usuario';
+            username.previousElementSibling.className = 'fas fa-user';
+            document.getElementById('tabLogin').textContent = 'Propietario de este navegador';
+            document.getElementById('rememberMe').checked = false;
+            loginForm.addEventListener('submit', async event => {
+                event.preventDefault();
+                if (btnSubmit.disabled) return;
+                btnSubmit.disabled = true;
+                try {
+                    if (await localOwner.login(username.value,password.value,document.getElementById('rememberMe').checked)) {
+                        location.replace('dashboard.html');
+                        return;
+                    }
+                    showAlert('Usuario o contraseña incorrectos.', 'error');
+                    password.select();
+                } catch {
+                    showAlert('No se pudo comprobar la cuenta local. Usa el navegador donde la creaste.', 'error');
+                }
+                btnSubmit.disabled = false;
+            });
+        } else {
         function profileError(profile) {
             if (profile?.error) return 'No pudimos consultar tus permisos. Intenta de nuevo en unos minutos.';
             if (profile?.suspended) return 'Tu cuenta está suspendida. Contacta al administrador.';
@@ -458,6 +489,8 @@
                 btnSubmit.disabled = false;
             }
         });
+
+        }
 
         function showAlert(msg, type) {
             alertBox.textContent = msg;
