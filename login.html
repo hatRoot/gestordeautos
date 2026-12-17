@@ -326,7 +326,7 @@
     <!-- SDK de Supabase JS v2 -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- Cliente de Supabase -->
-    <script src="supabase-client.js"></script>
+    <script src="supabase-client.js?v=profiles-2"></script>
     <!-- Base de datos local (fallback/historial) -->
     <script src="db.js"></script>
     
@@ -334,6 +334,13 @@
         const loginForm = document.getElementById('loginForm');
         const alertBox = document.getElementById('alertBox');
         const btnSubmit = document.getElementById('btnSubmit');
+
+        function profileError(profile) {
+            if (profile?.error) return 'No pudimos consultar tus permisos. Intenta de nuevo en unos minutos.';
+            if (profile?.suspended) return 'Tu cuenta está suspendida. Contacta al administrador.';
+            if (profile?.profileMissing) return 'Tu cuenta no tiene un perfil asignado. Contacta al administrador.';
+            return 'Verifica tu perfil y sucursal con el administrador.';
+        }
 
         function getSafeRedirectUrl(profile) {
             if (profile.role === 'cajero') return 'canje.html';
@@ -355,7 +362,7 @@
                     if (session && session.user) {
                         const profile = await window.gaSupabase.getProfile();
                         if (!profile?.role || profile.role === 'unauthorized' || (profile.role === 'cajero' && (profile.status !== 'active' || !profile.partner_id))) {
-                            showAlert('Verifica tu perfil y sucursal con el administrador.', 'error');
+                            showAlert(profileError(profile), 'error');
                             return;
                         }
                         localStorage.setItem('ga_active_session', JSON.stringify({
@@ -408,7 +415,7 @@
                 const profile = await window.gaSupabase.getProfile();
                 if (!profile?.role || profile.role === 'unauthorized' || (profile.role === 'cajero' && (profile.status !== 'active' || !profile.partner_id))) {
                     await window.gaSupabase.logout();
-                    throw new Error('Verifica tu perfil y sucursal con el administrador.');
+                    throw new Error(profileError(profile));
                 }
 
                 // Guardar registro de acceso en la base de datos
