@@ -2196,10 +2196,6 @@
             const viewCfg = document.getElementById('configView');
 
             function switchView(target) {
-                if (documentsOnly && (target === 'autolavado' || target === 'config')) {
-                    location.assign('login.html?admin=1');
-                    return;
-                }
                 document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
                 viewDash.style.display = 'none';
                 viewCot.style.display = 'none';
@@ -2215,7 +2211,7 @@
                 } else if (target === 'autolavado' && viewAuto) {
                     navAuto.classList.add('active');
                     viewAuto.style.display = 'flex';
-                    window.loadAutoLavadoLeads();
+                    if (!documentsOnly) window.loadAutoLavadoLeads?.();
                 } else if (target === 'config' && viewCfg) {
                     navCfg.classList.add('active');
                     viewCfg.style.display = 'flex';
@@ -2239,7 +2235,55 @@
                     button.textContent = button.textContent.replace(' (0)', '');
                     button.onclick = signIn;
                 });
-                if (new URLSearchParams(location.search).get('tab') === 'remisiones') switchView('remisiones');
+                // Las preferencias de esta vista solo se guardan en el navegador.
+                const sections = { dashboard: navDash, cotizador: navCot, remisiones: navRem,
+                    autolavado: navAuto, config: navCfg };
+                viewCfg.querySelector('.page-head p').textContent = 'Preferencias de este navegador';
+                const form = document.getElementById('cfgCreateUserForm');
+                form.parentElement.querySelector('h3').textContent = 'Pantalla de inicio';
+                const start = document.createElement('select');
+                start.style.cssText = document.getElementById('cfgUserRole').style.cssText;
+                start.setAttribute('aria-label', 'Pantalla de inicio');
+                for (const [key, item] of Object.entries(sections)) {
+                    start.add(new Option(item.textContent.trim(), key));
+                }
+                const notice = document.createElement('p');
+                notice.setAttribute('role', 'status');
+                notice.style.fontSize = '13px';
+                form.replaceChildren(start, notice);
+                form.onsubmit = event => event.preventDefault();
+                const preference = 'gestoery.startView';
+                try {
+                    const saved = localStorage.getItem(preference);
+                    if (Object.hasOwn(sections, saved)) start.value = saved;
+                } catch { notice.textContent = 'Almacenamiento del navegador no disponible.'; }
+                start.onchange = () => {
+                    try {
+                        localStorage.setItem(preference, start.value);
+                        notice.textContent = 'Guardado en este navegador.';
+                    } catch { notice.textContent = 'No se pudo guardar la preferencia.'; }
+                };
+                document.getElementById('btnCfgRefreshUsers').remove();
+                document.getElementById('cfgUsersBody').rows[0].cells[0].textContent =
+                    'Solo el propietario puede consultar usuarios y gestionar permisos.';
+                document.getElementById('cfgSessionEmail').parentElement.textContent = 'Sin sesión administrativa';
+                document.getElementById('btnCfgLogout').remove();
+
+                viewAuto.querySelector('.page-head p').textContent = 'Registro de prospectos y acceso a caja';
+                const actions = document.createElement('div');
+                actions.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px';
+                for (const [label, href] of [['Abrir formulario QR', 'qr.html'], ['Abrir caja', 'canje.html']]) {
+                    const link = document.createElement('a');
+                    link.href = href;
+                    link.className = 'act-btn';
+                    link.textContent = label;
+                    actions.append(link);
+                }
+                document.getElementById('btnRefreshAutoLavado').replaceWith(actions);
+                document.getElementById('autoLavadoBody').rows[0].cells[0].textContent =
+                    'Inicia sesión en Mi cuenta para consultar las solicitudes de clientes.';
+                const tab = new URLSearchParams(location.search).get('tab');
+                switchView(Object.hasOwn(sections, tab) ? tab : start.value);
                 document.documentElement.classList.add('access-ready');
             }
             navDash.addEventListener('click', (e) => { e.preventDefault(); switchView('dashboard'); });
