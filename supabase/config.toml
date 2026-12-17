@@ -1,0 +1,3 @@
+[functions.gestoery]
+# Meta, las fuentes de eventos y el programador se autentican dentro del handler.
+verify_jwt = false
