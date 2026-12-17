@@ -2254,7 +2254,11 @@
                 viewAuto.querySelector('.page-head p').textContent = 'Registro de prospectos y acceso a caja';
                 const actions = document.createElement('div');
                 actions.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px';
-                for (const [label, href] of [['Abrir formulario QR', 'qr.html'], ['Abrir caja', 'canje.html']]) {
+                for (const [label, href] of [
+                    ['Abrir formulario QR', 'qr.html'],
+                    ['Abrir caja', 'canje.html'],
+                    ['Ver lista completa', 'login.html?admin=1&redirect=dashboard.html%3Fadmin%3D1%26tab%3Dautolavado']
+                ]) {
                     const link = document.createElement('a');
                     link.href = href;
                     link.className = 'act-btn';
