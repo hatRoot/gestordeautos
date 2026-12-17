@@ -32,22 +32,24 @@
             const rows = [];
             for (;;) {
                 const {data,error} = await client.from('referral_folios')
-                    .select('id,prefolio,folio,client_name,client_phone,service_interest,whatsapp_at,paid_at,completed_at,redeemed_at')
-                    .not('whatsapp_at','is',null).order('whatsapp_at').order('id')
+                    .select('id,prefolio,folio,partner_code,qr_request_id,created_at,client_name,client_phone,service_interest,whatsapp_at,paid_at,completed_at,redeemed_at')
+                    .not('qr_request_id','is',null).order('created_at').order('id')
                     .range(rows.length,rows.length+499);
                 if (error) throw error;
                 rows.push(...data);
                 if (data.length < 500) break;
             }
-            const queue = rows.filter(r => r.whatsapp_at && !r.redeemed_at);
-            const closed = rows.filter(r => r.whatsapp_at && r.redeemed_at).reverse();
+            const prospects = rows.filter(r => r.partner_code === 'AL1');
+            const queue = prospects.filter(r => !r.redeemed_at);
+            const closed = prospects.filter(r => r.redeemed_at).reverse();
             leads.replaceChildren();
-            if (!queue.length && !closed.length) message(leads,'Aún no hay mensajes de WhatsApp vinculados.');
+            if (!queue.length && !closed.length) message(leads,'Todavía no hay prospectos QR para mostrar.');
             for (const r of [...queue,...closed]) {
                 const ref = r.prefolio && r.prefolio !== r.folio ? r.prefolio + ' → ' + r.folio : r.folio;
                 const phase = r.redeemed_at ? 'Canjeado' : r.completed_at && r.paid_at ? 'Ticket emitido' :
-                    r.completed_at ? 'Falta liquidar' : r.paid_at ? 'Pagado · en trámite' : 'WhatsApp recibido';
-                const row = addRow(leads,[ref,stamp(r.whatsapp_at),r.client_name,r.client_phone,r.service_interest,phase]);
+                    r.completed_at ? 'Falta liquidar' : r.paid_at ? 'Pagado · en trámite' :
+                    r.whatsapp_at ? 'WhatsApp recibido' : 'Prefolio registrado';
+                const row = addRow(leads,[ref,stamp(r.whatsapp_at || r.created_at),r.client_name,r.client_phone,r.service_interest,phase]);
                 const log = document.createElement('details');
                 const title = document.createElement('summary');
                 title.textContent = phase;
@@ -59,7 +61,7 @@
                 }
                 row.cells[5].replaceChildren(log);
             }
-            notice.textContent = queue.length + ' sin canjear · ' + closed.length + (closed.length === 1 ? ' canjeado · ' : ' canjeados · ') + stamp(Date.now()) + ' CDMX';
+            notice.textContent = queue.length + ' prospectos · ' + closed.length + (closed.length === 1 ? ' canjeado · ' : ' canjeados · ') + stamp(Date.now()) + ' CDMX';
         } catch {
             notice.textContent = 'No se pudo actualizar la fila de WhatsApp. Revisa la conexión.';
             if (!leads.querySelector('details')) message(leads,'Consulta no disponible.');

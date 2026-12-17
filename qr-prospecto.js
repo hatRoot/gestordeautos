@@ -76,7 +76,7 @@
                 'Mi prefolio es *' + result.folio + '*.',
                 '¿Me ayudan con los requisitos y el costo?'
             ].join('\n');
-            chat.href = 'https://wa.me/525522917267?text=' + encodeURIComponent(message);
+            chat.href = 'https://wa.me/525535757364?text=' + encodeURIComponent(message);
             document.getElementById('leadFolio').textContent = result.folio;
             title.textContent = '¡Solicitud registrada!';
             receipt.classList.add('confirmed');
