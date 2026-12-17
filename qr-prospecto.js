@@ -1,4 +1,4 @@
-// El folio solo se confirma tras la respuesta de la base. Nunca usar folios de demostración.
+// El prefolio solo se confirma tras la respuesta de la base. Nunca usar folios de demostración.
 (() => {
     const form = document.getElementById('leadForm');
     const phone = document.getElementById('leadPhone');
@@ -48,7 +48,7 @@
         const fingerprint = JSON.stringify(fields);
         const controls = [phone, name, service, submit];
         controls.forEach(el => el.disabled = true);
-        label.textContent = 'Generando tu folio…';
+        label.textContent = 'Generando tu prefolio…';
         status.textContent = '';
         showScreen(receipt);
         title.focus({ preventScroll: true });
@@ -68,13 +68,13 @@
             const result = await response.json();
             if (!response.ok || !result.ok || !result.folio) {
                 if (result.code === 'P0001') status.textContent = 'No se pudo validar el autolavado. Revisa el código QR.';
-                throw new Error('Folio no confirmado');
+                throw new Error('Prefolio no confirmado');
             }
             const message = [
-                '¡Hola, GESTOERY! Soy ' + client + '. Los vi en el autolavado (' + (result.partner_name || partner) + ').',
+                '¡Hola, GESTOERY! Soy ' + client + '.',
                 'Quiero cotizar hoy este trámite: ' + service.value + '.',
-                'Mi WhatsApp es +52 ' + number + '.',
-                'Mi folio de prospecto es ' + result.folio + '. ¿Me ayudan con los requisitos y el costo?'
+                'Mi prefolio es *' + result.folio + '*.',
+                '¿Me ayudan con los requisitos y el costo?'
             ].join('\n');
             chat.href = 'https://wa.me/525522917267?text=' + encodeURIComponent(message);
             document.getElementById('leadFolio').textContent = result.folio;
@@ -87,7 +87,7 @@
         } catch {
             controls.forEach(el => el.disabled = false);
             label.textContent = 'Reintentar por WhatsApp';
-            if (!status.textContent) status.textContent = 'No pudimos confirmar tu folio. Conservamos tus datos en esta pantalla para reintentar.';
+            if (!status.textContent) status.textContent = 'No pudimos confirmar tu prefolio. Conservamos tus datos en esta pantalla para reintentar.';
             showScreen(document.getElementById('promo'));
             submit.focus({ preventScroll: true });
         } finally {

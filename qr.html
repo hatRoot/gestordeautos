@@ -8,7 +8,7 @@
     <title>GESTOERY · Gestoría Vehicular</title>
     <link rel="icon" type="image/png" sizes="64x64" href="assets/qr-favicon.png">
     <script defer src="supabase-client.js"></script>
-    <script defer src="qr-prospecto.js"></script>
+    <script defer src="qr-prospecto.js?v=2"></script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         html, body {
@@ -640,7 +640,7 @@
                     </label>
                     <button type="submit" id="leadSubmit" disabled><svg aria-hidden="true"><use href="assets/qr-iconos.svg?v=4#whatsapp"/></svg><span>Enviar por WhatsApp</span></button>
                     <p id="leadStatus" role="status"></p>
-                    <p class="privacy"><svg aria-hidden="true"><use href="assets/qr-iconos.svg?v=4#lock"/></svg><span>Tu información es confidencial<br>y solo se usará para tu trámite.</span></p>
+                    <p class="privacy"><svg aria-hidden="true"><use href="assets/qr-iconos.svg?v=4#lock"/></svg><span>Usaremos tu WhatsApp para atender<br>tu trámite y enviarte el pase de lavado.</span></p>
                 </form>
             </div>
         </section>
@@ -654,14 +654,14 @@
             </div>
             <h2 id="receiptTitle" tabindex="-1" aria-live="polite">Registrando tu solicitud…</h2>
             <div class="receipt-details">
-                <p>En WhatsApp, pulsa <strong>Enviar</strong><br>para continuar con tu trámite.</p>
+                <p>En WhatsApp, pulsa <strong>Enviar</strong><br>sin borrar tu prefolio.</p>
                 <div class="wash-reminder">
                     <h3><svg aria-hidden="true"><use href="assets/qr-iconos.svg?v=4#car"/></svg>Recuerda</h3>
                     <p>Al concluir y liquidar<br>tu trámite, obtienes aquí<br>en el autolavado un</p>
                     <strong>LAVADO BÁSICO</strong>
                     <b>GRATIS</b>
                 </div>
-                <p class="folio-line">Tu folio <strong id="leadFolio"></strong></p>
+                <p class="folio-line">Tu prefolio <strong id="leadFolio"></strong></p>
                 <a id="continueChat" rel="noreferrer"><svg aria-hidden="true"><use href="assets/qr-iconos.svg?v=4#whatsapp"/></svg>Continuar en WhatsApp</a>
             </div>
         </div>
