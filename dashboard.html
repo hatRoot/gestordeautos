@@ -2123,11 +2123,26 @@
     <script src="local-owner.js"></script>
     <script src="qrcode.min.js"></script>
     <script>
-        const documentsOnly = new URLSearchParams(location.search).get('admin') !== '1';
-        const localAllowed = documentsOnly && window.localOwner?.guard();
+        const dashboardParams = new URLSearchParams(location.search);
+        const documentsOnly = dashboardParams.get('admin') !== '1';
+        const publicAutoLavado = documentsOnly && dashboardParams.get('tab') === 'autolavado';
+        const localAllowed = documentsOnly && (publicAutoLavado || window.localOwner?.guard());
         // En modo documentos no se inicia Supabase ni se cargan los módulos privados.
         window.documentsReady = (async () => {
-            if (documentsOnly) return localAllowed;
+            if (documentsOnly) {
+                if (!localAllowed) return false;
+                if (!publicAutoLavado) return true;
+                for (const src of ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', 'supabase-client.js?v=public-wash-1']) {
+                    await new Promise((resolve, reject) => {
+                        const script = document.createElement('script');
+                        script.src = src;
+                        script.onload = resolve;
+                        script.onerror = reject;
+                        document.head.append(script);
+                    });
+                }
+                return Boolean(window.gaSupabase?.client);
+            }
             try {
                 for (const src of ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
                     'supabase-client.js?v=profiles-2', 'partners-service.js',
@@ -2190,6 +2205,11 @@
             }
             if (documentsOnly) {
                 if (!localAllowed) return;
+                if (publicAutoLavado) {
+                    document.querySelectorAll('.nav-item').forEach(el => {
+                        if (el !== navAuto) el.hidden = true;
+                    });
+                }
                 const signIn = () => location.assign('login.html?admin=1');
                 document.getElementById('openProfile').onclick = () => navCfg.click();
                 document.getElementById('exportFolios').onclick = signIn;
@@ -2215,13 +2235,47 @@
                 }
                 document.getElementById('btnRefreshAutoLavado').replaceWith(actions);
                 const privateQueueCell = document.getElementById('autoLavadoBody').rows[0].cells[0];
-                privateQueueCell.textContent = 'La fila de prospectos está protegida. ';
-                const privateQueueLink = document.createElement('a');
-                privateQueueLink.href = 'login.html?admin=1&redirect=dashboard.html%3Fadmin%3D1';
-                privateQueueLink.textContent = 'Inicia sesión para verla';
-                privateQueueLink.style.cssText = 'color:#2563eb;font-weight:700;text-decoration:underline';
-                privateQueueCell.append(privateQueueLink);
-                switchView(window.settingsStartView);
+                privateQueueCell.textContent = publicAutoLavado
+                    ? 'Cargando prospectos…'
+                    : 'La fila de prospectos está protegida.';
+                switchView(publicAutoLavado ? 'autolavado' : window.settingsStartView);
+                if (publicAutoLavado) {
+                    const table = document.querySelector('#autoLavadoView table');
+                    table.querySelectorAll('th:nth-child(3),th:nth-child(4)').forEach(cell => cell.hidden = true);
+                    const renderPublicProspects = async () => {
+                        const body = document.getElementById('autoLavadoBody');
+                        const notice = document.getElementById('queueNotice');
+                        try {
+                            await window.documentsReady;
+                            const {data, error} = await window.gaSupabase.client.rpc('list_public_wash_prospects');
+                            if (error) throw error;
+                            body.replaceChildren();
+                            for (const prospect of data || []) {
+                                const row = body.insertRow();
+                                const values = [prospect.folio, new Intl.DateTimeFormat('es-MX', {
+                                    timeZone: 'America/Mexico_City', dateStyle: 'short', timeStyle: 'short'
+                                }).format(new Date(prospect.created_at)), '', '', prospect.service_interest, prospect.status];
+                                values.forEach((value, index) => {
+                                    const cell = row.insertCell();
+                                    cell.textContent = value || '—';
+                                    if (index === 2 || index === 3) cell.hidden = true;
+                                });
+                            }
+                            if (!body.rows.length) body.innerHTML = '<tr><td colspan="6">No hay prospectos registrados.</td></tr>';
+                            notice.textContent = `${body.rows.length} prospectos`;
+                        } catch {
+                            notice.textContent = 'No se pudo cargar la lista. Ejecuta supabase-qr-prospectos.sql en Supabase.';
+                            body.innerHTML = '<tr><td colspan="6">No se pudo cargar la lista pública.</td></tr>';
+                        }
+                    };
+                    renderPublicProspects();
+                    const refresh = document.createElement('button');
+                    refresh.type = 'button';
+                    refresh.className = 'act-btn act-blue';
+                    refresh.textContent = 'Actualizar lista';
+                    refresh.onclick = renderPublicProspects;
+                    actions.append(refresh);
+                }
                 document.documentElement.classList.add('access-ready');
             }
             navDash.addEventListener('click', (e) => { e.preventDefault(); switchView('dashboard'); });
