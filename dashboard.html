@@ -323,8 +323,8 @@
             cursor: pointer;
         }
         .f-pill.active { background: #2563eb; color: #ffffff; }
-        table { width: 100%; border-collapse: collapse; }
-        thead th {
+        .table-card table { width: 100%; border-collapse: collapse; }
+        .table-card thead th {
             text-align: left;
             padding: 10px 14px;
             font-size: 12px;
@@ -332,12 +332,12 @@
             color: #94a3b8;
             background: rgba(6, 15, 34, 0.7);
         }
-        tbody tr {
+        .table-card tbody tr {
             background: #ffffff;
             color: #0f172a;
             border-bottom: 1px solid #e2e8f0;
         }
-        tbody td { padding: 11px 14px; font-size: 13px; }
+        .table-card tbody td { padding: 11px 14px; font-size: 13px; }
         .folio-cell { font-weight: 800; border-left: 4px solid #2563eb; }
         .folio-green { border-left-color: #22c55e; }
         .folio-gold { border-left-color: #eab308; }
@@ -465,7 +465,7 @@
             appearance: auto !important;
             background-image: none !important;
         }
-        #remisionesView .cot-card label,
+        #remisionesView .cot-card .rem-check-item,
         #remisionesView .cotizador-form-column button:not(.mac-btn-primary),
         #remisionesView .rem-tabs-bar button {
             background: rgba(15, 29, 61, 0.92) !important;
@@ -480,10 +480,23 @@
         #remisionesView label,
         #remisionesView h3,
         #remisionesView h4,
-        #remisionesView span,
-        #remisionesView p {
+        #remisionesView .cotizador-form-column span,
+        #remisionesView .cotizador-form-column p {
             color: #cbd5e1 !important;
         }
+        #remisionesView .rem-tab-btn:not(.active) { color: #cbd5e1; }
+        :is(#cotizadorView, #remisionesView) .cot-table td {
+            color: #e2e8f0 !important;
+            font-variant-numeric: tabular-nums;
+            border-color: rgba(255,255,255,.12);
+        }
+        :is(#cotizadorView, #remisionesView) .cot-table td[class*="subtotal"] {
+            white-space: nowrap;
+        }
+        :is(#cotizadorView, #remisionesView) .cotizador-form-column input::placeholder {
+            color: #94a3b8;
+        }
+        :is(#cotizadorView, #remisionesView) input[type="date"] { color-scheme: dark; }
         #remisionesView input,
         #remisionesView select,
         #remisionesView textarea {
@@ -2183,6 +2196,10 @@
             const viewCfg = document.getElementById('configView');
 
             function switchView(target) {
+                if (documentsOnly && (target === 'autolavado' || target === 'config')) {
+                    location.assign('login.html?admin=1');
+                    return;
+                }
                 document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
                 viewDash.style.display = 'none';
                 viewCot.style.display = 'none';
@@ -2209,21 +2226,21 @@
                 }
             }
             if (documentsOnly) {
-                document.title = 'GESTOERY · Documentos locales';
-                navCot.addEventListener('click', e => { e.preventDefault(); switchView('cotizador'); });
-                navRem.addEventListener('click', e => { e.preventDefault(); switchView('remisiones'); });
-                switchView(new URLSearchParams(location.search).get('tab') === 'remisiones' ? 'remisiones' : 'cotizador');
-                for (const item of [navDash, navAuto, navCfg]) item.closest('li').remove();
-                for (const section of [viewDash, viewAuto, viewCfg, document.querySelector('.promo-card')]) section.remove();
-                const info = document.createElement('span');
-                info.textContent = 'Documentos de este navegador';
-                const access = document.createElement('a');
-                access.className = 'admin-pill';
-                access.href = 'login.html?admin=1';
-                access.textContent = 'Acceso privado';
-                document.querySelector('.topbar').replaceChildren(info, access);
+                const signIn = () => location.assign('login.html?admin=1');
+                document.getElementById('openProfile').onclick = signIn;
+                document.getElementById('exportFolios').onclick = signIn;
+                document.querySelector('.actions-row .act-blue').onclick = signIn;
+                document.getElementById('folioMessage').textContent =
+                    'Inicia sesión en Mi cuenta para consultar folios y estadísticas.';
+                const search = document.querySelector('.search-box input');
+                search.readOnly = true;
+                search.onclick = signIn;
+                document.querySelectorAll('#dashboardView .f-pill').forEach(button => {
+                    button.textContent = button.textContent.replace(' (0)', '');
+                    button.onclick = signIn;
+                });
+                if (new URLSearchParams(location.search).get('tab') === 'remisiones') switchView('remisiones');
                 document.documentElement.classList.add('access-ready');
-                return;
             }
             navDash.addEventListener('click', (e) => { e.preventDefault(); switchView('dashboard'); });
             navCot.addEventListener('click', (e) => { e.preventDefault(); switchView('cotizador'); });
