@@ -149,4 +149,80 @@ $$;
 REVOKE ALL ON FUNCTION public.list_public_wash_prospects() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.list_public_wash_prospects() TO anon, authenticated;
 
+CREATE OR REPLACE FUNCTION public.admin_update_qr_prospect(
+    p_folio_id UUID, p_client_name TEXT, p_client_phone TEXT,
+    p_service TEXT, p_status TEXT
+) RETURNS JSONB
+LANGUAGE PLPGSQL
+SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
+AS $$
+DECLARE
+    f public.referral_folios%ROWTYPE;
+BEGIN
+    IF NOT public.is_admin() THEN RAISE EXCEPTION 'Acceso denegado'; END IF;
+    IF p_client_name IS NULL OR LENGTH(TRIM(p_client_name)) NOT BETWEEN 2 AND 100
+       OR p_client_name ~ '[[:cntrl:]]' OR p_client_name !~ '[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]' THEN
+        RAISE EXCEPTION 'Nombre inválido';
+    END IF;
+    IF p_client_phone IS NULL OR p_client_phone !~ '^[0-9]{10}$' THEN
+        RAISE EXCEPTION 'Teléfono inválido';
+    END IF;
+    IF p_service IS NULL OR LENGTH(TRIM(p_service)) NOT BETWEEN 2 AND 120
+       OR p_service ~ '[[:cntrl:]]' OR p_service !~ '[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]' THEN
+        RAISE EXCEPTION 'Trámite inválido';
+    END IF;
+    IF p_status NOT IN ('generado','contactado','en_proceso','no_concretado') THEN
+        RAISE EXCEPTION 'Estado inválido o de cierre automático';
+    END IF;
+
+    SELECT * INTO STRICT f FROM public.referral_folios
+    WHERE id = p_folio_id AND partner_code = 'AL1' AND qr_request_id IS NOT NULL FOR UPDATE;
+    IF f.status = 'concluido' OR f.redeemed_at IS NOT NULL THEN
+        RAISE EXCEPTION 'Los registros concluidos o canjeados no se pueden editar';
+    END IF;
+    IF p_client_phone IS DISTINCT FROM f.client_phone AND f.status <> 'generado' THEN
+        RAISE EXCEPTION 'El teléfono solo se puede corregir antes de contactar al prospecto';
+    END IF;
+
+    UPDATE public.referral_folios SET
+        client_name = TRIM(p_client_name), client_phone = p_client_phone,
+        service_interest = TRIM(p_service), status = p_status
+    WHERE id = f.id RETURNING * INTO f;
+    RETURN jsonb_build_object('ok', TRUE, 'id', f.id, 'status', f.status);
+END;
+$$;
+REVOKE ALL ON FUNCTION public.admin_update_qr_prospect(UUID,TEXT,TEXT,TEXT,TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_update_qr_prospect(UUID,TEXT,TEXT,TEXT,TEXT) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.admin_delete_qr_prospects(p_ids UUID[])
+RETURNS INTEGER
+LANGUAGE PLPGSQL
+SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
+AS $$
+DECLARE
+    deleted_count INTEGER;
+BEGIN
+    IF NOT public.is_admin() THEN RAISE EXCEPTION 'Acceso denegado'; END IF;
+    IF p_ids IS NULL OR CARDINALITY(p_ids) = 0 OR CARDINALITY(p_ids) > 2000 THEN
+        RAISE EXCEPTION 'Selección inválida';
+    END IF;
+
+    DELETE FROM public.referral_folios AS f
+    WHERE f.id = ANY(p_ids)
+      AND f.partner_code = 'AL1'
+      AND f.qr_request_id IS NOT NULL
+      AND f.status <> 'concluido'
+      AND f.commission_paid = FALSE
+      AND f.concluded_at IS NULL
+      AND f.redeemed_at IS NULL;
+
+    GET DIAGNOSTICS deleted_count = ROW_COUNT;
+    RETURN deleted_count;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.admin_delete_qr_prospects(UUID[]) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_delete_qr_prospects(UUID[]) TO authenticated;
+
 COMMIT;

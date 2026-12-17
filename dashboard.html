@@ -280,6 +280,8 @@
             border-radius: 16px;
             overflow: hidden;
         }
+        #autoLavadoView .table-card { overflow-x: auto; }
+        #autoLavadoView table { min-width: 1080px; }
         .table-head {
             padding: 14px 18px;
             display: flex;
@@ -1644,26 +1646,66 @@
                 <div class="table-card">
                     <div class="table-head">
                         <h3>Fila de WhatsApp</h3><span id="queueNotice" role="status"></span>
+                        <div id="autoLavadoBulkActions" hidden style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <button type="button" class="act-btn act-blue" id="editSelectedWash">Cambiar estado</button>
+                            <button type="button" class="act-btn" id="deleteSelectedWash" style="background:#fee2e2;color:#b91c1c;">Eliminar seleccionados</button>
+                        </div>
                     </div>
                     <table>
                         <thead>
                             <tr>
+                                <th><input type="checkbox" id="selectAllWash" aria-label="Seleccionar todos los prospectos"></th>
                                 <th>Prefolio / Folio</th>
                                 <th>Registro · CDMX</th>
                                 <th>Nombre</th>
                                 <th>WhatsApp</th>
                                 <th>Tipo de Trámite</th>
                                 <th>Estado</th>
+                                <th>Acciones</th>
                             </tr>
                         </thead>
                         <tbody id="autoLavadoBody">
-                            <tr><td colspan="6" style="text-align:center;color:#64748b;padding:20px;">Cargando solicitudes...</td></tr>
+                            <tr><td colspan="8" style="text-align:center;color:#64748b;padding:20px;">Cargando solicitudes...</td></tr>
                         </tbody>
                     </table>
                 </div>
             </div>
         </main>
     </div>
+
+    <dialog id="washLeadEditDialog" aria-labelledby="washLeadEditHeading">
+        <form id="washLeadEditForm" method="dialog" style="display:grid;gap:12px;padding:22px;min-width:min(420px,90vw);">
+            <h2 id="washLeadEditHeading">Editar prospecto</h2>
+            <label>Nombre<input name="client_name" required maxlength="100" autocomplete="name"></label>
+            <label>Teléfono<input name="client_phone" required inputmode="numeric" pattern="[0-9]{10}" maxlength="10" autocomplete="tel"></label>
+            <label>Trámite<input name="service_interest" required maxlength="120"></label>
+            <label>Estado<select name="status" required>
+                <option value="generado">Prospecto</option>
+                <option value="contactado">Contactado</option>
+                <option value="en_proceso">Cliente · En proceso</option>
+                <option value="no_concretado">No concretado</option>
+            </select></label>
+            <div style="display:flex;justify-content:flex-end;gap:8px;">
+                <button type="button" class="act-btn" id="cancelWashLeadEdit">Cancelar</button>
+                <button type="submit" class="act-btn act-blue" id="saveWashLeadEdit">Guardar cambios</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog id="washBulkStatusDialog" aria-labelledby="washBulkStatusHeading">
+        <form id="washBulkStatusForm" method="dialog" style="display:grid;gap:12px;padding:22px;min-width:min(360px,90vw);">
+            <h2 id="washBulkStatusHeading">Cambiar estado de seleccionados</h2>
+            <label>Nuevo estado<select name="status" required>
+                <option value="generado">Prospecto</option>
+                <option value="contactado">Contactado</option>
+                <option value="en_proceso">Cliente · En proceso</option>
+                <option value="no_concretado">No concretado</option>
+            </select></label>
+            <div style="display:flex;justify-content:flex-end;gap:8px;">
+                <button type="button" class="act-btn" id="cancelWashBulkStatus">Cancelar</button>
+                <button type="submit" class="act-btn act-blue">Aplicar a seleccionados</button>
+            </div>
+        </form>
+    </dialog>
 
     <dialog id="newFolioDialog" aria-labelledby="folioHeading">
         <form id="newFolioForm">
@@ -2145,7 +2187,7 @@
             try {
                 for (const src of ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
                     'supabase-client.js?v=profiles-2', 'partners-service.js',
-                    'dashboard-access.js?v=access-5', 'dashboard-folios.js']) {
+                    'dashboard-access.js?v=access-6', 'dashboard-folios.js']) {
                     await new Promise((resolve, reject) => {
                         const script = document.createElement('script');
                         script.src = src;
@@ -2209,6 +2251,9 @@
                         if (el !== navAuto) el.hidden = true;
                     });
                 }
+                const washTable = document.querySelector('#autoLavadoView table');
+                washTable.querySelectorAll('th:first-child,th:last-child').forEach(cell => cell.hidden = true);
+                document.getElementById('autoLavadoBulkActions').hidden = true;
                 const renderPublicProspects = async () => {
                     const body = document.getElementById('autoLavadoBody');
                     const notice = document.getElementById('queueNotice');
@@ -2219,6 +2264,8 @@
                         body.replaceChildren();
                         for (const prospect of data || []) {
                             const row = body.insertRow();
+                            const selectCell = row.insertCell();
+                            selectCell.hidden = true;
                             const values = [prospect.folio, new Intl.DateTimeFormat('es-MX', {
                                 timeZone: 'America/Mexico_City', dateStyle: 'short', timeStyle: 'short'
                             }).format(new Date(prospect.created_at)), prospect.client_name, prospect.client_phone,
@@ -2228,12 +2275,14 @@
                                 const cell = row.insertCell();
                                 cell.textContent = value || '—';
                             });
+                            const actionCell = row.insertCell();
+                            actionCell.hidden = true;
                         }
-                        if (!body.rows.length) body.innerHTML = '<tr><td colspan="6">No hay prospectos registrados.</td></tr>';
+                        if (!body.rows.length) body.innerHTML = '<tr><td colspan="8">No hay prospectos registrados.</td></tr>';
                         notice.textContent = `${body.rows.length} prospectos`;
                     } catch {
                         notice.textContent = 'No se pudo cargar la lista. Revisa la conexión con Supabase.';
-                        body.innerHTML = '<tr><td colspan="6">No se pudo cargar la lista pública.</td></tr>';
+                        body.innerHTML = '<tr><td colspan="8">No se pudo cargar la lista pública.</td></tr>';
                     }
                 };
                 window.loadPublicWashProspects = renderPublicProspects;
