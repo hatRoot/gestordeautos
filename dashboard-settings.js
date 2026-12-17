@@ -117,7 +117,8 @@
         el('userError').textContent = '';
         el('emailRow').hidden = fields.email.disabled = local;
         fields.password.required = !row?.credential;
-        fields.password.placeholder = row?.credential ? 'Sin cambios' : 'Mínimo 12 caracteres';
+        fields.password.minLength = 4;
+        fields.password.placeholder = row?.credential ? 'Sin cambios' : 'Mínimo 4 caracteres';
         el('localActive').hidden = !local || isOwner;
         el('deleteProfile').hidden = !editing || isOwner;
         el('sheetHint').textContent = local
