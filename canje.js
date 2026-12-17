@@ -4,11 +4,13 @@
     const scan = byId('scan');
     const logout = byId('logout');
     const client = window.gaSupabase?.client;
-    let camera;
-    let reading = false;
+    let active;
     let profile;
+    let approvalTimer;
 
     function show(kind, title, detail) {
+        clearTimeout(approvalTimer);
+        if (kind === 'ok') approvalTimer = setTimeout(ready, 15000);
         byId('scanCard').className = 'scan-card ' + kind;
         byId('resultTitle').textContent = title;
         byId('resultDesc').textContent = detail;
@@ -25,80 +27,146 @@
         try {
             const url = new URL(text);
 
-            if (url.origin !== location.origin || url.pathname !== location.pathname ||
+            if (url.origin !== location.origin || !['/canje', '/canje.html'].includes(url.pathname) ||
                 url.username || url.password || url.search) return null;
-            return /^#t=([a-f0-9]{64})$/.exec(url.hash)?.[1] || null;
+            return /^#([tr])=([a-f0-9]{64})$/.exec(url.hash);
         } catch { return null; }
     }
 
     async function stop() {
-        reading = false;
-        if (camera?.isScanning) await camera.stop();
-        camera?.clear();
-        camera = null;
-        scan.textContent = 'Escanear y canjear';
-    }
-
-    function ready() {
-        show('info', 'Caja de autolavado', 'Al escanear un pase válido se canjeará el lavado de inmediato.');
-        scan.hidden = false;
-    }
-
-    async function decoded(text) {
-        if (!reading) return;
-        reading = false;
+        const session = active;
+        active = null;
+        if (!session) return;
+        clearTimeout(session.timer);
+        session.challenge = null;
         scan.disabled = logout.disabled = true;
         try {
-            await stop();
-            const token = tokenFromScan(text);
-            if (!token) return show('warn', 'QR no reconocido', 'Escanea un pase de lavado de este sitio.');
-            show('info', 'Validando pase…', 'Espera la confirmación antes de autorizar el lavado.');
-            const current = await window.gaSupabase.getProfile();
-            if (!authorized(current) || current.user_id !== profile.user_id || current.partner_id !== profile.partner_id) {
-                scan.hidden = true;
-                return show('danger', 'Acceso cambiado', 'Vuelve a iniciar sesión en la sucursal asignada.');
-            }
-            const {data, error} = await client.rpc('redeem_wash_pass', {p_token: token});
-            if (error || !data) throw new Error();
-            if (data.ok === true) {
-                show('ok', 'Lavado autorizado', 'Canje registrado' + (data.folio ? ' · ' + data.folio : ''));
-            } else {
-                show('danger', 'Lavado no autorizado', data.message || 'El pase no es válido para esta sucursal.');
-            }
+            if (session.camera.isScanning) await session.camera.stop();
+            session.camera.clear();
         } catch {
-            show('warn', 'Canje sin confirmar', 'Verifica el estado del folio antes de repetir la operación.');
+            byId('reader').querySelectorAll('video').forEach(video => {
+                video.srcObject?.getTracks().forEach(track => track.stop());
+            });
+            byId('reader').replaceChildren();
         } finally {
+            scan.textContent = 'Escanear y canjear';
             scan.disabled = logout.disabled = false;
         }
     }
 
-    scan.onclick = async () => {
-        scan.disabled = logout.disabled = true;
+    function ready() {
+        show('info', 'Caja de autolavado', 'Mantén la cámara sobre el pase para leer ambos códigos. Autoriza solo si esta caja confirma el canje.');
+        scan.hidden = false;
+    }
+
+    function finish(session, kind, title, detail) {
+        if (active !== session) return;
+        show(kind, title, detail);
+        return stop();
+    }
+
+    function expire(session) {
+        if (session.submitted) {
+            return finish(session, 'warn', 'Canje sin confirmar', 'Verifica el estado del folio antes de repetir la operación.');
+        }
+        return finish(session, 'warn', 'Tiempo agotado', 'Vuelve a escanear el pase desde el primer código.');
+    }
+
+    function current(session) {
+        if (active !== session) return false;
+        if (Date.now() < session.deadline) return true;
+        expire(session);
+        return false;
+    }
+
+    async function decoded(session, text) {
+        if (active !== session || session.busy) return;
+        const match = tokenFromScan(text);
+        const second = !!session.challenge;
+        if (second && (!match || match[1] !== 'r' || match[2] === session.first)) return;
+        if (!second && match?.[1] !== 't') {
+            return show('warn', 'QR no reconocido', 'Enfoca el primer código del pase de lavado.');
+        }
+
+        session.busy = true;
+        const token = match[2];
+        if (!second) {
+            session.first = token;
+            session.deadline = Date.now() + 25000;
+            session.timer = setTimeout(() => expire(session), 25000);
+        }
+        show('info', second ? 'Confirmando canje…' : 'Validando pase…', 'Espera la confirmación antes de autorizar el lavado.');
         try {
-            if (reading) {
-                await stop();
-                return ready();
+            const cashier = await window.gaSupabase.getProfile();
+            if (!current(session)) return;
+            if (!authorized(cashier) || cashier.user_id !== profile.user_id || cashier.partner_id !== profile.partner_id) {
+                scan.hidden = true;
+                return finish(session, 'danger', 'Acceso cambiado', 'Vuelve a iniciar sesión en la sucursal asignada.');
             }
-            camera = new Html5Qrcode('reader');
-            await camera.start({facingMode: 'environment'}, {fps: 10}, decoded);
-            reading = true;
-            scan.textContent = 'Cancelar escaneo';
-            show('info', 'Escaneando', 'Enfoca el QR del pase para canjearlo.');
+            // Una vez enviado el canje, cancelar la cámara no revierte el registro.
+            if (second) {
+                session.submitted = true;
+                scan.disabled = logout.disabled = true;
+            }
+            const {data, error} = second
+                ? await client.rpc('redeem_wash_pass', {p_token: token, p_challenge: session.challenge})
+                : await client.rpc('start_wash_scan', {p_token: token});
+            if (!current(session)) return;
+            if (error || !data) throw new Error();
+            if (data.ok !== true) {
+                return finish(session, 'danger', 'Lavado no autorizado', data.message || 'El pase no es válido para esta sucursal.');
+            }
+            if (second) {
+                if (data.code !== 'VALID_REDEEMED') throw new Error();
+                return finish(session, 'ok', 'Lavado autorizado', 'Canje registrado' + (data.folio ? ' · ' + data.folio : ''));
+            }
+            if (data.code !== 'SCAN_STARTED' || typeof data.challenge !== 'string' || !/^[a-f0-9]{64}$/.test(data.challenge)) throw new Error();
+            session.challenge = data.challenge;
+            session.busy = false;
+            show('info', 'Primer código leído', 'Sigue enfocando la pantalla. El segundo código se leerá automáticamente.');
         } catch {
-            await stop().catch(() => {});
-            show('warn', 'Cámara no disponible', 'Comprueba la conexión segura y el permiso de cámara del navegador.');
-        } finally {
+            return finish(session, 'warn', 'Canje sin confirmar', 'Verifica el estado del folio antes de repetir la operación.');
+        }
+    }
+
+    scan.onclick = async () => {
+        if (active) {
+            ready();
+            return stop();
+        }
+        show('info', 'Abriendo cámara…', 'Prepara el pase de lavado.');
+        scan.disabled = logout.disabled = true;
+        const session = active = {busy: true};
+        try {
+            session.camera = new Html5Qrcode('reader');
+            await session.camera.start({facingMode: 'environment'}, {fps: 10}, text => decoded(session, text));
+            if (active !== session) return session.camera.stop().catch(() => {});
+            session.busy = false;
             scan.disabled = logout.disabled = false;
+            scan.textContent = 'Cancelar escaneo';
+            show('info', 'Escaneando', 'Enfoca el QR del pase y espera la segunda lectura.');
+        } catch {
+            await finish(session, 'warn', 'Cámara no disponible', 'Comprueba la conexión segura y el permiso de cámara del navegador.');
         }
     };
 
     logout.onclick = async () => {
         scan.hidden = true;
-        await stop().catch(() => {});
+        show('info', 'Cerrando sesión…', '');
+        await stop();
         await window.gaSupabase.logout();
         location.replace('login.html');
     };
-    window.addEventListener('pagehide', () => { stop().catch(() => {}); });
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden && byId('scanCard').classList.contains('ok')) ready();
+    });
+    window.addEventListener('pagehide', () => {
+        show('info', 'Caja pausada', 'Vuelve a verificar la sesión.');
+        stop();
+    });
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) location.reload();
+    });
 
     try {
         if (!client) throw new Error();

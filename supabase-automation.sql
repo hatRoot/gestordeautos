@@ -182,16 +182,51 @@ CREATE OR REPLACE VIEW public.wash_delivery WITH (security_barrier=true) AS
 REVOKE ALL ON public.wash_delivery FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.wash_delivery TO authenticated;
 
-CREATE OR REPLACE FUNCTION public.get_public_wash_pass(p_token text)
+-- Una sola fila por beneficio. Los QR antiguos no sirven en el protocolo de dos lecturas.
+ALTER TABLE private.wash_qr
+    ADD COLUMN IF NOT EXISTS device_hash bytea,
+    ADD COLUMN IF NOT EXISTS nonce uuid,
+    ADD COLUMN IF NOT EXISTS scanner uuid,
+    ADD COLUMN IF NOT EXISTS challenge_hash bytea;
+
+-- El envío requiere el enlace original hasta que Meta lo acepte.
+ALTER TABLE public.wash_outbox ADD COLUMN IF NOT EXISTS link_hash bytea;
+ALTER TABLE public.wash_outbox ALTER COLUMN token DROP NOT NULL;
+CREATE OR REPLACE FUNCTION private.protect_wash_link() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF NEW.token IS NOT NULL THEN
+        NEW.link_hash := sha256(convert_to(NEW.token,'UTF8'));
+        IF NEW.sent_at IS NOT NULL THEN NEW.token := NULL; END IF;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+DROP TRIGGER IF EXISTS protect_wash_link ON public.wash_outbox;
+CREATE TRIGGER protect_wash_link BEFORE INSERT OR UPDATE ON public.wash_outbox
+    FOR EACH ROW EXECUTE FUNCTION private.protect_wash_link();
+UPDATE public.wash_outbox SET token=token WHERE link_hash IS NULL;
+ALTER TABLE public.wash_outbox ALTER COLUMN link_hash SET NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS wash_link_hash ON public.wash_outbox(link_hash);
+
+DROP FUNCTION IF EXISTS public.get_public_wash_pass(text);
+DROP FUNCTION IF EXISTS public.redeem_wash_pass(text,text,text);
+CREATE OR REPLACE FUNCTION public.get_public_wash_pass(p_token text, p_device text)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
     f public.referral_folios%ROWTYPE;
     p public.partners%ROWTYPE;
     q private.wash_qr%ROWTYPE;
+    device bytea := sha256(convert_to(p_device,'UTF8'));
+    visible text;
     ts timestamptz;
 BEGIN
+    IF p_device IS NULL OR p_device !~ '^[0-9a-f]{64}$' OR p_token IS NULL OR p_token !~ '^[0-9a-f]{64}$' THEN
+        RETURN jsonb_build_object('ok',false,'code','BAD_REQUEST');
+    END IF;
     SELECT r.* INTO f FROM public.referral_folios r
-        JOIN public.wash_outbox w ON w.folio_id=r.id WHERE w.token=p_token FOR UPDATE OF r;
+        JOIN public.wash_outbox w ON w.folio_id=r.id
+        WHERE w.link_hash=sha256(convert_to(p_token,'UTF8')) FOR UPDATE OF r;
     IF NOT FOUND OR f.status <> 'concluido' OR f.whatsapp_at IS NULL OR f.paid_at IS NULL
        OR f.completed_at IS NULL THEN
         RETURN jsonb_build_object('ok',false,'code','NOT_FOUND','message','Pase no válido');
@@ -199,31 +234,48 @@ BEGIN
     SELECT * INTO p FROM public.partners WHERE id=f.partner_id AND active FOR SHARE;
     IF NOT FOUND THEN RETURN jsonb_build_object('ok',false,'code','INACTIVE_PARTNER'); END IF;
     ts := clock_timestamp();
+    SELECT * INTO q FROM private.wash_qr WHERE folio_id=f.id;
+    IF q.device_hash IS NOT NULL AND q.device_hash <> device THEN
+        RETURN jsonb_build_object('ok',false,'code','DEVICE_MISMATCH');
+    END IF;
     IF f.redeemed_at IS NULL AND f.expires_at > ts THEN
-        SELECT * INTO q FROM private.wash_qr WHERE folio_id=f.id;
-        IF NOT FOUND OR q.expires_at < ts + interval '10 seconds' THEN
-            INSERT INTO private.wash_qr(folio_id,qr_token,expires_at)
-            VALUES(f.id,replace(gen_random_uuid()::text||gen_random_uuid()::text,'-',''),
-                least(ts+interval '60 seconds',f.expires_at))
-            ON CONFLICT (folio_id) DO UPDATE SET qr_token=excluded.qr_token, expires_at=excluded.expires_at
-            RETURNING * INTO q;
+        IF q.nonce IS NULL OR q.expires_at <= ts
+           OR (q.scanner IS NULL AND q.expires_at < ts + interval '10 seconds') THEN
+            q.nonce := gen_random_uuid();
+            q.expires_at := least(ts+interval '60 seconds',f.expires_at);
+            q.scanner := NULL;
+            q.qr_token := NULL;
+        END IF;
+        -- La caja solo conoce el valor mostrado. El secreto del navegador nunca se incluye en el QR.
+        visible := encode(sha256(convert_to(q.nonce::text || ':' || p_device,'UTF8')),'hex');
+        IF q.qr_token LIKE 'pending:%' THEN
+            UPDATE private.wash_qr SET qr_token=encode(sha256(convert_to(visible,'UTF8')),'hex')
+                WHERE folio_id=f.id;
+        ELSIF q.qr_token IS NULL THEN
+            INSERT INTO private.wash_qr(folio_id,device_hash,nonce,qr_token,expires_at)
+            VALUES(f.id,device,q.nonce,encode(sha256(convert_to(visible,'UTF8')),'hex'),q.expires_at)
+            ON CONFLICT (folio_id) DO UPDATE SET device_hash=excluded.device_hash,nonce=excluded.nonce,
+                qr_token=excluded.qr_token,expires_at=excluded.expires_at,scanner=NULL,challenge_hash=NULL;
         END IF;
     END IF;
     RETURN jsonb_build_object('ok',true,'folio',f.folio,'client_name',f.client_name,
         'partner_name',p.name,'partner_code',p.code,'promo_terms',p.promo_terms,
         'service_interest',f.service_interest,'status',f.status,'concluded_at',f.concluded_at,
-        'expires_at',f.expires_at,'redeemed_at',f.redeemed_at,'qr_token',q.qr_token,
+        'expires_at',f.expires_at,'redeemed_at',f.redeemed_at,'qr_token',visible,'scan_active',visible IS NOT NULL AND q.scanner IS NOT NULL,
         'qr_expires_at',q.expires_at,'server_time',ts);
 END;
 $$;
-REVOKE ALL ON FUNCTION public.get_public_wash_pass(text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.get_public_wash_pass(text) TO anon, authenticated;
+REVOKE ALL ON FUNCTION public.get_public_wash_pass(text,text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_public_wash_pass(text,text) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION public.redeem_wash_pass(
-    p_token text DEFAULT NULL, p_folio text DEFAULT NULL, p_pin text DEFAULT NULL
+CREATE OR REPLACE FUNCTION private.wash_scan(
+    p_token text, p_challenge text, starting boolean
 ) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
     cashier public.profiles%ROWTYPE;
+    q private.wash_qr%ROWTYPE;
+    secret text;
+    fingerprint text := encode(sha256(convert_to(p_token,'UTF8')),'hex');
     f public.referral_folios%ROWTYPE;
     partner_name text;
     ts timestamptz;
@@ -233,12 +285,13 @@ BEGIN
     IF NOT FOUND THEN
         RETURN jsonb_build_object('ok',false,'code','UNAUTHORIZED','message','Se requiere un cajero activo');
     END IF;
-    IF p_pin IS NOT NULL OR p_folio IS NOT NULL OR p_token IS NULL OR p_token !~ '^[0-9a-f]{64}$' THEN
+    IF (NOT starting AND (p_challenge IS NULL OR p_challenge !~ '^[0-9a-f]{64}$'))
+       OR p_token IS NULL OR p_token !~ '^[0-9a-f]{64}$' THEN
         RETURN jsonb_build_object('ok',false,'code','BAD_REQUEST','message','Escanea el QR vigente');
     END IF;
     -- Mismo orden de bloqueo que al renovar el QR. Revalidar tras esperar el bloqueo.
-    SELECT r.* INTO f FROM public.referral_folios r JOIN private.wash_qr q ON q.folio_id=r.id
-       WHERE q.qr_token=p_token FOR UPDATE OF r;
+    SELECT r.* INTO f FROM public.referral_folios r JOIN private.wash_qr w ON w.folio_id=r.id
+       WHERE w.qr_token=fingerprint FOR UPDATE OF r;
     IF NOT FOUND THEN RETURN jsonb_build_object('ok',false,'code','NOT_FOUND','message','QR no válido'); END IF;
     IF cashier.partner_id IS DISTINCT FROM f.partner_id THEN
         RETURN jsonb_build_object('ok',false,'code','WRONG_PARTNER','message','Otra sucursal');
@@ -254,8 +307,25 @@ BEGIN
        OR f.expires_at IS NULL OR f.expires_at <= ts THEN
         RETURN jsonb_build_object('ok',false,'code','EXPIRED','message','Pase no vigente');
     END IF;
-    IF NOT EXISTS(SELECT FROM private.wash_qr WHERE folio_id=f.id AND qr_token=p_token AND expires_at>ts) THEN
+    SELECT * INTO q FROM private.wash_qr WHERE folio_id=f.id;
+    IF q.device_hash IS NULL OR q.qr_token IS DISTINCT FROM fingerprint OR q.expires_at<=ts THEN
         RETURN jsonb_build_object('ok',false,'code','QR_EXPIRED','message','Actualiza el QR del pase');
+    END IF;
+    IF starting THEN
+        IF q.scanner IS NOT NULL THEN
+            RETURN jsonb_build_object('ok',false,'code','SCAN_PENDING');
+        END IF;
+        secret := replace(gen_random_uuid()::text||gen_random_uuid()::text,'-','');
+        -- El navegador calcula el segundo código con su secreto. Guardamos aquí
+        -- un nonce nuevo y materializamos su huella al consultar el pase.
+        UPDATE private.wash_qr SET scanner=cashier.user_id,nonce=gen_random_uuid(),
+            challenge_hash=sha256(convert_to(secret,'UTF8')),qr_token='pending:'||gen_random_uuid()::text,
+            expires_at=least(ts+interval '25 seconds',f.expires_at) WHERE folio_id=f.id;
+        RETURN jsonb_build_object('ok',true,'code','SCAN_STARTED','challenge',secret);
+    END IF;
+    IF q.scanner IS DISTINCT FROM cashier.user_id OR
+       q.challenge_hash IS DISTINCT FROM sha256(convert_to(p_challenge,'UTF8')) THEN
+        RETURN jsonb_build_object('ok',false,'code','SCAN_MISMATCH');
     END IF;
     UPDATE public.referral_folios SET redeemed_at=ts, redeemed_by=cashier.user_id, redeem_method='qr'
         WHERE id=f.id AND redeemed_at IS NULL RETURNING * INTO STRICT f;
@@ -265,8 +335,19 @@ BEGIN
         'redeem_method','qr');
 END;
 $$;
-REVOKE ALL ON FUNCTION public.redeem_wash_pass(text,text,text) FROM PUBLIC, anon, service_role;
-GRANT EXECUTE ON FUNCTION public.redeem_wash_pass(text,text,text) TO authenticated;
+REVOKE ALL ON FUNCTION private.wash_scan(text,text,boolean) FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE OR REPLACE FUNCTION public.start_wash_scan(p_token text)
+RETURNS jsonb LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+    SELECT private.wash_scan(p_token,NULL,true);
+$$;
+CREATE OR REPLACE FUNCTION public.redeem_wash_pass(p_token text,p_challenge text)
+RETURNS jsonb LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+    SELECT private.wash_scan(p_token,p_challenge,false);
+$$;
+REVOKE ALL ON FUNCTION public.start_wash_scan(text), public.redeem_wash_pass(text,text)
+    FROM PUBLIC, anon, service_role;
+GRANT EXECUTE ON FUNCTION public.start_wash_scan(text), public.redeem_wash_pass(text,text) TO authenticated;
 
 NOTIFY pgrst, 'reload schema';
 COMMIT;

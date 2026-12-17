@@ -40,7 +40,7 @@
             <div id="status" role="status">Consultando pase…</div>
             <div id="code" hidden>
                 <div id="qr" role="img" aria-label="Código QR de canje"></div>
-                <p>Muestra el QR en caja para canjear tu lavado.</p>
+                <p>Mantén el QR frente a la cámara hasta que se confirme el canje.</p>
             </div>
             <section id="details" hidden>
                 <dl>
@@ -52,9 +52,10 @@
                 </dl>
                 <p id="terms"></p>
             </section>
-            <button type="button" id="refresh">Actualizar estado</button>
+            <button type="button" id="activate" hidden>Activar pase</button>
+            <button type="button" id="refresh" hidden>Actualizar estado</button>
         </article>
-        <footer>Pase personal de un solo uso. Evita compartir el enlace o capturas del código.</footer>
+        <footer>Pase personal de un solo uso. Actívalo en el navegador que usarás en caja. No cambies de navegador ni borres sus datos. No compartas el enlace ni capturas.</footer>
     </main>
 </body>
 </html>
