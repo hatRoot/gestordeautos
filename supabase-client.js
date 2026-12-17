@@ -73,6 +73,23 @@ window.gaSupabase = {
             .eq('user_id', session.user.id)
             .maybeSingle();
 
+        // Antes de la migración RBAC no existe status. Exigir también la
+        // autorización del servidor para el mismo usuario de la sesión.
+        if (error?.code === '42703' && error.message === 'column profiles.status does not exist') {
+            const denied = { user_id: session.user.id, role: 'unauthorized' };
+            const legacy = await this.client.from('profiles')
+                .select('user_id, email, full_name, role, partner_id')
+                .eq('user_id', session.user.id).maybeSingle();
+            if (legacy.error) return { ...denied, error: legacy.error.message };
+            if (!legacy.data) return { ...denied, profileMissing: true };
+            if (legacy.data.user_id !== session.user.id || !['owner', 'admin'].includes(legacy.data.role)) {
+                return denied;
+            }
+            const permission = await this.client.rpc('is_admin');
+            if (permission.error) return { ...denied, error: permission.error.message };
+            if (permission.data !== true) return denied;
+            return { ...legacy.data, status: 'active', legacyMode: true, partner: null };
+        }
         if (error) {
             return { user_id: session.user.id, email: session.user.email, role: 'unauthorized', error: error.message };
         }
