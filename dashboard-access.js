@@ -48,7 +48,7 @@
                 const ref = r.prefolio && r.prefolio !== r.folio ? r.prefolio + ' → ' + r.folio : r.folio;
                 const phase = r.redeemed_at ? 'Canjeado' : r.completed_at && r.paid_at ? 'Ticket emitido' :
                     r.completed_at ? 'Falta liquidar' : r.paid_at ? 'Pagado · en trámite' :
-                    r.whatsapp_at ? 'WhatsApp recibido' : 'Prefolio registrado';
+                    r.whatsapp_at ? 'WhatsApp recibido' : 'Prospecto';
                 const row = addRow(leads,[ref,stamp(r.whatsapp_at || r.created_at),r.client_name,r.client_phone,r.service_interest,phase]);
                 const log = document.createElement('details');
                 const title = document.createElement('summary');

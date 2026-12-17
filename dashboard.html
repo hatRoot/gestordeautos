@@ -2145,7 +2145,7 @@
             try {
                 for (const src of ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
                     'supabase-client.js?v=profiles-2', 'partners-service.js',
-                    'dashboard-access.js?v=access-4', 'dashboard-folios.js']) {
+                    'dashboard-access.js?v=access-5', 'dashboard-folios.js']) {
                     await new Promise((resolve, reject) => {
                         const script = document.createElement('script');
                         script.src = src;
@@ -2222,7 +2222,8 @@
                             const values = [prospect.folio, new Intl.DateTimeFormat('es-MX', {
                                 timeZone: 'America/Mexico_City', dateStyle: 'short', timeStyle: 'short'
                             }).format(new Date(prospect.created_at)), prospect.client_name, prospect.client_phone,
-                                prospect.service_interest, prospect.status];
+                                prospect.service_interest,
+                                prospect.status === 'generado' ? 'Prospecto' : prospect.status];
                             values.forEach(value => {
                                 const cell = row.insertCell();
                                 cell.textContent = value || '—';
