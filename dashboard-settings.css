@@ -1,0 +1,84 @@
+.settings {
+    width: min(100%, 780px);
+    margin: clamp(8px, 4vh, 52px) auto 40px;
+    color: #f5f7ff;
+    font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color-scheme: dark;
+    --line: 1px solid #ffffff1c;
+    --blue: #73baff;
+}
+.settings [hidden] { display: none !important }
+.settings h1 { font-size: clamp(27px, 3vw, 34px); letter-spacing: -.04em; margin: 6px 0 16px }
+.settings p { font-size: 14px; color: #b2c2db; margin: 10px 4px; overflow-wrap: anywhere }
+.settings button, .settings a { color: var(--blue); border: 0; background: none; cursor: pointer; font: inherit; text-decoration: none; min-height: 44px }
+.settings :focus-visible { outline: 2px solid #69b5ff; outline-offset: -2px }
+.settings button:disabled { opacity: .5 }
+.settings-group, #localActive {
+    border-radius: 19px;
+    background: linear-gradient(110deg,#182d50ed,#112444ed);
+    border: var(--line);
+    box-shadow: 0 8px 30px #0001;
+    overflow: hidden;
+    margin: 16px 0;
+}
+.settings .settings-row {
+    position: relative; width: 100%; min-height: 80px; display: flex;
+    align-items: center; gap: 16px; padding: 13px 22px; color: inherit; text-align: left;
+}
+.settings-row + .settings-row::before { content:''; position:absolute; top:0; left:82px; right:0; border-top:var(--line) }
+.settings button.settings-row:hover { background:#ffffff0a }
+.settings-row > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere }
+.settings-row b { font-size:16px; font-weight: 600; letter-spacing: -.015em }
+.settings-row small { display:block; font-size:13px; color:#b2c2db; margin-top:2px }
+.settings-icon, .profile-avatar, #userAvatar, .add-circle {
+    width: 44px; height: 44px; border-radius: 12px; display:grid; place-items:center;
+    box-shadow: inset 0 1px 1px #fff5, 0 3px 7px #0002; flex:none;
+}
+.settings-icon svg { width: 75%; fill: white }
+.settings .people { background:linear-gradient(#55bdff,#0868f2) }
+.settings .screen { background:linear-gradient(#b299ff,#6941e2) }
+.settings .security { background:linear-gradient(#46dec2,#059985) }
+.settings-chevron { width:10px; height:10px; border:solid #93a8c6; border-width:2px 2px 0 0; transform:rotate(45deg); margin-right:4px }
+.settings select, .settings input { color: #eef5ff; font: inherit; background:transparent; border:0; min-width:0; padding:8px; border-radius:8px }
+.settings option { color:#fff; background:#142847 }
+.settings select { cursor:pointer }
+#settingsStart { max-width:42%; text-align:right; color:var(--blue) }
+#settingsBack { font-weight:500 }
+#addUser { min-height:62px; color:var(--blue); font-weight:600 }
+.add-circle { background:#137ef8; width:26px; height:26px; border-radius:50%; font:22px/1 system-ui; color:white }
+.profile-avatar, #userAvatar { background:linear-gradient(#709dda,#345e9c); border-radius:50%; color:white; font-weight:600 }
+#userAvatar { width:74px; height:74px; margin:18px auto; font-size:28px }
+#userSheet {
+    margin:auto; width:min(510px,95vw); max-height:92dvh; overflow:auto;
+    color:inherit; background:#0d1c35; border:var(--line); border-radius:24px; padding:0 20px 16px;
+    box-shadow: 0 32px 96px #0007;
+}
+#userSheet::backdrop { background:#010713aa; backdrop-filter:blur(8px) }
+#userSheet header { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; min-height:56px; border-bottom:var(--line) }
+#userSheet header button:first-child { text-align:left }
+#saveUser { text-align:right; font-weight:600 }
+#userSheet label { display:flex; align-items:center; justify-content:space-between; min-height:52px; padding:6px 14px; gap:10px; font-size:14px }
+#userSheet label + label { border-top:var(--line) }
+#userSheet label > :is(input,select) { flex:1; text-align:right; font-size:16px; width:0 }
+#userSheet input::placeholder { color:#99acc8 }
+#userSheet #localActive input { appearance:none; width:46px; height:28px; border-radius:16px; flex:none; background:#586681; cursor:pointer; padding:3px }
+#localActive input::before { content:''; display:block; width:22px; height:22px; background:white; border-radius:50%; box-shadow:0 1px 3px #0003 }
+#localActive input:checked { background:#30bb66 }
+#localActive input:checked::before { transform:translateX(18px) }
+#deleteProfile, #userError { color:#ff969b }
+#deleteProfile { width:100% }
+.settings .user-table { overflow:auto }
+.settings table { border-collapse:collapse; width:100%; font-size:14px }
+.settings th,.settings td { border-top:var(--line); text-align:left; padding:10px 14px }
+#serverUsers .settings-row { justify-content:space-between }
+@media(max-width:540px) {
+    .settings { margin-top:4px; font-size:14px }
+    .settings .settings-row { padding:12px; gap:10px; min-height:72px; flex-wrap:wrap }
+    .settings-row + .settings-row::before { left:60px }
+    .settings-row b { font-size:15px }
+    .settings-icon, .profile-avatar { width:38px; height:38px }
+    #settingsStart { max-width:100%; width:calc(100% - 48px); margin-left:48px; text-align:left; padding:4px 0 }
+    #userSheet { padding:0 12px 12px }
+    #userSheet label:not(#localActive) { flex-direction:column; align-items:stretch; gap:0; padding:9px 12px 4px; font-size:12px; color:#b2c2db }
+    #userSheet label > :is(input,select):not([type=checkbox]) { width:100%; text-align:left; padding:6px 0; min-height:36px }
+}

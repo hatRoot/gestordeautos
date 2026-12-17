@@ -1,0 +1,11 @@
+# Alta de cuentas desde el panel
+
+La función requiere Supabase Auth y las migraciones de socios, propietario, RBAC y RBAC activo del proyecto. Comprueba que ya exista un perfil de propietario activo y que las políticas de inserción estén instaladas. Mantén habilitada la verificación JWT del gateway. La función valida también el token mediante Auth y consulta el perfil actual en el servidor.
+
+En un proyecto de pruebas vinculado, ejecuta `supabase functions deploy create-user`. La función usa las variables internas `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY`. Nunca copies esta clave al navegador ni al repositorio.
+
+Envía por POST el JWT de la sesión en Authorization como Bearer y un objeto JSON con `full_name`, `email`, `password`, `role` y `partner_code`. Usa una contraseña de 12 a 64 caracteres que cumpla las reglas de Auth. Socio y cajero requieren código de sucursal activa. Omite el código para admin, supervisor, ventas, gestor, contador y cliente. El propietario debe verificar el correo por separado antes del alta. La cuenta queda confirmada sin correo de invitación y la sesión del propietario se conserva.
+
+El éxito devuelve `{"ok":true}`. Ante un error se devuelve `ok` falso y un mensaje. Si falla la inserción del perfil, se intenta eliminar únicamente el usuario recién creado. Auth y perfiles no comparten una transacción. Si se corta la conexión o la respuesta indica un alta incompleta, revisa Auth y perfiles antes de volver a crear la cuenta. La auditoría es posterior al alta y su fallo genera una advertencia en los registros de la función.
+
+Ejecuta `node --test harness/create-user.test.mjs` con Node 24 o posterior para las pruebas simuladas. Antes de publicar, prueba con cuentas de ensayo el rechazo de usuarios sin autorización, la sesión del propietario, la asignación de sucursal y el inicio de sesión independiente del nuevo usuario.
