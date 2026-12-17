@@ -1,0 +1,214 @@
+/* ============================================================================
+   dashboard-4k.css · Tema Dark Navy Glassmorphism 4K (Estilo GESTOERY)
+   ============================================================================ */
+
+html,
+body {
+    background:
+        radial-gradient(ellipse 60% 45% at 85% 5%, rgba(29, 120, 255, 0.25) 0%, transparent 70%),
+        radial-gradient(ellipse 50% 40% at 10% 90%, rgba(29, 120, 255, 0.18) 0%, transparent 70%),
+        linear-gradient(155deg, #030917 0%, #071633 55%, #030917 100%) !important;
+    background-attachment: fixed !important;
+    color: #f8fafc !important;
+}
+
+.mac-desktop,
+.mac-window,
+.mac-app-container,
+.mac-app-body,
+.mac-content,
+.mac-main-content,
+.mac-view-header,
+.mac-status-bar {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    color: #f8fafc !important;
+}
+
+.mac-view-header h2,
+.mac-view-header p,
+.mac-status-bar {
+    color: #e2e8f0 !important;
+}
+
+.mac-window-header {
+    background: rgba(5, 13, 30, 0.85) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+    color: #f8fafc !important;
+}
+
+.mac-window-title { color: #ffffff !important; }
+
+.mac-search-box {
+    background: rgba(15, 29, 61, 0.85) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    border-radius: 10px !important;
+}
+
+.mac-search-input { color: #ffffff !important; }
+
+/* Sidebar */
+.mac-sidebar {
+    background: rgba(6, 15, 34, 0.88) !important;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+.mac-sidebar-item {
+    color: #cbd5e1 !important;
+    border-radius: 10px !important;
+    margin: 2px 8px !important;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.mac-sidebar-item:hover {
+    background: rgba(255, 255, 255, 0.06) !important;
+    color: #ffffff !important;
+}
+
+.mac-sidebar-item.active {
+    background: linear-gradient(90deg, #1d4ed8 0%, #2563eb 100%) !important;
+    color: #ffffff !important;
+    box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
+}
+
+.mac-sidebar-footer {
+    border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+    background: rgba(4, 11, 26, 0.6) !important;
+}
+
+.mac-user-name { color: #ffffff !important; }
+.mac-user-role { color: #94a3b8 !important; }
+
+/* Topbar & Títulos */
+.mac-topbar {
+    background: rgba(6, 15, 34, 0.65) !important;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+.mac-topbar h2,
+#viewTitle {
+    color: #ffffff !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.3px;
+}
+
+/* Inputs & Selects oscuros */
+.mac-input,
+.mac-select {
+    background: rgba(15, 23, 42, 0.75) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    color: #f8fafc !important;
+    border-radius: 10px !important;
+}
+
+.mac-input::placeholder { color: #94a3b8 !important; }
+
+/* Barra de acciones */
+.socios-action-bar {
+    background: rgba(11, 24, 52, 0.72) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    border-radius: 14px !important;
+    backdrop-filter: blur(12px);
+}
+
+.mac-btn {
+    background: rgba(255, 255, 255, 0.08) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    color: #f1f5f9 !important;
+    border-radius: 10px !important;
+    font-weight: 600 !important;
+}
+
+.mac-btn:hover {
+    background: rgba(255, 255, 255, 0.14) !important;
+}
+
+.mac-btn-primary {
+    background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%) !important;
+    border-color: #3b82f6 !important;
+    color: #ffffff !important;
+}
+
+/* KPI Cards 4K */
+.socio-kpi-card {
+    background: linear-gradient(145deg, rgba(15, 34, 74, 0.85) 0%, rgba(8, 19, 44, 0.92) 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28) !important;
+}
+
+.socio-kpi-card .kpi-label { color: #cbd5e1 !important; }
+.socio-kpi-card .kpi-val { color: #ffffff !important; }
+
+/* Filtros Pill */
+.mac-filter-btn {
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    color: #cbd5e1 !important;
+    border-radius: 999px !important;
+}
+
+.mac-filter-btn.active {
+    background: #2563eb !important;
+    border-color: #3b82f6 !important;
+    color: #ffffff !important;
+}
+
+/* Tabla limpia sobre tarjeta oscura */
+.mac-table-container {
+    background: rgba(8, 19, 44, 0.85) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    border-radius: 16px !important;
+    overflow: auto !important;
+}
+
+.mac-table thead th {
+    background: rgba(15, 34, 74, 0.95) !important;
+    color: #94a3b8 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+    font-weight: 700 !important;
+}
+
+.mac-table tbody tr {
+    background: #ffffff !important;
+    color: #0f172a !important;
+}
+
+.mac-table tbody tr:hover {
+    background: #f8fafc !important;
+}
+
+/* Tarjetas, paneles y formularios de Cotizador y Remisiones */
+.cotizador-card,
+.remision-card,
+.mac-card,
+.mac-panel,
+.mac-form-card,
+.rem-form-section,
+.rem-historial-section {
+    background: rgba(9, 22, 50, 0.85) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    border-radius: 16px !important;
+    color: #f8fafc !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28) !important;
+}
+
+.cotizador-card h3,
+.remision-card h3,
+.mac-card h3,
+label,
+.form-label {
+    color: #cbd5e1 !important;
+}
+
+.mac-sheet {
+    background: #071530 !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    color: #f8fafc !important;
+    border-radius: 16px !important;
+}

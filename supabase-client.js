@@ -65,23 +65,19 @@ window.gaSupabase = {
         const session = await this.getSession();
         if (!session || !session.user) return null;
         if (!this.client) {
-            return { user_id: 'local', email: session.user.email || session.user, role: 'admin', legacyMode: true, partner: null };
+            return { user_id: 'local', email: session.user.email || session.user, role: 'unauthorized', legacyMode: false, partner: null };
         }
         const { data, error } = await this.client
             .from('profiles')
-            .select('user_id, email, full_name, role, partner_id, partners(id, code, name, commission_mxn, validity_days)')
+            .select('user_id, email, full_name, role, status, partner_id, partners(id, code, name, commission_mxn, validity_days)')
             .eq('user_id', session.user.id)
             .maybeSingle();
 
         if (error) {
-            const msg = String(error.message || '').toLowerCase();
-            if (String(error.code) === '42P01' || msg.includes('does not exist')) {
-                return { user_id: session.user.id, email: session.user.email, full_name: session.user.email, role: 'admin', legacyMode: true, partner: null };
-            }
             return { user_id: session.user.id, email: session.user.email, role: 'unauthorized', error: error.message };
         }
-        if (!data) {
-            return { user_id: session.user.id, email: session.user.email, role: 'unauthorized', profileMissing: true };
+        if (!data || data.status === 'suspended') {
+            return { user_id: session.user.id, email: session.user.email, role: 'unauthorized', profileMissing: !data, suspended: data?.status === 'suspended' };
         }
         return {
             ...data,
