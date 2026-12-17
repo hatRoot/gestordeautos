@@ -29,10 +29,19 @@
     let editing = null;
     let saving = false;
     const initials = name => name.trim().split(/\s+/).slice(0,2).map(word => word[0]).join('').toUpperCase() || '+';
+    async function passwordDigest(password) {
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const material = await crypto.subtle.importKey('raw', new TextEncoder().encode(password),
+            'PBKDF2', false, ['deriveBits']);
+        const options = {name:'PBKDF2', hash:'SHA-256', salt, iterations:600000};
+        const digest = await crypto.subtle.deriveBits(options, material, 256);
+        const encode = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes)));
+        return {algorithm:'PBKDF2-SHA256', iterations:options.iterations, salt:encode(salt), hash:encode(digest)};
+    }
     function read() {
         const rows = JSON.parse(localStorage.getItem(key) ?? '[]');
         if (!Array.isArray(rows) || rows.some(row => typeof row?.full_name !== 'string' ||
-            typeof row.email !== 'string' || !roles.has(row.role) || typeof row.id !== 'string')) throw new Error();
+            !roles.has(row.role) || typeof row.id !== 'string')) throw new Error();
         return rows;
     }
     function draw() {
@@ -92,8 +101,9 @@
         form.reset();
         el('sheetHeading').textContent = editing ? 'Editar usuario' : 'Nuevo usuario';
         el('userError').textContent = '';
-        el('passwordRow').hidden = fields.password.disabled = local;
-        fields.password.required = !local;
+        el('emailRow').hidden = fields.email.disabled = local;
+        fields.password.required = !row?.credential;
+        fields.password.placeholder = row?.credential ? 'Sin cambios' : 'Mínimo 12 caracteres';
         el('localActive').hidden = !local;
         el('deleteProfile').hidden = !editing;
         el('sheetHint').textContent = local
@@ -101,7 +111,7 @@
             : 'Se creará una cuenta en Supabase. El rol determina los permisos.';
         if (row) {
             fields.full_name.value = row.full_name;
-            fields.email.value = row.email;
+
             fields.role.value = row.role;
             fields.partner_code.value = row.partner_code || '';
             fields.enabled.checked = row.enabled;
@@ -127,7 +137,7 @@
     form.onsubmit = async event => {
         event.preventDefault();
         if (saving) return;
-        const input = {full_name:fields.full_name.value.trim(), email:fields.email.value.trim().toLowerCase(),
+        const input = {full_name:fields.full_name.value.trim(),
             role:fields.role.value, partner_code:fields.partner_code.disabled ? '' : fields.partner_code.value.trim().toUpperCase()};
         const error = el('userError');
         error.textContent = '';
@@ -135,11 +145,12 @@
         saving = el('saveUser').disabled = el('cancelUser').disabled = true;
         try {
             if (local) {
+                const credential = fields.password.value ? await passwordDigest(fields.password.value) : null;
                 const rows = read();
-                if (rows.some(row => row.id !== editing && row.email === input.email)) {
-                    error.textContent = 'Ya existe un perfil con ese correo.'; return;
-                }
-                const row = {...input,id:editing || crypto.randomUUID(),enabled:fields.enabled.checked};
+                const previous = rows.find(r => r.id === editing);
+                const row = {...previous, ...input, id:editing || crypto.randomUUID(), enabled:fields.enabled.checked,
+                    credential:credential || previous?.credential};
+                if (!row.credential) throw new Error();
                 if (editing) {
                     const index = rows.findIndex(r => r.id === editing);
                     if (index < 0) throw new Error();
@@ -151,7 +162,7 @@
             } else {
                 if (window.dashboardProfile?.role !== 'owner' || window.dashboardProfile.legacyMode) return;
                 const result = await window.gaSupabase.client.functions.invoke('create-user',
-                    {body:{...input,password:fields.password.value}});
+                    {body:{...input,email:fields.email.value.trim().toLowerCase(),password:fields.password.value}});
                 if (result.error || result.data?.ok !== true) {
                     const details = await result.error?.context?.json?.().catch(() => null);
                     error.textContent = details?.message || 'No se pudo confirmar el alta. Revisa las cuentas antes de reintentar.';
