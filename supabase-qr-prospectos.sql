@@ -130,15 +130,16 @@ REVOKE ALL ON FUNCTION public.create_qr_prospect(TEXT, TEXT, TEXT, TEXT, UUID) F
 GRANT EXECUTE ON FUNCTION public.create_qr_prospect(TEXT, TEXT, TEXT, TEXT, UUID) TO anon, authenticated;
 
 -- Lista pública limitada para la sección de Auto Lavado. No expone nombre,
--- teléfono, notas, comisión ni datos de canje de los prospectos.
+-- notas, comisión ni datos de canje de los prospectos.
+DROP FUNCTION IF EXISTS public.list_public_wash_prospects();
 CREATE OR REPLACE FUNCTION public.list_public_wash_prospects()
-RETURNS TABLE(folio TEXT, created_at TIMESTAMPTZ, service_interest TEXT, status TEXT)
+RETURNS TABLE(folio TEXT, created_at TIMESTAMPTZ, client_name TEXT, client_phone TEXT, service_interest TEXT, status TEXT)
 LANGUAGE SQL
 STABLE
 SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp
 AS $$
-    SELECT f.folio, f.created_at, f.service_interest, f.status
+    SELECT f.folio, f.created_at, f.client_name, f.client_phone, f.service_interest, f.status
     FROM public.referral_folios AS f
     WHERE f.partner_code = 'AL1' AND f.qr_request_id IS NOT NULL
     ORDER BY f.created_at DESC

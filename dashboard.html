@@ -2209,8 +2209,6 @@
                         if (el !== navAuto) el.hidden = true;
                     });
                 }
-                const washTable = document.querySelector('#autoLavadoView table');
-                washTable.querySelectorAll('th:nth-child(3),th:nth-child(4)').forEach(cell => cell.hidden = true);
                 const renderPublicProspects = async () => {
                     const body = document.getElementById('autoLavadoBody');
                     const notice = document.getElementById('queueNotice');
@@ -2223,11 +2221,11 @@
                             const row = body.insertRow();
                             const values = [prospect.folio, new Intl.DateTimeFormat('es-MX', {
                                 timeZone: 'America/Mexico_City', dateStyle: 'short', timeStyle: 'short'
-                            }).format(new Date(prospect.created_at)), '', '', prospect.service_interest, prospect.status];
-                            values.forEach((value, index) => {
+                            }).format(new Date(prospect.created_at)), prospect.client_name, prospect.client_phone,
+                                prospect.service_interest, prospect.status];
+                            values.forEach(value => {
                                 const cell = row.insertCell();
                                 cell.textContent = value || '—';
-                                if (index === 2 || index === 3) cell.hidden = true;
                             });
                         }
                         if (!body.rows.length) body.innerHTML = '<tr><td colspan="6">No hay prospectos registrados.</td></tr>';
@@ -2256,8 +2254,7 @@
                 actions.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px';
                 for (const [label, href] of [
                     ['Abrir formulario QR', 'qr.html'],
-                    ['Abrir caja', 'canje.html'],
-                    ['Ver lista completa', 'login.html?admin=1&redirect=dashboard.html%3Fadmin%3D1%26tab%3Dautolavado']
+                    ['Abrir caja', 'canje.html']
                 ]) {
                     const link = document.createElement('a');
                     link.href = href;
