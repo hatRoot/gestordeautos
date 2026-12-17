@@ -351,6 +351,7 @@
             username.placeholder = 'Tu nombre de usuario';
             username.autocomplete = 'username';
             password.autocomplete = 'current-password';
+            password.minLength = 4;
             document.querySelector('label[for=password]').textContent = 'Contraseña';
             document.querySelector('label[for=username]').textContent = 'Usuario';
             username.previousElementSibling.className = 'fas fa-user';
