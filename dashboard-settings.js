@@ -2,6 +2,7 @@
     'use strict';
     const el = id => document.getElementById(id);
     const local = documentsOnly;
+    if (local && !localAllowed) return;
     const sections = {dashboard:'Dashboard', cotizador:'Cotizador Vehicular', remisiones:'Notas de Remisión',
         autolavado:'Auto Lavado', config:'Configuración'};
     const start = el('settingsStart');
@@ -29,15 +30,20 @@
     let editing = null;
     let saving = false;
     const initials = name => name.trim().split(/\s+/).slice(0,2).map(word => word[0]).join('').toUpperCase() || '+';
-    async function passwordDigest(password) {
-        const salt = crypto.getRandomValues(new Uint8Array(16));
-        const material = await crypto.subtle.importKey('raw', new TextEncoder().encode(password),
-            'PBKDF2', false, ['deriveBits']);
-        const options = {name:'PBKDF2', hash:'SHA-256', salt, iterations:600000};
-        const digest = await crypto.subtle.deriveBits(options, material, 256);
-        const encode = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes)));
-        return {algorithm:'PBKDF2-SHA256', iterations:options.iterations, salt:encode(salt), hash:encode(digest)};
+    if (local) roles.set('owner','Propietario local');
+    function showOwner() {
+        const user = localOwner.owner();
+        if (!user || !localOwner.active(user)) return;
+        el('cfgSessionEmail').textContent = user.full_name;
+        el('cfgSessionRole').textContent = 'Propietario local';
+        el('settingsLogin').hidden = true;
+        el('btnCfgLogout').hidden = false;
+        el('btnCfgLogout').onclick = localOwner.logout;
+        el('openProfile').textContent = 'Cerrar sesión';
+        el('openProfile').onclick = localOwner.logout;
+        el('userScope').textContent = 'Solo el propietario puede entrar al panel local en este navegador.';
     }
+    if (local) document.addEventListener('DOMContentLoaded',showOwner);
     function read() {
         const rows = JSON.parse(localStorage.getItem(key) ?? '[]');
         if (!Array.isArray(rows) || rows.some(row => typeof row?.full_name !== 'string' ||
@@ -84,7 +90,8 @@
         const owner = window.dashboardProfile?.role === 'owner' && !window.dashboardProfile.legacyMode;
         el('addGroup').hidden = !local && !owner;
         el('userScope').textContent = local
-            ? 'Perfiles de este navegador. No permiten iniciar sesión y son visibles para quien use este navegador.'
+            ? (localOwner.owner() ? 'Solo el propietario puede entrar al panel local en este navegador.'
+                : 'Crea tu usuario de propietario. Usa el mismo navegador para volver a entrar.')
             : owner ? 'Gestiona las cuentas y sus permisos.' : 'El alta requiere una cuenta de propietario con los permisos actualizados.';
         notice.textContent = '';
         if (local) draw();
@@ -99,15 +106,23 @@
     function open(row) {
         editing = row?.id ?? null;
         form.reset();
+        const isOwner = local && (row ? row.role === 'owner' : !localOwner.owner());
+        fields.role.querySelector('[value=owner]')?.remove();
+        if (isOwner) fields.role.add(new Option('Propietario local','owner',true,true));
+        fields.role.disabled = isOwner;
+        el('cfgUserName').parentElement.firstChild.textContent = isOwner ? 'Usuario' : 'Nombre completo';
+        fields.full_name.placeholder = isOwner ? 'Tu nombre de usuario' : 'Nombre y apellidos';
+        fields.full_name.autocomplete = isOwner ? 'username' : 'off';
         el('sheetHeading').textContent = editing ? 'Editar usuario' : 'Nuevo usuario';
         el('userError').textContent = '';
         el('emailRow').hidden = fields.email.disabled = local;
         fields.password.required = !row?.credential;
         fields.password.placeholder = row?.credential ? 'Sin cambios' : 'Mínimo 12 caracteres';
-        el('localActive').hidden = !local;
-        el('deleteProfile').hidden = !editing;
+        el('localActive').hidden = !local || isOwner;
+        el('deleteProfile').hidden = !editing || isOwner;
         el('sheetHint').textContent = local
-            ? 'Solo se guarda en este navegador. Este perfil no concede acceso al sistema.'
+            ? (isOwner ? 'Recuerda tu usuario y contraseña. El acceso solo funciona en este navegador y no tiene recuperación por correo.'
+                : 'Este perfil no concede acceso al sistema.')
             : 'Se creará una cuenta en Supabase. El rol determina los permisos.';
         if (row) {
             fields.full_name.value = row.full_name;
@@ -126,7 +141,7 @@
     sheet.oncancel = e => { if (saving) e.preventDefault(); };
     sheet.onclose = () => { fields.password.value = ''; };
     el('deleteProfile').onclick = () => {
-        if (!local || !editing || !confirm('¿Eliminar este perfil de este navegador?')) return;
+        if (!local || !editing || editing === localOwner.owner()?.id || !confirm('¿Eliminar este perfil de este navegador?')) return;
         try {
             localStorage.setItem(key,JSON.stringify(read().filter(row => row.id !== editing)));
             draw();
@@ -145,18 +160,31 @@
         saving = el('saveUser').disabled = el('cancelUser').disabled = true;
         try {
             if (local) {
-                const credential = fields.password.value ? await passwordDigest(fields.password.value) : null;
+                const credential = fields.password.value ? await localOwner.digest(fields.password.value) : null;
                 const rows = read();
                 const previous = rows.find(r => r.id === editing);
+                const owner = rows.find(r => r.role === 'owner');
+                if (owner && !localOwner.active(owner)) return localOwner.logout();
+                if ((input.role === 'owner') !== (editing ? previous?.role === 'owner' : !owner)) {
+                    error.textContent = 'El propietario cambió. Recarga el panel.'; return;
+                }
+                if (rows.some(r => r.id !== editing && localOwner.normalize(r.full_name) === localOwner.normalize(input.full_name))) {
+                    error.textContent = 'Ese nombre de usuario ya está en uso.'; return;
+                }
                 const row = {...previous, ...input, id:editing || crypto.randomUUID(), enabled:fields.enabled.checked,
                     credential:credential || previous?.credential};
                 if (!row.credential) throw new Error();
+                if (row.role === 'owner') row.enabled = true;
                 if (editing) {
                     const index = rows.findIndex(r => r.id === editing);
                     if (index < 0) throw new Error();
                     rows[index] = row;
                 } else rows.push(row);
                 localStorage.setItem(key,JSON.stringify(rows));
+                if (row.role === 'owner') {
+                    localOwner.begin(row,false);
+                    showOwner();
+                }
                 draw();
                 notice.textContent = editing ? 'Perfil local actualizado.' : 'Perfil local creado.';
             } else {

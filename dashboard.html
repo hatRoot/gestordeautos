@@ -2150,12 +2150,14 @@
         </div>
     </div>
 
+    <script src="local-owner.js"></script>
     <script src="qrcode.min.js"></script>
     <script>
         const documentsOnly = new URLSearchParams(location.search).get('admin') !== '1';
+        const localAllowed = documentsOnly && window.localOwner?.guard();
         // En modo documentos no se inicia Supabase ni se cargan los módulos privados.
         window.documentsReady = (async () => {
-            if (documentsOnly) return true;
+            if (documentsOnly) return localAllowed;
             try {
                 for (const src of ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
                     'supabase-client.js?v=profiles-2', 'partners-service.js',
@@ -2176,7 +2178,7 @@
             }
         })();
     </script>
-    <script src="dashboard-settings.js?v=2"></script>
+    <script src="dashboard-settings.js?v=3"></script>
     <script>
         (function () {
             const navDash = document.getElementById('navDashboard');
@@ -2217,12 +2219,13 @@
                 }
             }
             if (documentsOnly) {
+                if (!localAllowed) return;
                 const signIn = () => location.assign('login.html?admin=1');
-                document.getElementById('openProfile').onclick = signIn;
+                document.getElementById('openProfile').onclick = () => navCfg.click();
                 document.getElementById('exportFolios').onclick = signIn;
                 document.querySelector('.actions-row .act-blue').onclick = signIn;
                 document.getElementById('folioMessage').textContent =
-                    'Inicia sesión en Mi cuenta para consultar folios y estadísticas.';
+                    'Inicia sesión en Supabase para consultar folios y estadísticas.';
                 const search = document.querySelector('.search-box input');
                 search.readOnly = true;
                 search.onclick = signIn;
@@ -2242,7 +2245,7 @@
                 }
                 document.getElementById('btnRefreshAutoLavado').replaceWith(actions);
                 document.getElementById('autoLavadoBody').rows[0].cells[0].textContent =
-                    'Inicia sesión en Mi cuenta para consultar las solicitudes de clientes.';
+                    'Inicia sesión en Supabase para consultar las solicitudes de clientes.';
                 switchView(window.settingsStartView);
                 document.documentElement.classList.add('access-ready');
             }
