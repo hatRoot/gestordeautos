@@ -1,0 +1,302 @@
+/* Modern Dark Glassmorphism skin for the existing dashboard UI. */
+:root {
+    color-scheme: dark;
+    --surface: rgba(15, 23, 42, 0.64);
+    --surface-strong: rgba(15, 23, 42, 0.88);
+    --line: rgba(255, 255, 255, 0.08);
+    --line-soft: rgba(255, 255, 255, 0.06);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --cyan: #06b6d4;
+    --indigo: #6366f1;
+    --emerald: #10b981;
+}
+
+html, body {
+    background: #07090f !important;
+    color: var(--text) !important;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+}
+body {
+    background:
+        radial-gradient(ellipse 44% 34% at 8% 2%, rgba(99, 102, 241, .13), transparent 72%),
+        radial-gradient(ellipse 40% 35% at 96% 88%, rgba(6, 182, 212, .09), transparent 70%),
+        #07090f !important;
+}
+.layout { background: transparent; }
+.sidebar {
+    background: rgba(8, 11, 20, .84) !important;
+    border-right: 1px solid var(--line) !important;
+    backdrop-filter: blur(16px);
+}
+.brand-wrap { border-color: var(--line) !important; }
+.nav-item {
+    position: relative;
+    border: 1px solid transparent;
+    color: #aab6c8 !important;
+    transition: background .18s ease, color .18s ease, border-color .18s ease;
+}
+.nav-item:hover { background: rgba(255,255,255,.045) !important; color: var(--text) !important; }
+.nav-item.active {
+    background: linear-gradient(100deg, rgba(6,182,212,.12), rgba(99,102,241,.1)) !important;
+    border-color: rgba(6,182,212,.16);
+    color: #e8fbff !important;
+    box-shadow: none !important;
+}
+.nav-item.active::before {
+    content: ""; position: absolute; left: -1px; top: 7px; bottom: 7px; width: 2px;
+    border-radius: 2px; background: var(--cyan); box-shadow: 0 0 12px rgba(6,182,212,.5);
+}
+.nav-left i { color: #8795aa; }
+.nav-item.active .nav-left i { color: var(--cyan); }
+.nav-badge { background: rgba(6,182,212,.12); color: #8ceafa; }
+
+.main { background: transparent; }
+.topbar { min-height: 42px; }
+.topbar::before {
+    content: "EN VIVO";
+    margin-right: auto;
+    padding: 7px 11px 7px 25px;
+    border: 1px solid rgba(16,185,129,.16);
+    border-radius: 999px;
+    color: #6ee7b7;
+    background: radial-gradient(circle at 11px 50%, #10b981 0 3px, rgba(16,185,129,.2) 3.5px 6px, transparent 6.5px), rgba(16,185,129,.055);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .1em;
+}
+.search-box, .bell-btn, .admin-pill, .date-pill {
+    background: rgba(15,23,42,.58) !important;
+    border: 1px solid var(--line) !important;
+    color: #dbe5f2 !important;
+    backdrop-filter: blur(12px);
+    border-radius: 999px !important;
+}
+.search-box:focus-within { border-color: rgba(6,182,212,.45) !important; box-shadow: 0 0 0 3px rgba(6,182,212,.08); }
+.search-box input { color: var(--text) !important; }
+.search-box input::placeholder { color: #75839a; }
+.search-box kbd { background: rgba(255,255,255,.07) !important; color: var(--muted) !important; }
+.bell-dot { background: var(--emerald) !important; box-shadow: 0 0 10px rgba(16,185,129,.45); }
+.admin-avatar { background: linear-gradient(135deg,var(--indigo),var(--cyan)) !important; }
+.page-head h1, .chart-card h3, .table-head h3 { color: var(--text) !important; letter-spacing: -.035em; }
+.page-head p { color: var(--muted) !important; }
+.date-pill { padding: 8px 14px; }
+
+.kpi-grid { gap: 14px; }
+.kpi-card {
+    position: relative;
+    overflow: hidden;
+    min-height: 104px;
+    background: var(--surface) !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 14px 34px rgba(0,0,0,.2) !important;
+    backdrop-filter: blur(12px);
+}
+.kpi-card::after { content:""; position:absolute; inset:0 0 auto; height:1px; background:linear-gradient(90deg,transparent,rgba(255,255,255,.12),transparent); }
+.kpi-blue .kpi-icon, .kpi-purple .kpi-icon { background: rgba(99,102,241,.16) !important; color: #a5b4fc; box-shadow: none !important; }
+.kpi-amber .kpi-icon { background: rgba(6,182,212,.13) !important; color: #67e8f9; box-shadow: none !important; }
+.kpi-green .kpi-icon { background: rgba(16,185,129,.14) !important; color: #6ee7b7; box-shadow: none !important; }
+.kpi-label { color: var(--muted) !important; letter-spacing: .01em; }
+.kpi-num { color: var(--text) !important; font-size: 28px !important; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+.kpi-up { color: #6ee7b7 !important; }
+.kpi-sub-pill { background: rgba(99,102,241,.12) !important; border-color: rgba(99,102,241,.22) !important; color: #c7d2fe !important; }
+
+.chart-card, .table-card, .socios-action-bar, .socio-kpi-card, .socios-setup-banner {
+    background: var(--surface) !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 14px 36px rgba(0,0,0,.18) !important;
+    backdrop-filter: blur(12px);
+}
+.chart-card { padding: 18px 20px; }
+.legend-row { color: #cbd5e1 !important; }
+#dashboardView .chart-card:nth-child(2) svg > path[fill="url(#areaBlue)"] { opacity: .75; }
+#dashboardView .chart-card:nth-child(2) svg > path[stroke="#38bdf8"] { stroke: var(--cyan); }
+#dashboardView .chart-card:nth-child(2) svg > circle { stroke: var(--cyan); }
+
+.act-btn, .mac-btn, .f-pill, .mac-filter-btn, .rem-tab-btn, .rem-mode-pill {
+    color: #dbe5f2 !important;
+    background: rgba(255,255,255,.045) !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 10px !important;
+    text-shadow: none !important;
+    box-shadow: none !important;
+    transition: background .16s ease, border-color .16s ease, transform .16s ease;
+}
+.act-btn:hover, .mac-btn:hover, .f-pill:hover, .rem-tab-btn:hover { background: rgba(255,255,255,.085) !important; border-color: rgba(255,255,255,.15) !important; }
+.act-btn:active, .mac-btn:active { transform: translateY(1px); }
+.act-btn.act-blue, .mac-btn-primary, .socios-btn-scan {
+    background: linear-gradient(135deg, #0891b2, #4f46e5) !important;
+    border-color: rgba(103,232,249,.28) !important;
+    color: #fff !important;
+    box-shadow: 0 8px 22px rgba(6,182,212,.16) !important;
+}
+.act-wa { background: rgba(16,185,129,.13) !important; border-color: rgba(16,185,129,.25) !important; color: #6ee7b7 !important; }
+.act-wa .badge-dark { background: rgba(0,0,0,.2) !important; color: #d1fae5 !important; }
+.f-pill.active, .mac-filter-btn.active, .rem-tab-btn.active { background: rgba(6,182,212,.13) !important; color: #a5f3fc !important; border-color: rgba(6,182,212,.25) !important; }
+
+.table-head { border-color: var(--line-soft) !important; }
+.table-card table { border-collapse: collapse; }
+.table-card thead th {
+    background: rgba(255,255,255,.025) !important;
+    color: var(--muted) !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--line) !important;
+    font-size: 11px !important;
+    letter-spacing: .045em;
+    text-transform: uppercase;
+}
+.table-card tbody tr { background: transparent !important; color: #dbe5f2 !important; border: 0 !important; transition: background .15s ease; }
+.table-card tbody tr:hover { background: rgba(255,255,255,.035) !important; }
+.table-card tbody td { color: #dbe5f2 !important; border: 0 !important; border-bottom: 1px solid var(--line-soft) !important; }
+.table-card tbody tr:last-child td { border-bottom: 0 !important; }
+.folio-cell { color: #a5f3fc !important; }
+.st-proceso { background: rgba(6,182,212,.12) !important; color: #a5f3fc !important; }
+.st-concluido { background: rgba(16,185,129,.13) !important; color: #6ee7b7 !important; }
+.st-pendiente { background: rgba(148,163,184,.12) !important; color: #cbd5e1 !important; }
+
+/* Form modules share the same glass surfaces while the generated paper previews stay white. */
+#cotizadorView, #remisionesView, #sociosView, #autoLavadoView, #configView { color: var(--text); }
+#cotizadorView .cot-card, #cotizadorView .cot-section-card, #cotizadorView .cot-iva-box,
+#cotizadorView .cot-iva-toggle-card, #cotizadorView .cot-summary-grid, #cotizadorView .cot-totals-box,
+#cotizadorView .cot-options-col, #cotizadorView .cot-table-wrapper, #cotizadorView .cot-actions-bar,
+#remisionesView .cot-card, #remisionesView .rem-historial-section, #remisionesView .rem-financial-box,
+#remisionesView .rem-payment-mode-box, #remisionesView .rem-import-banner, #remisionesView .rem-stat-card,
+#remisionesView .mac-table-container {
+    background: var(--surface) !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 14px !important;
+    color: #dbe5f2 !important;
+    box-shadow: none !important;
+}
+#cotizadorView .cot-card-header, #remisionesView .cot-card-header { background: transparent !important; border-color: var(--line) !important; }
+#cotizadorView :is(label,h3,h4,p,span,strong), #remisionesView :is(label,h3,h4,p,span,strong),
+#configView .settings :is(h1,b,p,small), #sociosView :is(h1,h2,h3,h4,p,label,span) { color: #dbe5f2; }
+#cotizadorView .cot-form-group label, #remisionesView .cot-form-group label, #configView .settings p,
+#configView .settings-row small { color: var(--muted) !important; }
+#cotizadorView :is(input,select,textarea), #remisionesView :is(input,select,textarea),
+#autoLavadoView :is(input,select), #configView .settings :is(input,select),
+#userSheet :is(input,select) {
+    color: var(--text) !important;
+    background: rgba(7,9,15,.68) !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 9px !important;
+    box-shadow: none !important;
+    color-scheme: dark;
+}
+#cotizadorView input::placeholder, #remisionesView input::placeholder { color: #74839a; }
+#cotizadorView :is(button:not(.mac-btn-primary)), #remisionesView :is(button:not(.mac-btn-primary)) { text-shadow: none !important; }
+#configView .settings-group, #localActive { background: var(--surface) !important; border-color: var(--line) !important; box-shadow: none !important; }
+#configView .settings-row { color: var(--text) !important; }
+#configView .settings-row + .settings-row::before { border-color: var(--line) !important; }
+#configView .settings .people { background: linear-gradient(135deg,#0891b2,#4f46e5) !important; }
+#configView .settings .screen { background: rgba(99,102,241,.2) !important; }
+#configView .settings .security { background: rgba(16,185,129,.18) !important; }
+#configView .settings :is(button,a) { color: #67e8f9 !important; }
+#configView .settings table { background: transparent !important; color: var(--text) !important; }
+#configView .settings th, #configView .settings td { border-color: var(--line) !important; }
+#configView .settings option { background: #0f172a; }
+
+.mac-table-container { background-color: rgba(15,23,42,.45) !important; background-image: none !important; border-color: var(--line) !important; }
+.mac-table { color: #dbe5f2 !important; }
+.mac-table th { background: rgba(255,255,255,.03) !important; color: var(--muted) !important; border: 0 !important; border-bottom: 1px solid var(--line) !important; text-shadow: none !important; box-shadow: none !important; }
+.mac-table td { color: #dbe5f2 !important; border: 0 !important; border-bottom: 1px solid var(--line-soft) !important; }
+.mac-table tbody tr:hover:not(.selected) { background: rgba(255,255,255,.04) !important; }
+.mac-table tbody tr.selected { background: rgba(6,182,212,.16) !important; }
+.mac-table tbody tr.selected td { color: #ecfeff !important; border-bottom-color: rgba(6,182,212,.18) !important; }
+.mac-input, .mac-select, .mac-textarea { color: var(--text) !important; background: rgba(7,9,15,.68) !important; border: 1px solid var(--line) !important; text-shadow: none !important; box-shadow: none !important; }
+.mac-sheet, .mac-undo-toast { background: rgba(15,23,42,.94) !important; color: var(--text) !important; border-color: var(--line) !important; backdrop-filter: blur(16px); }
+.mac-sheet-title, .mac-form-row label { color: var(--text) !important; text-shadow: none !important; }
+.settings-group, .socio-kpi-card { backdrop-filter: blur(12px); }
+.socio-kpi-card { background: var(--surface) !important; border-color: var(--line) !important; }
+.socio-kpi-card .kpi-label { color: var(--muted) !important; }
+.socio-kpi-card .kpi-val { color: var(--text) !important; font-variant-numeric: tabular-nums; }
+#washLeadEditDialog, #washBulkStatusDialog, #newFolioDialog, #userSheet {
+    color: var(--text) !important;
+    background: rgba(15,23,42,.96) !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 18px !important;
+    box-shadow: 0 28px 80px rgba(0,0,0,.52) !important;
+    backdrop-filter: blur(18px);
+}
+:is(#washLeadEditDialog,#washBulkStatusDialog,#newFolioDialog,#userSheet)::backdrop { background: rgba(2,4,10,.72); backdrop-filter: blur(5px); }
+:is(#washLeadEditDialog,#washBulkStatusDialog) label { color: var(--muted); display: grid; gap: 6px; }
+:is(#washLeadEditDialog,#washBulkStatusDialog) h2 { color: var(--text); letter-spacing: -.03em; }
+
+@media (max-width: 760px) {
+    .kpi-card { min-height: 96px; }
+    .chart-card, .table-card { border-radius: 13px !important; }
+    .page-head h1 { font-size: 22px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+
+/* Tahoe inspired liquid glass pass: clearer reflections, layered transparency and depth. */
+:root {
+    --surface: rgba(18, 25, 43, .46);
+    --surface-strong: rgba(16, 22, 38, .72);
+    --line: rgba(255, 255, 255, .13);
+    --line-soft: rgba(255, 255, 255, .075);
+}
+.sidebar {
+    background:
+        linear-gradient(145deg, rgba(255,255,255,.055), transparent 35%),
+        rgba(10, 13, 24, .67) !important;
+    backdrop-filter: blur(28px) saturate(155%);
+    -webkit-backdrop-filter: blur(28px) saturate(155%);
+    box-shadow: inset -1px 0 rgba(255,255,255,.035), 12px 0 40px rgba(0,0,0,.12);
+}
+.search-box, .bell-btn, .admin-pill, .date-pill, .topbar::before {
+    background-color: rgba(24, 31, 48, .38) !important;
+    border-color: rgba(255,255,255,.14) !important;
+    box-shadow: inset 0 1px rgba(255,255,255,.09), 0 8px 24px rgba(0,0,0,.12);
+    backdrop-filter: blur(24px) saturate(165%);
+    -webkit-backdrop-filter: blur(24px) saturate(165%);
+}
+.kpi-card, .chart-card, .table-card, .socios-action-bar, .socio-kpi-card,
+#cotizadorView .cot-card, #cotizadorView .cot-section-card, #cotizadorView .cot-iva-box,
+#cotizadorView .cot-iva-toggle-card, #cotizadorView .cot-summary-grid, #cotizadorView .cot-totals-box,
+#cotizadorView .cot-options-col, #cotizadorView .cot-table-wrapper, #cotizadorView .cot-actions-bar,
+#remisionesView .cot-card, #remisionesView .rem-historial-section, #remisionesView .rem-financial-box,
+#remisionesView .rem-payment-mode-box, #remisionesView .rem-import-banner, #remisionesView .rem-stat-card,
+#remisionesView .mac-table-container, #configView .settings-group, #localActive {
+    background-image: linear-gradient(145deg, rgba(255,255,255,.075), rgba(255,255,255,.018) 38%, transparent 72%) !important;
+    border-color: rgba(255,255,255,.13) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.09), inset 0 -1px 0 rgba(255,255,255,.018), 0 18px 42px rgba(0,0,0,.22) !important;
+    backdrop-filter: blur(24px) saturate(150%);
+    -webkit-backdrop-filter: blur(24px) saturate(150%);
+}
+.kpi-card {
+    background-color: rgba(18,25,43,.42) !important;
+    border-radius: 19px !important;
+}
+.kpi-card::after {
+    height: 54%;
+    background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.018) 35%, transparent) !important;
+    pointer-events: none;
+}
+.chart-card, .table-card { background-color: rgba(15,23,42,.4) !important; border-radius: 19px !important; }
+.table-head { background: linear-gradient(100deg, rgba(255,255,255,.035), transparent 75%); }
+.table-card thead th { background: rgba(255,255,255,.035) !important; }
+.act-btn, .mac-btn, .f-pill, .mac-filter-btn, .rem-tab-btn, .rem-mode-pill {
+    background-image: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.012)) !important;
+    border-color: rgba(255,255,255,.13) !important;
+    box-shadow: inset 0 1px rgba(255,255,255,.08), 0 5px 16px rgba(0,0,0,.12) !important;
+    backdrop-filter: blur(16px) saturate(145%);
+    -webkit-backdrop-filter: blur(16px) saturate(145%);
+}
+.act-btn.act-blue, .mac-btn-primary, .socios-btn-scan {
+    background-image: linear-gradient(180deg, rgba(255,255,255,.2), transparent 58%), linear-gradient(135deg, rgba(8,145,178,.94), rgba(79,70,229,.94)) !important;
+    border-color: rgba(255,255,255,.22) !important;
+    box-shadow: inset 0 1px rgba(255,255,255,.3), 0 10px 26px rgba(6,182,212,.2) !important;
+}
+.nav-item.active {
+    background-image: linear-gradient(180deg, rgba(255,255,255,.075), transparent 65%), linear-gradient(100deg, rgba(6,182,212,.14), rgba(99,102,241,.13)) !important;
+    box-shadow: inset 0 1px rgba(255,255,255,.09), 0 8px 20px rgba(0,0,0,.15) !important;
+    backdrop-filter: blur(18px);
+}
+@supports not ((backdrop-filter: blur(1px))) {
+    .sidebar, .search-box, .bell-btn, .admin-pill, .date-pill, .kpi-card, .chart-card, .table-card { background-color: rgba(15,23,42,.92) !important; }
+}
