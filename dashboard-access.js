@@ -9,7 +9,7 @@
     function message(body, text) {
         body.replaceChildren();
         const cell = body.insertRow().insertCell();
-        cell.colSpan = body === users ? 5 : 8;
+        cell.colSpan = body === users ? 5 : 9;
         cell.textContent = text;
     }
 
@@ -144,12 +144,13 @@
             leads.replaceChildren();
             if (!queue.length && !closed.length) message(leads,'Todavía no hay prospectos QR para mostrar.');
             for (const r of [...queue,...closed]) {
-                const ref = r.prefolio && r.prefolio !== r.folio ? r.prefolio + ' → ' + r.folio : r.folio;
-                const phase = r.redeemed_at ? 'Canjeado' : r.status === 'concluido' ? 'Concluido' :
+                const phase = r.status === 'concluido' ? (r.redeemed_at ? 'Cliente · Pase canjeado' : 'Cliente') :
                     r.status === 'contactado' ? 'Contactado' :
-                    r.status === 'en_proceso' ? 'Cliente · En proceso' :
+                    r.status === 'en_proceso' ? 'En trámite' :
                     r.status === 'no_concretado' ? 'No concretado' : 'Prospecto';
-                const row = addRow(leads,[ref,stamp(r.created_at),r.client_name,r.client_phone,r.service_interest,phase]);
+                const pro = r.prefolio || r.folio;
+                const clientFolio = r.folio !== pro ? r.folio : '—';
+                const row = addRow(leads,[pro,clientFolio,stamp(r.created_at),r.client_name,r.client_phone,r.service_interest,phase]);
                 const selectCell = row.insertCell(0);
                 const checkbox = document.createElement('input');
                 checkbox.type = 'checkbox';
@@ -157,10 +158,9 @@
                 checkbox.value = r.id;
                 checkbox.setAttribute('aria-label',`Seleccionar prospecto ${r.folio}`);
                 checkbox.disabled = r.status === 'concluido' || Boolean(r.redeemed_at);
-                checkbox.title = checkbox.disabled ? 'Los registros concluidos o canjeados se conservan.' : '';
+                checkbox.title = checkbox.disabled ? 'Los clientes o registros canjeados se conservan.' : '';
                 checkbox.addEventListener('change', refreshSelectionControls);
                 selectCell.append(checkbox);
-                row.cells[6].textContent = phase;
                 const actions = row.insertCell();
                 const edit = document.createElement('button');
                 edit.type = 'button';
@@ -183,7 +183,7 @@
                 remove.textContent = 'Eliminar';
                 remove.style.cssText = 'margin-left:6px;background:#fee2e2;color:#b91c1c';
                 remove.disabled = Boolean(r.status === 'concluido' || r.commission_paid || r.concluded_at || r.redeemed_at);
-                remove.title = remove.disabled ? 'Los registros concluidos, con comisión pagada o canje no se pueden borrar.' : '';
+                remove.title = remove.disabled ? 'Los clientes concluidos, con comisión pagada o canje no se pueden borrar.' : '';
                 remove.onclick = async () => {
                     if (!confirm(`¿Eliminar el prospecto ${r.folio}? Esta acción no se puede deshacer.`)) return;
                     const {data,error} = await client.rpc('admin_delete_qr_prospects',{p_ids:[r.id]});
@@ -191,10 +191,19 @@
                     if (Number(data) !== 1) return alert('Se conservó porque está concluido, tiene comisión pagada o fue canjeado.');
                     await window.loadAutoLavadoLeads();
                 };
-                actions.append(edit,remove);
+                actions.append(edit);
+                if (!['concluido','no_concretado'].includes(r.status) && !r.redeemed_at && /^PRO[0-9]{8}$/.test(pro)) {
+                    const finish = document.createElement('a');
+                    finish.className = 'act-btn act-finish-tramite';
+                    finish.href = 'gestoery-finalizar.html?folio=' + encodeURIComponent(pro);
+                    finish.textContent = 'Finalizar trámite';
+                    finish.title = 'Abrir Spotlight para cerrar y emitir el pase';
+                    actions.append(finish);
+                }
+                actions.append(remove);
             }
             refreshSelectionControls();
-            notice.textContent = queue.length + ' prospectos · ' + closed.length + (closed.length === 1 ? ' canjeado · ' : ' canjeados · ') + stamp(Date.now()) + ' CDMX';
+            notice.textContent = prospects.filter(r => r.status !== 'concluido').length + ' prospectos · ' + prospects.filter(r => r.status === 'concluido').length + ' clientes · ' + closed.length + (closed.length === 1 ? ' canjeado · ' : ' canjeados · ') + stamp(Date.now()) + ' CDMX';
         } catch {
             notice.textContent = 'No se pudo actualizar la fila de WhatsApp. Revisa la conexión.';
             if (!leads.querySelector('details')) message(leads,'Consulta no disponible.');
@@ -310,6 +319,11 @@
                 location.replace('login.html?admin=1');
             };
             byId('btnRefreshAutoLavado').onclick = window.loadAutoLavadoLeads;
+            const refreshVisibleLeads = () => {
+                if (!document.hidden && byId('autoLavadoView').getClientRects().length) window.loadAutoLavadoLeads();
+            };
+            window.addEventListener('pageshow', event => { if (event.persisted) refreshVisibleLeads(); });
+            document.addEventListener('visibilitychange', refreshVisibleLeads);
             client.auth.onAuthStateChange?.((event, current) => {
                 if (event === 'SIGNED_OUT' || (current && current.user.id !== profile.user_id)) {
                     location.replace('login.html?admin=1');

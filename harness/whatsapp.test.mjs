@@ -95,3 +95,70 @@ test('Un acuse adelantado pide reintento y un acuse repetido no degrada la entre
     assert.equal((await notify('sent')).status,200);
     assert.equal(state,'delivered');
 });
+
+async function dispatchCard(overrides = {}, template = 'felicitacion', signStatus = 200) {
+    const job = {id:'abcd', attempts:0, phone:'525500000000', token:'c'.repeat(64),
+        client_name:'Ana', folio:'CL00000042', expires_at:'2027-01-02T03:00:00Z',
+        promo_terms:'Presenta tu QR una vez.', card_image_required:true,
+        card_image_path:'52345678-1234-4234-8234-123456789abc/12345678-1234-4234-8234-123456789abc.png', ...overrides};
+    const config = {...env, WA_CARD_TEMPLATE:template};
+    const messages = [], signatures = [];
+    const handler = createHandler(k => config[k], async (url, opts) => {
+        if (opts.method === 'GET') {
+            // Excluir las tarjetas incompletas antes de aplicar el límite del lote.
+            const params = new URL(url).searchParams;
+            if (template) assert.ok(params.getAll('or').includes('(card_image_required.eq.false,card_image_path.not.is.null)'));
+            else assert.equal(params.get('card_image_required'),'eq.false');
+            return Response.json([job]);
+        }
+        const body = JSON.parse(opts.body);
+        if (url.startsWith(env.SUPABASE_URL+'/storage/')) {
+            signatures.push({url,body});
+            return Response.json({signedURL:'/object/sign/private.png?token=test'}, {status:signStatus});
+        }
+        if (url.startsWith('https://graph.facebook.com/')) {
+            messages.push(body);
+            return Response.json({messages:[{id:'wamid.card'}]});
+        }
+        Object.assign(job, body);
+        return Response.json([job]);
+    });
+    const result = await handler(new Request('https://test.invalid/dispatch', {
+        method:'POST', headers:{authorization:'Bearer '+env.DISPATCH_SECRET}}));
+    assert.equal(result.status,200);
+    return {messages, signatures, job};
+}
+
+test('Tarjeta privada, folio CL, vigencia de CDMX, mecánica y botón del mismo pase', async () => {
+    const {messages, signatures, job} = await dispatchCard();
+    assert.deepEqual(signatures,[{url:env.SUPABASE_URL+'/storage/v1/object/sign/gestoery-client-cards-private/'+job.card_image_path,
+        body:{expiresIn:86400}}]);
+    assert.equal(messages.length,1);
+    const {to,template} = messages[0];
+    assert.equal(to,job.phone);
+    assert.equal(template.name,'felicitacion');
+    const [header,body,button] = template.components;
+    assert.equal(header.type,'header');
+    assert.deepEqual(header.parameters,[{type:'image',image:{link:env.SUPABASE_URL+'/storage/v1/object/sign/private.png?token=test'}}]);
+    assert.deepEqual(body.parameters.map(p=>p.text),[job.client_name,job.folio,'1 de enero de 2027',job.promo_terms]);
+    assert.equal(button.parameters[0].text,job.token);
+    assert.equal(job.provider_id,'wamid.card');
+});
+
+test('Sin PNG o sin plantilla no se consumen intentos ni se envía el mensaje básico', async () => {
+    for (const result of [await dispatchCard({card_image_path:null}),await dispatchCard({},'')]) {
+        assert.equal(result.messages.length,0);
+        assert.equal(result.signatures.length,0);
+        assert.equal(result.job.attempts,0);
+    }
+});
+
+test('Una ruta ajena o un error al firmar impiden enviar la tarjeta y permiten reintentar', async () => {
+    const invalid = await dispatchCard({card_image_path:'../otra.png'});
+    assert.equal(invalid.signatures.length,0);
+    for (const result of [invalid,await dispatchCard({},'felicitacion',503)]) {
+        assert.equal(result.messages.length,0);
+        assert.ok(!result.job.sent_at);
+        assert.ok(Date.parse(result.job.locked_until)>Date.now());
+    }
+});

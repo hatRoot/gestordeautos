@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
+    <title>Finalizar trámite | GESTOERY</title>
+    <link rel="icon" href="assets/images/favicon.png">
+    <link rel="stylesheet" href="gestoery-finalizar.css?v=2">
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script defer src="supabase-client.js"></script>
+    <script defer src="qrcode.min.js"></script>
+    <script defer src="gestoery-finalizar.js?v=2"></script>
+</head>
+<body>
+    <main class="shell">
+        <header class="brand">
+            <img src="assets/images/logo.webp" alt="GESTOERY" width="52" height="52">
+            <span>GESTOERY</span>
+            <small>CIERRE DE TRÁMITE</small>
+        </header>
+
+        <section class="spotlight" aria-labelledby="pageTitle">
+            <div class="eyebrow"><span class="live-dot"></span> ACCIÓN DE GESTOR</div>
+            <h1 id="pageTitle">Finalizar trámite</h1>
+            <p class="intro">Al terminar y liquidar el trámite, busca su folio PRO para emitir la tarjeta de cliente.</p>
+            <form id="lookupForm" class="lookup">
+                <label class="sr-only" for="folioInput">Folio del prospecto</label>
+                <span class="search-icon" aria-hidden="true">⌕</span>
+                <input id="folioInput" name="folio" type="search" inputmode="text" autocomplete="off"
+                    maxlength="11" placeholder="PRO00000042" aria-describedby="lookupHint" required>
+                <button type="submit" id="lookupButton">Buscar</button>
+            </form>
+            <p id="lookupHint" class="hint">Los datos solo se muestran con una sesión activa de gestor o administrador.</p>
+            <p id="lookupStatus" class="notice" role="status" aria-live="polite"></p>
+
+            <article id="prospectCard" class="prospect-card" hidden>
+                <div class="prospect-heading">
+                    <div><span class="label">EXPEDIENTE</span><h2 id="prospectName"></h2></div>
+                    <span id="statusBadge" class="status-badge">Prospecto</span>
+                </div>
+                <dl class="details">
+                    <div><dt>Folio PRO</dt><dd id="prospectPro"></dd></div>
+                    <div><dt>Folio de cliente</dt><dd id="prospectCl">Se asignará al concluir</dd></div>
+                    <div><dt>WhatsApp</dt><dd id="prospectPhone"></dd></div>
+                    <div><dt>Trámite</dt><dd id="prospectService"></dd></div>
+                </dl>
+                <div class="completion-row">
+                    <div><strong>Trámite terminado</strong><small>Confirma que concluyó y quedó liquidado para generar CL y el pase QR.</small></div>
+                    <button id="completeSwitch" class="ios-switch" type="button" role="switch"
+                        aria-checked="false" aria-label="Confirmar trámite terminado" disabled>
+                        <span class="switch-knob"></span>
+                    </button>
+                </div>
+                <p id="completionStatus" class="notice" role="status" aria-live="polite"></p>
+                <div id="cardResult" class="card-result" hidden>
+                    <div class="member-card" id="memberCard">
+                        <div class="card-top">
+                            <div class="card-brand"><span class="brand-mark">G</span><span>GESTOERY<small>MEMBRESÍA DE CLIENTE</small></span></div>
+                            <span class="card-type">CLIENTE</span>
+                        </div>
+                        <div class="sim-chip" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+                        <div class="card-bottom">
+                            <div class="card-identity"><span id="cardName"></span><strong id="cardFolio"></strong></div>
+                            <div class="card-code">
+                                <div id="cardQr" class="card-qr" role="img" aria-label="QR seguro para abrir el pase"></div>
+                                <small>ABRIR PASE</small>
+                            </div>
+                        </div>
+                        <div class="card-glint" aria-hidden="true"></div>
+                    </div>
+                    <p id="expiryLine" class="expiry-line"></p>
+                    <p class="send-note">La imagen PNG se adjunta al WhatsApp GESTOERY con un botón para abrir el pase. El QR de la tarjeta abre el pase; para canjearlo, el cliente muestra el QR temporal en pantalla.</p>
+                    <button id="downloadCard" class="secondary-button" type="button">Descargar tarjeta PNG</button>
+                    <button id="retryCardUpload" class="secondary-button" type="button" hidden>Reintentar envío de tarjeta</button>
+                </div>
+            </article>
+        </section>
+
+        <section class="recovery" id="recovery" aria-labelledby="recoveryTitle">
+            <div>
+                <span class="eyebrow">RECUPERAR TARJETA</span>
+                <h2 id="recoveryTitle">¿Perdiste el QR?</h2>
+                <p>Administración puede buscar por nombre, teléfono, trámite o folio para volver a emitirlo.</p>
+            </div>
+            <form id="recoveryForm" class="recovery-search">
+                <label class="sr-only" for="recoveryInput">Buscar pase por nombre, teléfono, trámite o folio</label>
+                <input id="recoveryInput" type="search" autocomplete="off" placeholder="Nombre, teléfono, trámite o PRO">
+                <button type="submit">Buscar</button>
+            </form>
+            <p id="recoveryStatus" class="notice" role="status" aria-live="polite"></p>
+            <div id="recoveryResults" class="results" aria-live="polite"></div>
+        </section>
+
+        <footer>La tarjeta usa un enlace seguro; el QR no contiene nombre ni teléfono. Los datos se consultan solo desde una sesión autorizada.</footer>
+    </main>
+</body>
+</html>

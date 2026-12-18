@@ -385,7 +385,7 @@
             if (profile.role === 'cajero') return 'canje.html';
             const params = new URLSearchParams(window.location.search);
             const raw = params.get('redirect');
-            if (!raw) return 'dashboard.html?admin=1';
+            if (!raw) return profile.role === 'gestor' ? 'gestoery-finalizar.html' : 'dashboard.html?admin=1';
             try {
                 const parsed = new URL(raw, window.location.origin);
                 if (parsed.origin === window.location.origin) return parsed.href;

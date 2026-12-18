@@ -129,25 +129,29 @@ $$;
 REVOKE ALL ON FUNCTION public.create_qr_prospect(TEXT, TEXT, TEXT, TEXT, UUID) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.create_qr_prospect(TEXT, TEXT, TEXT, TEXT, UUID) TO anon, authenticated;
 
--- Lista pública limitada para la sección de Auto Lavado. No expone nombre,
--- notas, comisión ni datos de canje de los prospectos.
+-- La lista tiene datos personales; solo la consulta un administrador autenticado.
 DROP FUNCTION IF EXISTS public.list_public_wash_prospects();
 CREATE OR REPLACE FUNCTION public.list_public_wash_prospects()
-RETURNS TABLE(folio TEXT, created_at TIMESTAMPTZ, client_name TEXT, client_phone TEXT, service_interest TEXT, status TEXT)
-LANGUAGE SQL
+RETURNS TABLE(prefolio TEXT, client_folio TEXT, created_at TIMESTAMPTZ, client_name TEXT, client_phone TEXT, service_interest TEXT, status TEXT)
+LANGUAGE PLPGSQL
 STABLE
 SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp
 AS $$
-    SELECT f.folio, f.created_at, f.client_name, f.client_phone, f.service_interest, f.status
+BEGIN
+    IF NOT public.is_admin() THEN RAISE EXCEPTION 'Acceso denegado'; END IF;
+    RETURN QUERY SELECT COALESCE(f.prefolio, f.folio),
+        CASE WHEN f.prefolio IS NOT NULL AND f.folio <> f.prefolio THEN f.folio ELSE NULL END,
+        f.created_at, f.client_name, f.client_phone, f.service_interest, f.status
     FROM public.referral_folios AS f
     WHERE f.partner_code = 'AL1' AND f.qr_request_id IS NOT NULL
     ORDER BY f.created_at DESC
-    LIMIT 200
+    LIMIT 200;
+END;
 $$;
 
 REVOKE ALL ON FUNCTION public.list_public_wash_prospects() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.list_public_wash_prospects() TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.list_public_wash_prospects() TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.admin_update_qr_prospect(
     p_folio_id UUID, p_client_name TEXT, p_client_phone TEXT,
@@ -225,4 +229,5 @@ $$;
 REVOKE ALL ON FUNCTION public.admin_delete_qr_prospects(UUID[]) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.admin_delete_qr_prospects(UUID[]) TO authenticated;
 
+NOTIFY pgrst, 'reload schema';
 COMMIT;

@@ -20,6 +20,12 @@ async function test() {
     await run(`
         CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
         CREATE SCHEMA auth;
+        CREATE SCHEMA storage;
+        CREATE TABLE storage.buckets(id text PRIMARY KEY,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+        CREATE TABLE storage.objects(bucket_id text, name text);
+        ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+        GRANT USAGE ON SCHEMA storage,auth TO authenticated;
+        GRANT SELECT,INSERT,DELETE ON storage.objects TO authenticated;
         CREATE TABLE auth.users(id uuid PRIMARY KEY,email text);
         CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$
             SELECT current_setting('test.uid',true)::uuid
@@ -27,11 +33,11 @@ async function test() {
         ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated, service_role;
     `);
     for (const name of ['partners-setup','qr-prospectos','owner','rbac-setup','rbac-active',
-                        'prefolios','automation','automation']) {
+                        'prefolios','automation','automation','manager-completion','manager-completion']) {
         await run(readFileSync('supabase-'+name+'.sql','utf8'));
     }
     await run("insert into public.partners(code,name) values('AL2','Otra sucursal')");
-    for (const [i,role] of ['admin','cajero','cajero','cajero','owner','socio','cajero'].entries()) {
+    for (const [i,role] of ['admin','cajero','cajero','cajero','owner','socio','cajero','gestor'].entries()) {
         await one('insert into auth.users(id) values ($1)', [uid(i)]);
         await one('insert into profiles(user_id,role,partner_id,status) select $1,$2,id,$3 from partners where code=$4',
             [uid(i),role,i===3?'suspended':'active',i===2?'AL2':'AL1']);
@@ -66,9 +72,9 @@ async function test() {
     assert.equal((await one('select count(*)::int as n from wash_outbox')).n,0);
     const issue = await event('whatsapp',ref,'msg',phone);
     assert.equal(issue.issued,true);
-    assert.equal(issue.folio,'CL0001');
+    assert.equal(issue.folio,'CL00000001');
     assert.equal((await event('whatsapp',ref,'msg',phone)).duplicate,true);
-    assert.equal((await event('paid',ref,'payment2')).folio,'CL0001');
+    assert.equal((await event('paid',ref,'payment2')).folio,'CL00000001');
     assert.equal((await one('select count(*)::int as n from wash_outbox')).n,1);
     const {token}=await one('select token from wash_outbox');
     await run("update wash_outbox set sent_at=now(),delivery_status='accepted', provider_id='test', attempts=1");
@@ -96,7 +102,7 @@ async function test() {
     }
     await login(1);
     assert.equal((await start(token)).ok,false);
-    await assert.rejects(rpc('redeem_wash_pass',null,'CL0001','1234'),/does not exist/);
+    await assert.rejects(rpc('redeem_wash_pass',null,'CL00000001','1234'),/does not exist/);
     assert.equal((await finish(first.qr_token,fake)).ok,false);
     await run("reset role; update private.wash_qr set expires_at=now()-interval '1 second'");
     assert.equal((await one('select token from wash_outbox')).token,null);
@@ -145,7 +151,7 @@ async function test() {
     await service();
     assert.equal((await event('whatsapp',other,'msg2',phone)).issued,false);
     assert.equal((await event('completed',other,'end2')).issued,false);
-    assert.equal((await event('paid',other,'payment3')).folio,'CL0002');
+    assert.equal((await event('paid',other,'payment3')).folio,'CL00000002');
     const orders = [
         ['paid','completed','whatsapp'], ['paid','whatsapp','completed'],
         ['whatsapp','paid','completed'], ['completed','whatsapp','paid']
@@ -159,13 +165,47 @@ async function test() {
             assert.equal(result.issued,step===2);
             assert.equal((await event(kind,folio,folio+kind,kind==='whatsapp'?phone:null)).duplicate,true);
             if(step<2) assert.equal(result.folio,folio);
-            else assert.match(result.folio,/^CL[0-9]{4}$/);
+            else assert.equal(result.folio,'CL'+folio.slice(3));
         }
         await run('reset role; set role anon');
         assert.equal((await prospect(20+i)).folio,folio);
     }
     await service();
     assert.equal((await one('select count(*)::int as n from wash_outbox')).n,6);
+    await run('reset role; set role anon');
+    const manual = (await prospect(30)).folio;
+    const close = () => rpc('admin_complete_wash_prospect',manual);
+    await assert.rejects(close(), /permission denied/);
+    await login(1);
+    await assert.rejects(close(), /denegado/);
+    await login(7);
+    const lookup = () => rpc('admin_find_wash_prospect',manual);
+    assert.equal((await lookup()).can_complete,true);
+    const closed = await close();
+    assert.equal(closed.client_folio,'CL'+manual.slice(3));
+    assert.match(closed.ticket_token,/^[a-f0-9]{64}$/);
+    assert.equal((await close()).ticket_token,closed.ticket_token);
+    assert.equal((await lookup()).card_pending,true);
+    const path = uid(7)+'/'+uid(42)+'.png';
+    const attach = () => rpc('admin_attach_wash_card',manual,closed.ticket_token,path);
+    await assert.rejects(attach(), /imagen privada/);
+    await one("insert into storage.objects values ('gestoery-client-cards-private',$1)",[path]);
+    assert.equal((await attach()).ok,true);
+    assert.equal((await lookup()).card_pending,false);
+    assert.equal((await close()).ticket_token,null);
+    await run('delete from storage.objects');
+    await login(0);
+    for (const q of ['Ana',phone,'Placas',manual,closed.client_folio]) {
+        assert.ok(await one('select * from admin_search_wash_passes($1) where prefolio=$2',[q,manual]));
+    }
+    const replacement = await rpc('admin_reissue_wash_pass',manual);
+    assert.notEqual(replacement.ticket_token,closed.ticket_token);
+    assert.equal(replacement.client_folio,closed.client_folio);
+    assert.equal((await rpc('get_public_wash_pass',closed.ticket_token,device)).ok,false);
+    await run('reset role');
+    assert.ok(await one('select name from storage.objects where name=$1',[path]));
+    assert.equal((await one('select count(*)::int as n from wash_outbox')).n,7);
+    console.log('OK: cierre del gestor, tarjeta privada, búsqueda y reposición.');
     console.log('OK: permisos, reintentos, confirmaciones, cola, QR rotativo y canje único.');
 }
 test().catch(err=>{ console.error(err.message,err.where,err.stack); process.exitCode=1; }).finally(()=>db.close());

@@ -4,6 +4,7 @@ BEGIN;
 ALTER TABLE public.referral_folios ADD COLUMN IF NOT EXISTS prefolio TEXT;
 -- Conservar también los clientes anteriores que vuelvan a un estado de prospecto.
 ALTER TABLE public.referral_folios ADD COLUMN IF NOT EXISTS folio_historico_fijo BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE public.referral_folios ADD COLUMN IF NOT EXISTS paid_at TIMESTAMPTZ;
 UPDATE public.referral_folios SET folio_historico_fijo = TRUE
 WHERE prefolio IS NULL AND NOT folio_historico_fijo
   AND (status IN ('en_proceso', 'concluido') OR concluded_at IS NOT NULL OR folio ~* '^CL[0-9]{4}$');
@@ -13,7 +14,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS referral_folios_prefolio_uidx
 
 CREATE SCHEMA IF NOT EXISTS private;
 CREATE SEQUENCE IF NOT EXISTS private.prospect_number MAXVALUE 99999999 NO CYCLE;
-CREATE SEQUENCE IF NOT EXISTS private.client_number MAXVALUE 9999 NO CYCLE;
+CREATE SEQUENCE IF NOT EXISTS private.client_number MAXVALUE 99999999 NO CYCLE;
+ALTER SEQUENCE private.client_number MAXVALUE 99999999;
 REVOKE ALL ON SEQUENCE private.prospect_number, private.client_number FROM PUBLIC, anon, authenticated;
 
 -- El trigger asigna números; los permisos de escritura siguen sujetos a RLS.
@@ -43,11 +45,25 @@ BEGIN
         END IF;
     END IF;
 
-    IF NEW.folio = NEW.prefolio AND NEW.status = 'concluido' THEN
-        LOOP
-            NEW.folio := 'CL' || lpad(nextval('private.client_number')::text, 4, '0');
-            EXIT WHEN NOT EXISTS (SELECT FROM public.referral_folios WHERE folio = NEW.folio);
-        END LOOP;
+    -- El folio de cliente se asigna al cerrar el trámite. Para PRO se conserva
+    -- exactamente el consecutivo: PRO00000042 pasa a CL00000042.
+    IF NEW.status = 'concluido' AND (TG_OP = 'INSERT' OR OLD.status <> 'concluido') THEN
+        IF NEW.prefolio ~ '^PRO[0-9]{8}$' THEN
+            IF EXISTS (SELECT FROM public.referral_folios
+                WHERE folio = 'CL' || SUBSTRING(NEW.prefolio FROM 4) AND id <> NEW.id) THEN
+                RAISE EXCEPTION 'El folio CL equivalente ya está asignado; revisa el expediente antes de concluir';
+            END IF;
+            NEW.folio := 'CL' || SUBSTRING(NEW.prefolio FROM 4);
+        ELSIF NEW.folio = NEW.prefolio THEN
+            LOOP
+                NEW.folio := 'CL' || lpad(nextval('private.client_number')::text, 8, '0');
+                EXIT WHEN NOT EXISTS (SELECT FROM public.referral_folios WHERE folio = NEW.folio);
+            END LOOP;
+        END IF;
+    ELSIF NEW.status <> 'concluido' AND (TG_OP = 'INSERT' OR OLD.status <> 'concluido')
+       AND NEW.prefolio ~ '^PRO[0-9]{8}$' THEN
+        -- Revierte los CL prematuros de la versión anterior mientras siga abierto.
+        NEW.folio := NEW.prefolio;
     END IF;
     RETURN NEW;
 END;
@@ -57,6 +73,12 @@ DROP TRIGGER IF EXISTS assign_referral_codes ON public.referral_folios;
 CREATE TRIGGER assign_referral_codes
     BEFORE INSERT OR UPDATE ON public.referral_folios
     FOR EACH ROW EXECUTE FUNCTION private.assign_referral_codes();
+
+-- Restaurar el PRO visible en trámites abiertos que una migración anterior
+-- hubiera convertido al confirmar la transferencia.
+UPDATE public.referral_folios
+SET folio = prefolio
+WHERE prefolio ~ '^PRO[0-9]{8}$' AND status <> 'concluido' AND folio <> prefolio;
 
 -- La respuesta pública conserva el código inicial incluso después de la conversión.
 CREATE OR REPLACE FUNCTION public.create_qr_prospect(

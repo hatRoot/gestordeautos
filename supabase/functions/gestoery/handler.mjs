@@ -28,6 +28,20 @@ export function createHandler(env, request = fetch) {
         p_source:source, p_event_id:id, p_reference:ref, p_kind:kind, p_phone:phone
     });
 
+    async function signCard(path) {
+        const base = env('SUPABASE_URL');
+        const key = env('SUPABASE_SERVICE_ROLE_KEY');
+        if (!base || !key || !/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.png$/.test(path || '')) throw new Error('card-config');
+        const result = await request(base + '/storage/v1/object/sign/gestoery-client-cards-private/' + path, {
+            method:'POST', headers:{apikey:key, Authorization:'Bearer '+key, 'Content-Type':'application/json'},
+            body:JSON.stringify({expiresIn:86400}), signal:AbortSignal.timeout(9000)
+        });
+        if (!result.ok) throw new Error('card-sign');
+        const signed = (await result.json()).signedURL;
+        if (!signed) throw new Error('card-sign');
+        return signed.startsWith('http') ? signed : base + '/storage/v1' + signed;
+    }
+
     async function receiveMeta(payload) {
         if (payload.object !== 'whatsapp_business_account' || !env('WA_PHONE_ID')) return response(400);
         let retry = false;
@@ -69,9 +83,11 @@ export function createHandler(env, request = fetch) {
         if (!/^\d+$/.test(id) || !/^v\d+\.\d+$/.test(version) || !env('WA_TOKEN') ||
             !env('WA_TEMPLATE') || !env('WA_LANGUAGE')) return response(503);
         const due = 'sent_at=is.null&attempts=lt.5&or=(locked_until.is.null,locked_until.lt.' +
-            encodeURIComponent(new Date().toISOString()) + ')';
-        const rows = await db('wash_outbox?select=id,attempts&' + due + '&order=created_at.asc&limit=5');
+            encodeURIComponent(new Date().toISOString()) + ')' +
+            (env('WA_CARD_TEMPLATE') ? '&or=(card_image_required.eq.false,card_image_path.not.is.null)' : '&card_image_required=eq.false');
+        const rows = await db('wash_outbox?select=id,attempts,card_image_path,card_image_required&' + due + '&order=created_at.asc&limit=5');
         for (const row of rows) {
+            if (row.card_image_required && (!row.card_image_path || !env('WA_CARD_TEMPLATE'))) continue;
             const path = 'wash_outbox?id=eq.' + row.id;
             const attempts = row.attempts + 1;
             // Compare-and-set: un solo trabajador puede reservar esta versión de la fila.
@@ -79,14 +95,23 @@ export function createHandler(env, request = fetch) {
                 locked_until:new Date(Date.now() + 120000).toISOString(), attempts, last_error:null
             }, 'PATCH');
             if (!job) continue;
-            const parts = [job.client_name, job.folio].map(text => ({type:'text', text}));
-            const payload = {messaging_product:'whatsapp', to:job.phone, type:'template',
-                template:{name:env('WA_TEMPLATE'), language:{code:env('WA_LANGUAGE')}, components:[
-                    {type:'body', parameters:parts},
-                    {type:'button', sub_type:'url', index:'0', parameters:[{type:'text', text:job.token}]}
-                ]}};
             let update;
             try {
+                const components = [];
+                let templateName = env('WA_TEMPLATE');
+                if (job.card_image_required) {
+                    templateName = env('WA_CARD_TEMPLATE');
+                    components.push({type:'header', parameters:[{type:'image', image:{link:await signCard(job.card_image_path)}}]});
+                }
+                const bodyValues = job.card_image_required
+                    ? [job.client_name, job.folio,
+                        new Intl.DateTimeFormat('es-MX',{timeZone:'America/Mexico_City',dateStyle:'long'}).format(new Date(job.expires_at)),
+                        job.promo_terms || 'Consulta vigencia y mecánica en tu pase.']
+                    : [job.client_name, job.folio];
+                components.push({type:'body', parameters:bodyValues.map(text => ({type:'text', text:String(text)}))});
+                components.push({type:'button', sub_type:'url', index:'0', parameters:[{type:'text', text:job.token}]});
+                const payload = {messaging_product:'whatsapp', to:job.phone, type:'template',
+                    template:{name:templateName, language:{code:env('WA_LANGUAGE')}, components}};
                 const result = await request('https://graph.facebook.com/' + version + '/' + id + '/messages', {
                     method:'POST', headers:{Authorization:'Bearer '+env('WA_TOKEN'),'Content-Type':'application/json'},
                     body:JSON.stringify(payload), signal:AbortSignal.timeout(10000)

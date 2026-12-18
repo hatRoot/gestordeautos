@@ -492,7 +492,7 @@
     </style>
     <link rel="stylesheet" href="dashboard-responsive.css">
     <link rel="stylesheet" href="dashboard-settings.css">
-    <link rel="stylesheet" href="dashboard-theme.css?v=1">
+    <link rel="stylesheet" href="dashboard-theme.css?v=2">
     <style>
         html:not(.access-ready) body { visibility:hidden }
         @media print { .layout, #newFolioDialog { display:none !important } }
@@ -1637,11 +1637,16 @@
                 <div class="page-head">
                     <div>
                         <h1>Auto Lavado</h1>
-                        <p>Por orden de llegada del mensaje. Abre el estado para ver las fechas.</p>
+                        <p>Al terminar el trámite, ábrelo en Spotlight para convertir el PRO en cliente, emitir su tarjeta QR y preparar su felicitación.</p>
                     </div>
-                    <button type="button" id="btnRefreshAutoLavado" class="act-btn act-blue" style="padding:0 16px;height:38px;">
-                        <i class="fas fa-sync-alt"></i> Actualizar
-                    </button>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <a href="gestoery-finalizar.html" class="act-btn act-blue" style="display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;text-decoration:none;">
+                            <i class="fas fa-check-circle"></i> Finalizar trámite
+                        </a>
+                        <button type="button" id="btnRefreshAutoLavado" class="act-btn act-blue" style="padding:0 16px;height:38px;">
+                            <i class="fas fa-sync-alt"></i> Actualizar
+                        </button>
+                    </div>
                 </div>
 
                 <div class="table-card">
@@ -1656,7 +1661,8 @@
                         <thead>
                             <tr>
                                 <th><input type="checkbox" id="selectAllWash" aria-label="Seleccionar todos los prospectos"></th>
-                                <th>Prefolio / Folio</th>
+                                <th>Folio PRO</th>
+                                <th>Folio cliente CL</th>
                                 <th>Registro · CDMX</th>
                                 <th>Nombre</th>
                                 <th>WhatsApp</th>
@@ -1666,7 +1672,7 @@
                             </tr>
                         </thead>
                         <tbody id="autoLavadoBody">
-                            <tr><td colspan="8" style="text-align:center;color:#64748b;padding:20px;">Cargando solicitudes...</td></tr>
+                            <tr><td colspan="9" style="text-align:center;color:#64748b;padding:20px;">Cargando solicitudes...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -1683,7 +1689,7 @@
             <label>Estado<select name="status" required>
                 <option value="generado">Prospecto</option>
                 <option value="contactado">Contactado</option>
-                <option value="en_proceso">Cliente · En proceso</option>
+                <option value="en_proceso">En trámite</option>
                 <option value="no_concretado">No concretado</option>
             </select></label>
             <div style="display:flex;justify-content:flex-end;gap:8px;">
@@ -1698,7 +1704,7 @@
             <label>Nuevo estado<select name="status" required>
                 <option value="generado">Prospecto</option>
                 <option value="contactado">Contactado</option>
-                <option value="en_proceso">Cliente · En proceso</option>
+                <option value="en_proceso">En trámite</option>
                 <option value="no_concretado">No concretado</option>
             </select></label>
             <div style="display:flex;justify-content:flex-end;gap:8px;">
@@ -2188,7 +2194,7 @@
             try {
                 for (const src of ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
                     'supabase-client.js?v=profiles-2', 'partners-service.js',
-                    'dashboard-access.js?v=access-6', 'dashboard-folios.js']) {
+                    'dashboard-access.js?v=access-7', 'dashboard-folios.js']) {
                     await new Promise((resolve, reject) => {
                         const script = document.createElement('script');
                         script.src = src;
@@ -2267,11 +2273,13 @@
                             const row = body.insertRow();
                             const selectCell = row.insertCell();
                             selectCell.hidden = true;
-                            const values = [prospect.folio, new Intl.DateTimeFormat('es-MX', {
+                            const publicStatus = {generado: 'Prospecto', contactado: 'Contactado',
+                                en_proceso: 'En trámite', concluido: 'Cliente', no_concretado: 'No concretado'};
+                            const values = [prospect.prefolio || prospect.folio, prospect.client_folio || '—', new Intl.DateTimeFormat('es-MX', {
                                 timeZone: 'America/Mexico_City', dateStyle: 'short', timeStyle: 'short'
                             }).format(new Date(prospect.created_at)), prospect.client_name, prospect.client_phone,
                                 prospect.service_interest,
-                                prospect.status === 'generado' ? 'Prospecto' : prospect.status];
+                                publicStatus[prospect.status] || prospect.status];
                             values.forEach(value => {
                                 const cell = row.insertCell();
                                 cell.textContent = value || '—';
@@ -2279,11 +2287,11 @@
                             const actionCell = row.insertCell();
                             actionCell.hidden = true;
                         }
-                        if (!body.rows.length) body.innerHTML = '<tr><td colspan="8">No hay prospectos registrados.</td></tr>';
-                        notice.textContent = `${body.rows.length} prospectos`;
+                        if (!body.rows.length) body.innerHTML = '<tr><td colspan="9">No hay prospectos registrados.</td></tr>';
+                        notice.textContent = `${body.rows.length} registros`;
                     } catch {
                         notice.textContent = 'No se pudo cargar la lista. Revisa la conexión con Supabase.';
-                        body.innerHTML = '<tr><td colspan="8">No se pudo cargar la lista pública.</td></tr>';
+                        body.innerHTML = '<tr><td colspan="9">No se pudo cargar la lista. Inicia sesión como administrador.</td></tr>';
                     }
                 };
                 window.loadPublicWashProspects = renderPublicProspects;
@@ -2300,7 +2308,7 @@
                     button.textContent = button.textContent.replace(' (0)', '');
                     button.onclick = signIn;
                 });
-                viewAuto.querySelector('.page-head p').textContent = 'Registro de prospectos y acceso a caja';
+                    viewAuto.querySelector('.page-head p').textContent = 'Registro de prospectos y acceso a caja';
                 const actions = document.createElement('div');
                 actions.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px';
                 for (const [label, href] of [

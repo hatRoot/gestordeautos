@@ -20,7 +20,13 @@ CREATE TABLE IF NOT EXISTS private.wash_qr (
     qr_token text NOT NULL UNIQUE,
     expires_at timestamptz NOT NULL
 );
+CREATE TABLE IF NOT EXISTS private.wash_manager_closures (
+    folio_id uuid PRIMARY KEY REFERENCES public.referral_folios(id) ON DELETE CASCADE,
+    closed_by uuid NOT NULL REFERENCES auth.users(id),
+    closed_at timestamptz NOT NULL DEFAULT clock_timestamp()
+);
 REVOKE ALL ON private.wash_events, private.wash_qr FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON private.wash_manager_closures FROM PUBLIC, anon, authenticated, service_role;
 
 CREATE TABLE IF NOT EXISTS public.wash_outbox (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -35,8 +41,16 @@ CREATE TABLE IF NOT EXISTS public.wash_outbox (
     last_error text,
     locked_until timestamptz,
     provider_id text UNIQUE,
-    delivery_status text CHECK (delivery_status IN ('accepted','sent','delivered','read','failed','unknown'))
+    delivery_status text CHECK (delivery_status IN ('accepted','sent','delivered','read','failed','unknown')),
+    card_image_path text,
+    card_image_required boolean NOT NULL DEFAULT false,
+    expires_at timestamptz,
+    promo_terms text
 );
+ALTER TABLE public.wash_outbox ADD COLUMN IF NOT EXISTS card_image_path text;
+ALTER TABLE public.wash_outbox ADD COLUMN IF NOT EXISTS card_image_required boolean NOT NULL DEFAULT false;
+ALTER TABLE public.wash_outbox ADD COLUMN IF NOT EXISTS expires_at timestamptz;
+ALTER TABLE public.wash_outbox ADD COLUMN IF NOT EXISTS promo_terms text;
 ALTER TABLE public.wash_outbox ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.wash_outbox FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT, UPDATE (sent_at, attempts, last_error, locked_until, provider_id, delivery_status)
@@ -90,12 +104,13 @@ REVOKE ALL ON FUNCTION public.admin_set_folio_status(uuid,text,text,text,text,te
 GRANT EXECUTE ON FUNCTION public.admin_set_folio_status(uuid,text,text,text,text,text,boolean,boolean)
     TO authenticated;
 
--- Incluso una actualización SQL sin las evidencias no puede convertir un PRO en CL.
+-- Una conversión por webhook requiere evidencias; un cierre manual necesita su bitácora.
 CREATE OR REPLACE FUNCTION private.guard_wash_status() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
     IF NEW.status = 'concluido' AND (TG_OP = 'INSERT' OR OLD.status <> 'concluido')
-        AND (NEW.whatsapp_at IS NULL OR NEW.paid_at IS NULL OR NEW.completed_at IS NULL) THEN
+        AND (NEW.whatsapp_at IS NULL OR NEW.paid_at IS NULL OR NEW.completed_at IS NULL)
+        AND NOT EXISTS (SELECT FROM private.wash_manager_closures WHERE folio_id = NEW.id) THEN
         RAISE EXCEPTION 'Faltan confirmaciones para concluir';
     END IF;
     IF TG_OP = 'UPDATE' AND OLD.redeemed_at IS NOT NULL AND
@@ -149,19 +164,20 @@ BEGIN
         WHERE source=p_source AND event_id=p_event_id AND folio_id=f.id AND kind=p_kind) THEN
         RETURN jsonb_build_object('ok',false,'code','EVENT_CONFLICT');
     END IF;
-    IF NOT duplicate_event AND NOT issued THEN
+    IF NOT duplicate_event THEN
         UPDATE public.referral_folios SET
-            status=CASE WHEN p_kind='paid' THEN 'en_proceso'
+            status=CASE WHEN status='concluido' THEN status
+                WHEN p_kind='paid' THEN 'en_proceso'
                 WHEN p_kind='whatsapp' AND status='generado' THEN 'contactado' ELSE status END,
             whatsapp_at=CASE WHEN p_kind='whatsapp' THEN COALESCE(whatsapp_at,ts) ELSE whatsapp_at END,
             paid_at=CASE WHEN p_kind='paid' THEN COALESCE(paid_at,ts) ELSE paid_at END,
             completed_at=CASE WHEN p_kind='completed' THEN COALESCE(completed_at,ts) ELSE completed_at END
         WHERE id=f.id RETURNING * INTO f;
-        IF f.whatsapp_at IS NOT NULL AND f.paid_at IS NOT NULL AND f.completed_at IS NOT NULL THEN
+        IF NOT issued AND f.whatsapp_at IS NOT NULL AND f.paid_at IS NOT NULL AND f.completed_at IS NOT NULL THEN
             UPDATE public.referral_folios SET status='concluido', concluded_at=ts,
                 expires_at=ts + make_interval(days=>days)
             WHERE id=f.id RETURNING * INTO f;
-            IF f.folio !~ '^CL[0-9]{4}$' THEN RAISE EXCEPTION 'Falta migración de prefolios'; END IF;
+            IF f.folio !~ '^CL[0-9]{8}$' THEN RAISE EXCEPTION 'Falta migración de prefolios'; END IF;
             INSERT INTO public.wash_outbox(folio_id,folio,client_name,phone,token)
             VALUES(f.id,f.folio,f.client_name,'52'||f.client_phone,
                 replace(gen_random_uuid()::text||gen_random_uuid()::text,'-',''));
@@ -227,8 +243,9 @@ BEGIN
     SELECT r.* INTO f FROM public.referral_folios r
         JOIN public.wash_outbox w ON w.folio_id=r.id
         WHERE w.link_hash=sha256(convert_to(p_token,'UTF8')) FOR UPDATE OF r;
-    IF NOT FOUND OR f.status <> 'concluido' OR f.whatsapp_at IS NULL OR f.paid_at IS NULL
-       OR f.completed_at IS NULL THEN
+    IF NOT FOUND OR f.status <> 'concluido'
+       OR ((f.whatsapp_at IS NULL OR f.paid_at IS NULL OR f.completed_at IS NULL)
+           AND NOT EXISTS (SELECT FROM private.wash_manager_closures WHERE folio_id = f.id)) THEN
         RETURN jsonb_build_object('ok',false,'code','NOT_FOUND','message','Pase no válido');
     END IF;
     SELECT * INTO p FROM public.partners WHERE id=f.partner_id AND active FOR SHARE;
@@ -303,7 +320,9 @@ BEGIN
             'redeemed_at',f.redeemed_at,'folio',f.folio);
     END IF;
     ts := clock_timestamp();
-    IF f.status <> 'concluido' OR f.whatsapp_at IS NULL OR f.paid_at IS NULL OR f.completed_at IS NULL
+    IF f.status <> 'concluido'
+       OR ((f.whatsapp_at IS NULL OR f.paid_at IS NULL OR f.completed_at IS NULL)
+           AND NOT EXISTS (SELECT FROM private.wash_manager_closures WHERE folio_id = f.id))
        OR f.expires_at IS NULL OR f.expires_at <= ts THEN
         RETURN jsonb_build_object('ok',false,'code','EXPIRED','message','Pase no vigente');
     END IF;
