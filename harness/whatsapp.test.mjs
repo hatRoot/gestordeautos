@@ -23,7 +23,7 @@ test('Solo un mensaje firmado con un PRO identifica al prospecto, nunca liquida'
         calls.push(JSON.parse(opts.body));
         return Response.json({ok:true});
     });
-    for (const message of ['Ya pagué','PRO00000001 PRO00000002','CL1234']) {
+    for (const message of ['Ya pagué','PRO00000001 PRO17122600','CL1234']) {
         assert.equal((await handler(make('meta',text(message),env.WA_APP_SECRET))).status,200);
     }
     const data = text('Mi prefolio es *PRO00000001*. Ya pagué, trámite terminado.');
@@ -39,7 +39,7 @@ test('Pago y conclusión requieren emisores distintos y firmas vigentes',async (
         calls.push(JSON.parse(opts.body).p_kind);
         return Response.json({ok:true});
     });
-    const data = {id:'ref1',kind:'paid',prefolio:'PRO00000001'};
+    const data = {id:'ref1',kind:'paid',prefolio:'PRO17122600'};
     assert.equal((await handler(make('billing',data,env.BILLING_SECRET,1000000000))).status,403);
     assert.equal((await handler(make('billing',data,env.FULFILLMENT_SECRET))).status,403);
     assert.equal((await handler(make('billing',data,env.BILLING_SECRET))).status,200);
@@ -98,7 +98,7 @@ test('Un acuse adelantado pide reintento y un acuse repetido no degrada la entre
 
 async function dispatchCard(overrides = {}, template = 'felicitacion', signStatus = 200) {
     const job = {id:'abcd', attempts:0, phone:'525500000000', token:'c'.repeat(64),
-        client_name:'Ana', folio:'CL00000042', expires_at:'2027-01-02T03:00:00Z',
+        client_name:'Ana', folio:'CL17122600', expires_at:'2027-01-02T03:00:00Z',
         promo_terms:'Presenta tu QR una vez.', card_image_required:true,
         card_image_path:'52345678-1234-4234-8234-123456789abc/12345678-1234-4234-8234-123456789abc.png', ...overrides};
     const config = {...env, WA_CARD_TEMPLATE:template};

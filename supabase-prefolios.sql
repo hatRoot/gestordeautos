@@ -13,26 +13,44 @@ CREATE UNIQUE INDEX IF NOT EXISTS referral_folios_prefolio_uidx
     ON public.referral_folios (prefolio) WHERE prefolio IS NOT NULL;
 
 CREATE SCHEMA IF NOT EXISTS private;
-CREATE SEQUENCE IF NOT EXISTS private.prospect_number MAXVALUE 99999999 NO CYCLE;
+-- Las reservas sobreviven al borrado del expediente y a nuevas migraciones.
+-- La clave única arbitra altas concurrentes y reserva el par PRO/CL.
+CREATE TABLE IF NOT EXISTS private.referral_suffixes (
+    suffix TEXT PRIMARY KEY CHECK (suffix ~ '^[0-9]{8}$')
+);
+REVOKE ALL ON private.referral_suffixes FROM PUBLIC, anon, authenticated, service_role;
+INSERT INTO private.referral_suffixes (suffix)
+SELECT RIGHT(code, 8)
+FROM public.referral_folios AS f
+CROSS JOIN LATERAL (VALUES (f.folio), (f.prefolio)) AS codes(code)
+WHERE code ~ '^(PRO|CL)[0-9]{8}$'
+ON CONFLICT DO NOTHING;
 CREATE SEQUENCE IF NOT EXISTS private.client_number MAXVALUE 99999999 NO CYCLE;
 ALTER SEQUENCE private.client_number MAXVALUE 99999999;
-REVOKE ALL ON SEQUENCE private.prospect_number, private.client_number FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON SEQUENCE private.client_number FROM PUBLIC, anon, authenticated;
 
 -- El trigger asigna números; los permisos de escritura siguen sujetos a RLS.
 -- Al agotar una serie se rechaza la operación sin truncar ni reciclar códigos.
 CREATE OR REPLACE FUNCTION private.assign_referral_codes()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    day_code TEXT;
+    candidate TEXT;
 BEGIN
     IF TG_OP = 'INSERT' THEN
         NEW.folio_historico_fijo := FALSE;
-        LOOP
-            NEW.prefolio := 'PRO' || lpad(nextval('private.prospect_number')::text, 8, '0');
-            EXIT WHEN NOT EXISTS (
-                SELECT FROM public.referral_folios
-                WHERE folio = NEW.prefolio OR prefolio = NEW.prefolio
-            );
+        day_code := to_char(NEW.created_at AT TIME ZONE 'America/Mexico_City', 'DDMMYY');
+        FOR n IN 0..99 LOOP
+            candidate := day_code || lpad(n::text, 2, '0');
+            INSERT INTO private.referral_suffixes (suffix) VALUES (candidate)
+            ON CONFLICT DO NOTHING;
+            EXIT WHEN FOUND;
+            IF n = 99 THEN
+                RAISE EXCEPTION 'Se agotaron los folios del día % en Ciudad de México (00 a 99)', day_code USING ERRCODE = 'P1001';
+            END IF;
         END LOOP;
+        NEW.prefolio := 'PRO' || candidate;
         NEW.folio := NEW.prefolio;
     ELSE
         NEW.folio_historico_fijo := OLD.folio_historico_fijo;
@@ -46,7 +64,7 @@ BEGIN
     END IF;
 
     -- El folio de cliente se asigna al cerrar el trámite. Para PRO se conserva
-    -- exactamente el consecutivo: PRO00000042 pasa a CL00000042.
+    -- exactamente el consecutivo: PRO17122600 pasa a CL17122600.
     IF NEW.status = 'concluido' AND (TG_OP = 'INSERT' OR OLD.status <> 'concluido') THEN
         IF NEW.prefolio ~ '^PRO[0-9]{8}$' THEN
             IF EXISTS (SELECT FROM public.referral_folios
@@ -56,9 +74,12 @@ BEGIN
             NEW.folio := 'CL' || SUBSTRING(NEW.prefolio FROM 4);
         ELSIF NEW.folio = NEW.prefolio THEN
             LOOP
-                NEW.folio := 'CL' || lpad(nextval('private.client_number')::text, 8, '0');
-                EXIT WHEN NOT EXISTS (SELECT FROM public.referral_folios WHERE folio = NEW.folio);
+                candidate := lpad(nextval('private.client_number')::text, 8, '0');
+                INSERT INTO private.referral_suffixes (suffix) VALUES (candidate)
+                ON CONFLICT DO NOTHING;
+                EXIT WHEN FOUND;
             END LOOP;
+            NEW.folio := 'CL' || candidate;
         END IF;
     ELSIF NEW.status <> 'concluido' AND (TG_OP = 'INSERT' OR OLD.status <> 'concluido')
        AND NEW.prefolio ~ '^PRO[0-9]{8}$' THEN

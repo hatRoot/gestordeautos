@@ -80,7 +80,7 @@
         if (!/^PRO[0-9]{8}$/.test(folio)) {
             currentProspect = null;
             el('prospectCard').hidden = true;
-            say('lookupStatus', 'Escribe un folio con formato PRO00000042.', true);
+            say('lookupStatus', 'Escribe un folio con formato PRO17122600.', true);
             return;
         }
         lock(true);

@@ -67,7 +67,8 @@
             });
             const result = await response.json();
             if (!response.ok || !result.ok || !result.folio) {
-                if (result.code === 'P0001') status.textContent = 'No se pudo validar el autolavado. Revisa el código QR.';
+                if (result.code === 'P1001') status.textContent = 'Se agotaron los folios de hoy. Vuelve a intentarlo mañana, a partir de la medianoche de Ciudad de México.';
+                else if (result.code === 'P0001') status.textContent = 'No se pudo validar el autolavado. Revisa el código QR.';
                 throw new Error('Prefolio no confirmado');
             }
             const message = [
