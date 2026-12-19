@@ -492,7 +492,7 @@
     </style>
     <link rel="stylesheet" href="dashboard-responsive.css">
     <link rel="stylesheet" href="dashboard-settings.css">
-    <link rel="stylesheet" href="dashboard-theme.css?v=2">
+    <link rel="stylesheet" href="dashboard-theme.css?v=3">
     <style>
         html:not(.access-ready) body { visibility:hidden }
         @media print { .layout, #newFolioDialog { display:none !important } }
@@ -545,7 +545,13 @@
                     <h1>Panel de Control</h1>
                     <p>Gestión de trámites, folios y lavados · Autolavado GESTOERY</p>
                 </div>
-                <div class="date-pill">Últimos 30 días</div>
+                <div class="date-pill folio-range" role="group" aria-label="Periodo de los folios">
+                    <span class="range-glass" aria-hidden="true"></span>
+                    <button type="button" data-range="24h" aria-pressed="false" aria-label="Últimas 24 horas">24h</button>
+                    <button type="button" data-range="7d" aria-pressed="false" aria-label="Últimos 7 días">7d</button>
+                    <button type="button" data-range="30d" aria-pressed="true" aria-label="Últimos 30 días">30d</button>
+                    <button type="button" data-range="12m" aria-pressed="false" aria-label="Últimos 12 meses">12m</button>
+                </div>
             </div>
 
             <section class="kpi-grid">
@@ -2194,7 +2200,7 @@
             try {
                 for (const src of ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
                     'supabase-client.js?v=profiles-2', 'partners-service.js',
-                    'dashboard-access.js?v=access-7', 'dashboard-folios.js']) {
+                    'dashboard-access.js?v=access-7', 'dashboard-folios.js?v=2']) {
                     await new Promise((resolve, reject) => {
                         const script = document.createElement('script');
                         script.src = src;
@@ -2295,6 +2301,7 @@
                     }
                 };
                 window.loadPublicWashProspects = renderPublicProspects;
+                document.querySelector('.folio-range').style.display = 'none';
                 const signIn = () => location.assign('login.html?admin=1');
                 document.getElementById('openProfile').onclick = () => navCfg.click();
                 document.getElementById('exportFolios').onclick = signIn;

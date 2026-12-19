@@ -301,3 +301,48 @@ body {
 @supports not ((backdrop-filter: blur(1px))) {
     .sidebar, .search-box, .bell-btn, .admin-pill, .date-pill, .kpi-card, .chart-card, .table-card { background-color: rgba(15,23,42,.92) !important; }
 }
+
+#dashboardView :is(.folio-range, .kpi-grid, .charts-grid, .f-pill) {
+    font-variant-numeric: tabular-nums;
+}
+.date-pill.folio-range {
+    position: relative;
+    padding: 4px;
+    gap: 2px;
+    border-radius: 999px;
+    width: fit-content;
+    max-width: 100%;
+}
+.range-glass {
+    position: absolute;
+    inset: 4px auto 4px 0;
+    pointer-events: none;
+    border-radius: inherit;
+    background: linear-gradient(160deg, rgb(255 255 255 / 24%), rgb(56 189 248 / 18%));
+    box-shadow: inset 0 1px 1px rgb(255 255 255 / 48%), inset 0 0 0 1px rgb(255 255 255 / 13%), 0 3px 8px rgb(0 0 0 / 22%);
+    -webkit-backdrop-filter: blur(12px) saturate(150%);
+    backdrop-filter: blur(12px) saturate(150%);
+    transition: transform 0.42s cubic-bezier(0.32, 0.72, 0, 1), width 0.42s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.folio-range button {
+    position: relative;
+    background: transparent;
+    border: 0;
+    border-radius: inherit;
+    padding: 0 14px;
+    min-height: 36px;
+    font: inherit;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    color: #cbd5e1;
+    cursor: pointer;
+}
+.folio-range button:is([aria-pressed="true"], :hover) { color: #fff; }
+.folio-range button:focus-visible { outline: 2px solid #67e8f9; }
+@media (max-width: 600px) {
+    .folio-range button { min-height: 44px; flex: 1; padding: 0 10px; }
+    .date-pill.folio-range { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .range-glass { transition: none; }
+}

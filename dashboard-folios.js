@@ -24,37 +24,122 @@
     const money = amount => '$' + amount.toLocaleString('es-MX');
     let records = [], visible = [], filter = 0;
 
-    function charts() {
-        const totals = [0, 0, 0, 0];
-        const days = Array(30).fill(0);
-        const today = new Date();
-        const day = d => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const buttons = all('.folio-range button[data-range]');
+    const glass = $('.range-glass');
+    let range = '30d', loadedRange = range, revision = 0;
+
+    function positionGlass() {
+        const active = buttons.find(button => button.dataset.range === range);
+        if (!active.offsetWidth) return;
+        glass.style.transform = 'translateX(' + active.offsetLeft + 'px)';
+        glass.style.width = active.offsetWidth + 'px';
+    }
+
+    function selectRange(value) {
+        range = value;
+        buttons.forEach(button => button.setAttribute('aria-pressed', button.dataset.range === range));
+        positionGlass();
+    }
+
+    const observer = new ResizeObserver(positionGlass);
+    observer.observe($('.folio-range'));
+    buttons.forEach(button => {
+        observer.observe(button);
+        button.onclick = () => {
+            if (button.dataset.range === range) return;
+            selectRange(button.dataset.range);
+            refresh();
+        };
+    });
+    positionGlass();
+
+    function period(now) {
+        const start = new Date(now);
+        const size = parseInt(range, 10);
+        const hourly = range === '24h', monthly = range === '12m';
+        if (hourly) start.setTime(now.getTime() - 86400000);
+        else {
+            start.setHours(0,0,0,0);
+            if (monthly) start.setMonth(now.getMonth()-11, 1);
+            else start.setDate(now.getDate()-size+1);
+        }
+        const dates = Array.from({length:size}, (_,i) => {
+            const date = new Date(start);
+            if (hourly) date.setTime(start.getTime()+i*3600000);
+            else if (monthly) date.setMonth(start.getMonth()+i);
+            else date.setDate(start.getDate()+i);
+            return date;
+        });
+        const format = hourly ? {hour:'2-digit',minute:'2-digit',hourCycle:'h23'}
+            : monthly ? {month:'short',year:'2-digit'} : {day:'numeric',month:'short'};
+        return {start, dates, format, unit: hourly ? 'hora' : monthly ? 'mes' : 'día'};
+    }
+
+    // Keep the displayed frame as the origin even when a second query finishes mid-animation.
+    // Share every vertex across periods so switching to fewer bins never drops a peak mid-slide.
+    const positions = [...new Set(buttons.flatMap(button => {
+        const count = parseInt(button.dataset.range, 10);
+        return Array.from({length:count}, (_,i) => i/(count-1));
+    }))].sort((a,b) => a-b);
+    let frame, current = {values:Array(13).fill(0), line:positions.map(() => 110)};
+    function animateMetrics({dates, format, unit}) {
+        const done = records.filter(r => r.status === 'concluido');
+        const totals = [0,0,0,0], bins = dates.map(() => 0);
         for (const item of records) {
             const service = item.service_interest;
             totals[/placa/i.test(service) ? 0 : /licencia/i.test(service) ? 1 : /permiso/i.test(service) ? 2 : 3]++;
-            const index = 29 - day(today) + day(new Date(item.created_at));
-            if (index >= 0 && index < 30) days[index]++;
+            const time = Date.parse(item.created_at);
+            const index = dates.findLastIndex(date => time >= date);
+            if (index >= 0) bins[index]++;
         }
-        let offset = 25;
-        const legend = all('.legend-row');
-        all('.donut-wrap circle[stroke-dasharray]').forEach((circle, i) => {
-            const percent = totals[i] * 100 / (records.length || 1);
-            circle.setAttribute('stroke-dasharray', percent + ' ' + (100 - percent));
-            circle.setAttribute('stroke-dashoffset', offset);
-            offset -= percent;
-            legend[i].lastElementChild.textContent = Math.round(percent) + '% (' + totals[i] + ')';
+        const percentages = totals.map(n => n*100/(records.length || 1));
+        const target = [records.length, records.filter(r => r.status === 'en_proceso').length,
+            done.length, done.length, done.reduce((sum,r) => sum+Number(r.commission_mxn),0),
+            ...totals, ...percentages];
+        const peak = Math.max(1,...bins);
+        const line = positions.map(position => {
+            const x = position*(bins.length-1);
+            const a = bins[Math.floor(x)], b = bins[Math.ceil(x)];
+            return 110-(a+(b-a)*(x%1))*90/peak;
         });
-        $('.donut-wrap text').textContent = records.length;
-        const peak = Math.max(1, ...days);
-        const points = days.map((n,i) => (20 + 13*i) + ' ' + (110 - n*90/peak));
-        const plot = '.charts-grid .chart-card:last-child svg ';
-        all(plot+'path').forEach((path,i) => path.setAttribute('d', 'M'+points.join(' L')+(i ? '' : ' L397 112 L20 112 Z')));
-        $(plot+'circle').setAttribute('cy',110-days[29]*90/peak);
-        all(plot+'text').forEach((text,i) => {
-            const date = new Date(today);
-            date.setDate(today.getDate()-[29,19,10,0][i]);
-            text.textContent = date.toLocaleDateString('es-MX',{day:'numeric',month:'short'});
+        const plot = '.charts-grid .chart-card:last-child ';
+        $(plot+'h3').textContent = 'Registros por ' + unit;
+        all(plot+'svg text').forEach((text,i) => {
+            text.textContent = dates[Math.round(i*(dates.length-1)/3)].toLocaleString('es-MX',format);
         });
+        const paths = all(plot+'svg path'), dot = $(plot+'svg circle');
+        const numbers = all('#dashboardView .kpi-num'), commission = $('.kpi-sub-pill');
+        const circles = all('.donut-wrap circle[stroke-dasharray]');
+        const legend = all('.legend-row'), total = $('.donut-wrap text');
+        cancelAnimationFrame(frame);
+        const from = current;
+        const start = performance.now();
+        function draw(now) {
+            const t = reduced.matches ? 1 : Math.min(1,Math.max(0,(now-start)/600));
+            const progress = 1-(1-t)**4;
+            const mix = (a,b) => t === 1 ? b : a+(b-a)*progress;
+            const values = target.map((n,i) => mix(from.values[i],n));
+            const heights = line.map((n,i) => mix(from.line[i],n));
+            current = {values,line:heights};
+            numbers.forEach((el,i) => el.textContent = Math.round(values[i]));
+            commission.textContent = money(Math.round(values[4]*100)/100)+' en comisiones';
+            total.textContent = Math.round(values[0]);
+            let offset = 25;
+            circles.forEach((circle,i) => {
+                const percent = values[9+i];
+                circle.setAttribute('stroke-dasharray', percent+' '+(100-percent));
+                circle.setAttribute('stroke-dashoffset',offset);
+                offset -= percent;
+                legend[i].lastElementChild.textContent = Math.round(percent)+'% ('+Math.round(values[5+i])+')';
+            });
+            const path = 'M'+heights.map((y,i) => (20+378*positions[i])+' '+y).join(' L');
+            paths[0].setAttribute('d',path+' L398 112 L20 112 Z');
+            paths[1].setAttribute('d',path);
+            dot.setAttribute('cy',heights.at(-1));
+            if (t < 1) frame = requestAnimationFrame(draw);
+        }
+        draw(start);
     }
 
     function render() {
@@ -67,7 +152,7 @@
             button.textContent = labels[i] + ' (' + groups[i].length + ')';
         });
         visible = groups[filter];
-        $('#exportFolios').disabled = !visible.length;
+        $('#exportFolios').disabled = range !== loadedRange || !visible.length;
         body.replaceChildren();
         if (!visible.length) {
             const cell = body.insertRow().insertCell();
@@ -99,17 +184,19 @@
     }
 
     async function refresh() {
+        const request = ++revision;
+        $('#exportFolios').disabled = true;
         message.textContent = 'Consultando folios…';
         try {
-            const start = new Date();
-            start.setDate(start.getDate()-29);
-            start.setHours(0,0,0,0);
+            const windowPeriod = period(new Date());
+            const {start} = windowPeriod;
             const rows = [];
             for (;;) {
                 const { data, error } = await client.from('referral_folios')
                     .select('id,prefolio,folio,created_at,client_name,client_phone,service_interest,status,commission_mxn,redeemed_at,expires_at,completed_at')
                     .gte('created_at',start.toISOString()).order('created_at',{ascending:false}).order('id')
                     .range(rows.length, rows.length+499);
+                if (request !== revision) return;
                 if (error) throw error;
                 rows.push(...data);
                 if (data.length < 500) break;
@@ -119,19 +206,20 @@
             for (let i=0; i<ids.length; i+=50) {
                 const {data,error} = await client.from('wash_delivery').select('folio_id,delivery_status')
                     .in('folio_id',ids.slice(i,i+50));
+                if (request !== revision) return;
                 if (error) throw error;
                 for (const d of data) deliveries.set(d.folio_id,d.delivery_status);
             }
             records = rows.map(r => ({...r,delivery_status:deliveries.get(r.id)}));
-            const done = records.filter(r => r.status === 'concluido');
-            const counts = [records.length,records.filter(r => r.status === 'en_proceso').length,done.length,done.length];
-            all('.kpi-num').forEach((el,i) => el.textContent = counts[i]);
-            $('.kpi-sub-pill').textContent = money(done.reduce((sum,r) => sum+r.commission_mxn,0))+' en comisiones';
-            charts();
+            loadedRange = range;
+            animateMetrics(windowPeriod);
             $('.charts-grid').style.display = '';
             render();
             message.textContent = '';
         } catch {
+            if (request !== revision) return;
+            selectRange(loadedRange);
+            $('#exportFolios').disabled = !visible.length;
             message.textContent = 'No se pudieron actualizar los folios. Vuelve a abrir Dashboard para reintentar.';
         }
     }
