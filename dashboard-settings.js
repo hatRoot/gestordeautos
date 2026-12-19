@@ -65,9 +65,16 @@
     function home() {
         el('settingsHome').hidden = false;
         el('usersPane').hidden = true;
+        el('financesPane').hidden = true;
     }
     el('navConfig').addEventListener('click',home);
     el('settingsBack').onclick = () => { home(); el('showUsers').focus(); };
+    el('financesBack').onclick = () => { home(); el('showFinances').focus(); };
+    el('showFinances').onclick = () => {
+        el('settingsHome').hidden = true;
+        el('financesPane').hidden = false;
+        el('financesBack').focus();
+    };
     el('showUsers').onclick = () => {
         el('settingsHome').hidden = true;
         el('usersPane').hidden = false;

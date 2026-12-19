@@ -492,7 +492,7 @@
         }
     </style>
     <link rel="stylesheet" href="dashboard-responsive.css">
-    <link rel="stylesheet" href="dashboard-settings.css?v=2">
+    <link rel="stylesheet" href="dashboard-settings.css?v=3">
     <link rel="stylesheet" href="dashboard-theme.css?v=5">
     <style>
         html:not(.access-ready) body { visibility:hidden }
@@ -1575,15 +1575,31 @@
                 <div class="settings" id="settings">
                     <section id="settingsHome">
                         <h1>Configuración</h1>
-                        <button id="showUsers" type="button" class="people">
-                            <svg viewBox="0 0 48 40" fill="currentColor" aria-hidden="true">
-                                <circle cx="17" cy="12" r="8"/>
-                                <circle cx="34" cy="14" r="6" opacity=".82"/>
-                                <path d="M2 34c0-7 7-12 15-12s15 5 15 12c0 2-1 3-3 3H5c-2 0-3-1-3-3Z"/>
-                                <path d="M29 23c8-3 17 2 17 10 0 2-1 3-3 3h-8c1-5-2-10-6-13Z" opacity=".82"/>
-                            </svg>
-                            <span>Usuarios</span>
-                        </button>
+                        <section class="settings-category" aria-labelledby="generalTitle">
+                            <h2 id="generalTitle">General</h2>
+                            <button id="showUsers" type="button" class="settings-app people">
+                                <svg viewBox="0 0 48 40" fill="currentColor" aria-hidden="true">
+                                    <circle cx="17" cy="12" r="8"/>
+                                    <circle cx="34" cy="14" r="6" opacity=".82"/>
+                                    <path d="M2 34c0-7 7-12 15-12s15 5 15 12c0 2-1 3-3 3H5c-2 0-3-1-3-3Z"/>
+                                    <path d="M29 23c8-3 17 2 17 10 0 2-1 3-3 3h-8c1-5-2-10-6-13Z" opacity=".82"/>
+                                </svg>
+                                <span>Usuarios</span>
+                            </button>
+                            <button id="showFinances" type="button" class="settings-app">
+                                <svg viewBox="0 0 48 40" fill="currentColor" aria-hidden="true">
+                                    <rect x="4" y="24" width="10" height="13" rx="3" opacity=".65"/>
+                                    <rect x="19" y="14" width="10" height="23" rx="3" opacity=".85"/>
+                                    <rect x="34" y="3" width="10" height="34" rx="3"/>
+                                </svg>
+                                <span>Finanzas</span>
+                            </button>
+                        </section>
+                    </section>
+                    <section id="financesPane" hidden>
+                        <button type="button" id="financesBack">‹ Configuración</button>
+                        <h1>Finanzas</h1>
+                        <p>Aún no hay opciones de finanzas configuradas.</p>
                     </section>
                     <section id="usersPane" hidden>
                         <button type="button" id="settingsBack">‹ Configuración</button>
@@ -2184,7 +2200,7 @@
             }
         })();
     </script>
-    <script src="dashboard-settings.js?v=4"></script>
+    <script src="dashboard-settings.js?v=5"></script>
     <script>
         (function () {
             const navDash = document.getElementById('navDashboard');

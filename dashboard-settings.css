@@ -43,30 +43,44 @@
     text-align: center;
 }
 #settingsHome h1 { margin: 0 }
-#configView .settings #showUsers {
+.settings-category {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, clamp(112px, 16vw, 140px)));
+    gap: 16px clamp(16px, 4vw, 28px);
+    max-width: 100%;
+}
+.settings-category h2 {
+    grid-column: 1 / -1;
+    font-size: 17px;
+    font-weight: 600;
+    text-align: left;
+    color: #cbd5e1;
+}
+#showFinances { background: linear-gradient(135deg, #10b981, #06645c); }
+#configView #settingsHome .settings-app {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 6px;
-    width: clamp(112px, 16vw, 140px);
+    width: 100%;
     aspect-ratio: 1;
     border-radius: 25%;
     color: white !important;
     font-weight: 600;
     box-shadow: inset 0 1px 2px #ffffff80, inset 0 0 0 1px #ffffff24, 0 12px 32px #02061755;
 }
-#showUsers > svg { width: 48%; height: 44%; fill: currentColor }
-#showUsers:focus-visible { outline-offset: 5px }
+.settings-app > svg { width: 48%; height: 44%; fill: currentColor }
+.settings-app:focus-visible { outline-offset: 5px }
 @media (prefers-reduced-motion: no-preference) {
-    #showUsers { transition: transform .22s ease-out }
-    #showUsers:active { transform: scale(.96) }
+    .settings-app { transition: transform .22s ease-out }
+    .settings-app:active { transform: scale(.96) }
 }
 .settings-chevron { width:10px; height:10px; border:solid #93a8c6; border-width:2px 2px 0 0; transform:rotate(45deg); margin-right:4px }
 .settings select, .settings input { color: #eef5ff; font: inherit; background:transparent; border:0; min-width:0; padding:8px; border-radius:8px }
 .settings option { color:#fff; background:#142847 }
 .settings select { cursor:pointer }
-#settingsBack { font-weight:500 }
+#settingsBack, #financesBack { font-weight:500 }
 #addUser { min-height:62px; color:var(--blue); font-weight:600 }
 .add-circle { background:#137ef8; width:26px; height:26px; border-radius:50%; font:22px/1 system-ui; color:white }
 .profile-avatar, #userAvatar { background:linear-gradient(#709dda,#345e9c); border-radius:50%; color:white; font-weight:600 }
