@@ -492,7 +492,7 @@
     </style>
     <link rel="stylesheet" href="dashboard-responsive.css">
     <link rel="stylesheet" href="dashboard-settings.css">
-    <link rel="stylesheet" href="dashboard-theme.css?v=3">
+    <link rel="stylesheet" href="dashboard-theme.css?v=4">
     <style>
         html:not(.access-ready) body { visibility:hidden }
         @media print { .layout, #newFolioDialog { display:none !important } }
@@ -1649,24 +1649,16 @@
                         <a href="gestoery-finalizar.html" class="act-btn act-blue" style="display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;text-decoration:none;">
                             <i class="fas fa-check-circle"></i> Finalizar trámite
                         </a>
-                        <button type="button" id="btnRefreshAutoLavado" class="act-btn act-blue" style="padding:0 16px;height:38px;">
-                            <i class="fas fa-sync-alt"></i> Actualizar
-                        </button>
                     </div>
                 </div>
 
                 <div class="table-card">
                     <div class="table-head">
                         <h3>Fila de WhatsApp</h3><span id="queueNotice" role="status"></span>
-                        <div id="autoLavadoBulkActions" hidden style="display:flex;gap:8px;flex-wrap:wrap;">
-                            <button type="button" class="act-btn act-blue" id="editSelectedWash">Cambiar estado</button>
-                            <button type="button" class="act-btn" id="deleteSelectedWash" style="background:#fee2e2;color:#b91c1c;">Eliminar seleccionados</button>
-                        </div>
                     </div>
                     <table>
                         <thead>
                             <tr>
-                                <th><input type="checkbox" id="selectAllWash" aria-label="Seleccionar todos los prospectos"></th>
                                 <th>Folio PRO</th>
                                 <th>Folio cliente CL</th>
                                 <th>Registro · CDMX</th>
@@ -1678,7 +1670,7 @@
                             </tr>
                         </thead>
                         <tbody id="autoLavadoBody">
-                            <tr><td colspan="9" style="text-align:center;color:#64748b;padding:20px;">Cargando solicitudes...</td></tr>
+                            <tr><td colspan="8" style="text-align:center;color:#64748b;padding:20px;">Cargando solicitudes...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -1704,22 +1696,6 @@
             </div>
         </form>
     </dialog>
-    <dialog id="washBulkStatusDialog" aria-labelledby="washBulkStatusHeading">
-        <form id="washBulkStatusForm" method="dialog" style="display:grid;gap:12px;padding:22px;min-width:min(360px,90vw);">
-            <h2 id="washBulkStatusHeading">Cambiar estado de seleccionados</h2>
-            <label>Nuevo estado<select name="status" required>
-                <option value="generado">Prospecto</option>
-                <option value="contactado">Contactado</option>
-                <option value="en_proceso">En trámite</option>
-                <option value="no_concretado">No concretado</option>
-            </select></label>
-            <div style="display:flex;justify-content:flex-end;gap:8px;">
-                <button type="button" class="act-btn" id="cancelWashBulkStatus">Cancelar</button>
-                <button type="submit" class="act-btn act-blue">Aplicar a seleccionados</button>
-            </div>
-        </form>
-    </dialog>
-
     <dialog id="newFolioDialog" aria-labelledby="folioHeading">
         <form id="newFolioForm">
             <h2 id="folioHeading">Nuevo prefolio</h2>
@@ -2200,7 +2176,7 @@
             try {
                 for (const src of ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
                     'supabase-client.js?v=profiles-2', 'partners-service.js',
-                    'dashboard-access.js?v=access-7', 'dashboard-folios.js?v=2']) {
+                    'dashboard-access.js?v=access-8', 'dashboard-folios.js?v=3']) {
                     await new Promise((resolve, reject) => {
                         const script = document.createElement('script');
                         script.src = src;
@@ -2232,6 +2208,11 @@
             const viewCfg = document.getElementById('configView');
 
             function switchView(target) {
+                const wash = target === 'autolavado';
+                document.querySelector('.topbar').classList.toggle('wash-view', wash);
+                const searchBox = document.querySelector('.search-box');
+                searchBox.inert = wash || documentsOnly;
+                searchBox.querySelector('input').disabled = searchBox.inert;
                 document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
                 viewDash.style.display = 'none';
                 viewCot.style.display = 'none';
@@ -2261,12 +2242,12 @@
                 if (!localAllowed) return;
                 if (publicAutoLavado) {
                     document.querySelectorAll('.nav-item').forEach(el => {
-                        if (el !== navAuto) el.hidden = true;
+                        if (el !== navAuto) el.closest('li').hidden = true;
                     });
                 }
-                const washTable = document.querySelector('#autoLavadoView table');
-                washTable.querySelectorAll('th:first-child,th:last-child').forEach(cell => cell.hidden = true);
-                document.getElementById('autoLavadoBulkActions').hidden = true;
+                viewAuto.querySelector('thead th:last-child').remove();
+                viewAuto.querySelector('.page-head a').remove();
+                viewAuto.querySelector('.page-head p').textContent = 'Registro de prospectos';
                 const renderPublicProspects = async () => {
                     const body = document.getElementById('autoLavadoBody');
                     const notice = document.getElementById('queueNotice');
@@ -2277,8 +2258,6 @@
                         body.replaceChildren();
                         for (const prospect of data || []) {
                             const row = body.insertRow();
-                            const selectCell = row.insertCell();
-                            selectCell.hidden = true;
                             const publicStatus = {generado: 'Prospecto', contactado: 'Contactado',
                                 en_proceso: 'En trámite', concluido: 'Cliente', no_concretado: 'No concretado'};
                             const values = [prospect.prefolio || prospect.folio, prospect.client_folio || '—', new Intl.DateTimeFormat('es-MX', {
@@ -2290,55 +2269,25 @@
                                 const cell = row.insertCell();
                                 cell.textContent = value || '—';
                             });
-                            const actionCell = row.insertCell();
-                            actionCell.hidden = true;
                         }
-                        if (!body.rows.length) body.innerHTML = '<tr><td colspan="9">No hay prospectos registrados.</td></tr>';
-                        notice.textContent = `${body.rows.length} registros`;
+                        if (!body.rows.length) body.innerHTML = '<tr><td colspan="7">No hay prospectos registrados.</td></tr>';
+                        notice.textContent = `${data?.length ?? 0} registros`;
                     } catch {
                         notice.textContent = 'No se pudo cargar la lista. Revisa la conexión con Supabase.';
-                        body.innerHTML = '<tr><td colspan="9">No se pudo cargar la lista. Inicia sesión como administrador.</td></tr>';
+                        body.innerHTML = '<tr><td colspan="7">No se pudo cargar la lista.</td></tr>';
                     }
                 };
                 window.loadPublicWashProspects = renderPublicProspects;
                 document.querySelector('.folio-range').style.display = 'none';
-                const signIn = () => location.assign('login.html?admin=1');
                 document.getElementById('openProfile').onclick = () => navCfg.click();
-                document.getElementById('exportFolios').onclick = signIn;
-                document.querySelector('.actions-row .act-blue').onclick = signIn;
-                document.getElementById('folioMessage').textContent =
-                    'Inicia sesión en Supabase para consultar folios y estadísticas.';
-                const search = document.querySelector('.search-box input');
-                search.readOnly = true;
-                search.onclick = signIn;
-                document.querySelectorAll('#dashboardView .f-pill').forEach(button => {
-                    button.textContent = button.textContent.replace(' (0)', '');
-                    button.onclick = signIn;
-                });
-                    viewAuto.querySelector('.page-head p').textContent = 'Registro de prospectos y acceso a caja';
-                const actions = document.createElement('div');
-                actions.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px';
-                for (const [label, href] of [
-                    ['Abrir formulario QR', 'qr.html'],
-                    ['Abrir caja', 'canje.html']
-                ]) {
-                    const link = document.createElement('a');
-                    link.href = href;
-                    link.className = 'act-btn';
-                    link.textContent = label;
-                    actions.append(link);
-                }
-                document.getElementById('btnRefreshAutoLavado').replaceWith(actions);
+                document.querySelectorAll('#exportFolios, .actions-row .act-blue, #dashboardView .f-pill')
+                    .forEach(button => button.disabled = true);
+                document.getElementById('folioMessage').textContent = 'Estadísticas no disponibles en esta vista.';
                 const privateQueueCell = document.getElementById('autoLavadoBody').rows[0].cells[0];
+                privateQueueCell.colSpan = 7;
                 privateQueueCell.textContent = 'Cargando prospectos…';
                 switchView(publicAutoLavado ? 'autolavado' : window.settingsStartView);
                 if (publicAutoLavado || window.settingsStartView === 'autolavado') renderPublicProspects();
-                const refresh = document.createElement('button');
-                refresh.type = 'button';
-                refresh.className = 'act-btn act-blue';
-                refresh.textContent = 'Actualizar lista';
-                refresh.onclick = renderPublicProspects;
-                actions.append(refresh);
                 document.documentElement.classList.add('access-ready');
             }
             navDash.addEventListener('click', (e) => { e.preventDefault(); switchView('dashboard'); });

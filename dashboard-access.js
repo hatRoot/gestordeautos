@@ -9,7 +9,7 @@
     function message(body, text) {
         body.replaceChildren();
         const cell = body.insertRow().insertCell();
-        cell.colSpan = body === users ? 5 : 9;
+        cell.colSpan = body === users ? 5 : 8;
         cell.textContent = text;
     }
 
@@ -25,29 +25,6 @@
     const stamp = iso => iso ? dateTime.format(new Date(iso)) : 'Pendiente';
     let loading = false;
     let editingProspect = null;
-    const selectedIds = () => Array.from(leads.querySelectorAll('.wash-lead-select:checked:not(:disabled)'), input => input.value);
-    function refreshSelectionControls() {
-        const ids = selectedIds();
-        byId('autoLavadoBulkActions').hidden = !ids.length;
-        byId('deleteSelectedWash').textContent = `Eliminar seleccionados (${ids.length})`;
-        const boxes = Array.from(leads.querySelectorAll('.wash-lead-select:not(:disabled)'));
-        byId('selectAllWash').checked = Boolean(boxes.length) && boxes.every(box => box.checked);
-        byId('selectAllWash').indeterminate = boxes.some(box => box.checked) && !byId('selectAllWash').checked;
-    }
-
-    async function setProspectStatus(id, status, fields = {}) {
-        const {error} = await client.rpc('admin_set_folio_status', {
-            p_folio_id: id,
-            p_status: status,
-            p_status_note: null,
-            p_client_name: fields.client_name ?? null,
-            p_client_phone: fields.client_phone ?? null,
-            p_service: fields.service_interest ?? null,
-            p_review_confirmed: null,
-            p_commission_paid: null
-        });
-        if (error) throw error;
-    }
 
     async function updateProspect(r, fields) {
         const {error} = await client.rpc('admin_update_qr_prospect', {
@@ -59,11 +36,6 @@
         });
         if (error) throw error;
     }
-
-    byId('selectAllWash').addEventListener('change', event => {
-        leads.querySelectorAll('.wash-lead-select:not(:disabled)').forEach(box => { box.checked = event.target.checked; });
-        refreshSelectionControls();
-    });
 
     byId('cancelWashLeadEdit').onclick = () => byId('washLeadEditDialog').close();
     byId('washLeadEditForm').addEventListener('submit', async event => {
@@ -88,40 +60,6 @@
             save.disabled = false;
         }
     });
-
-    byId('cancelWashBulkStatus').onclick = () => byId('washBulkStatusDialog').close();
-    byId('editSelectedWash').onclick = () => {
-        if (!selectedIds().length) return;
-        byId('washBulkStatusDialog').showModal();
-    };
-    byId('washBulkStatusForm').addEventListener('submit', async event => {
-        event.preventDefault();
-        const ids = selectedIds();
-        const status = event.currentTarget.elements.status.value;
-        if (!ids.length) return;
-        try {
-            for (const id of ids) await setProspectStatus(id, status);
-            byId('washBulkStatusDialog').close();
-            await window.loadAutoLavadoLeads();
-        } catch {
-            alert('No se pudieron actualizar todos los prospectos. Recarga la lista para revisar cuáles cambiaron.');
-            await window.loadAutoLavadoLeads();
-        }
-    });
-
-    byId('deleteSelectedWash').onclick = async () => {
-        const ids = selectedIds();
-        if (!ids.length || !confirm(`¿Eliminar ${ids.length} prospectos seleccionados? Los registros concluidos, con comisión pagada o canje se conservarán. Esta eliminación no se puede deshacer.`)) return;
-        try {
-            const {data, error} = await client.rpc('admin_delete_qr_prospects', {p_ids: ids});
-            if (error) throw error;
-            const deleted = Number(data) || 0;
-            await window.loadAutoLavadoLeads();
-            if (deleted < ids.length) alert(`Se eliminaron ${deleted}. ${ids.length - deleted} se conservaron porque están concluidos, tienen comisión pagada o fueron canjeados.`);
-        } catch {
-            alert('No se pudieron eliminar los prospectos. Verifica que esté aplicada la función de eliminación en Supabase.');
-        }
-    };
 
     window.loadAutoLavadoLeads = async function () {
         if (!await window.dashboardReady || loading) return;
@@ -151,16 +89,6 @@
                 const pro = r.prefolio || r.folio;
                 const clientFolio = r.folio !== pro ? r.folio : '—';
                 const row = addRow(leads,[pro,clientFolio,stamp(r.created_at),r.client_name,r.client_phone,r.service_interest,phase]);
-                const selectCell = row.insertCell(0);
-                const checkbox = document.createElement('input');
-                checkbox.type = 'checkbox';
-                checkbox.className = 'wash-lead-select';
-                checkbox.value = r.id;
-                checkbox.setAttribute('aria-label',`Seleccionar prospecto ${r.folio}`);
-                checkbox.disabled = r.status === 'concluido' || Boolean(r.redeemed_at);
-                checkbox.title = checkbox.disabled ? 'Los clientes o registros canjeados se conservan.' : '';
-                checkbox.addEventListener('change', refreshSelectionControls);
-                selectCell.append(checkbox);
                 const actions = row.insertCell();
                 const edit = document.createElement('button');
                 edit.type = 'button';
@@ -202,7 +130,6 @@
                 }
                 actions.append(remove);
             }
-            refreshSelectionControls();
             notice.textContent = prospects.filter(r => r.status !== 'concluido').length + ' prospectos · ' + prospects.filter(r => r.status === 'concluido').length + ' clientes · ' + closed.length + (closed.length === 1 ? ' canjeado · ' : ' canjeados · ') + stamp(Date.now()) + ' CDMX';
         } catch {
             notice.textContent = 'No se pudo actualizar la fila de WhatsApp. Revisa la conexión.';
@@ -318,7 +245,6 @@
                 await api.logout();
                 location.replace('login.html?admin=1');
             };
-            byId('btnRefreshAutoLavado').onclick = window.loadAutoLavadoLeads;
             const refreshVisibleLeads = () => {
                 if (!document.hidden && byId('autoLavadoView').getClientRects().length) window.loadAutoLavadoLeads();
             };
