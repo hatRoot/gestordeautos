@@ -492,7 +492,7 @@
         }
     </style>
     <link rel="stylesheet" href="dashboard-responsive.css">
-    <link rel="stylesheet" href="dashboard-settings.css?v=3">
+    <link rel="stylesheet" href="dashboard-settings.css?v=4">
     <link rel="stylesheet" href="dashboard-theme.css?v=5">
     <style>
         html:not(.access-ready) body { visibility:hidden }
@@ -1604,6 +1604,26 @@
                     <section id="usersPane" hidden>
                         <button type="button" id="settingsBack">‹ Configuración</button>
                         <h1>Usuarios</h1>
+                        <section class="settings-group root-card" aria-labelledby="rootTitle">
+                            <div class="settings-row">
+                                <span class="profile-avatar" aria-hidden="true">
+                                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+                                        <path d="M12 2 3 6v5c0 5 4 9 9 11 5-2 9-6 9-11V6Z"/>
+                                        <path d="m8 12 3 3 5-6"/>
+                                    </svg>
+                                </span>
+                                <span><b id="rootTitle">root</b><small>Superadministrador · Cuenta protegida</small></span>
+                            </div>
+                            <p id="rootState"></p>
+                            <a id="rootLogin" href="login.html?admin=1" hidden>Iniciar sesión como root</a>
+                            <form id="rootPasswordForm" method="post" hidden>
+                                <label for="rootPassword">Nueva contraseña</label>
+                                <input id="rootPassword" type="password" required minlength="12" maxlength="72" autocomplete="new-password" aria-describedby="rootHint">
+                                <small id="rootHint">Mínimo 12 caracteres y máximo 72 bytes.</small>
+                                <button id="rootSave" type="submit">Cambiar contraseña</button>
+                                <p id="rootNotice" role="status"></p>
+                            </form>
+                        </section>
                         <p id="userScope"></p>
                         <div class="settings-group" id="localUsers"></div>
                         <div class="settings-group" id="serverUsers" hidden>
@@ -2200,7 +2220,7 @@
             }
         })();
     </script>
-    <script src="dashboard-settings.js?v=5"></script>
+    <script src="dashboard-settings.js?v=6"></script>
     <script>
         (function () {
             const navDash = document.getElementById('navDashboard');

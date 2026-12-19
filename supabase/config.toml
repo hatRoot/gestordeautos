@@ -1,3 +1,7 @@
 [functions.gestoery]
 # Meta, las fuentes de eventos y el programador se autentican dentro del handler.
 verify_jwt = false
+
+[functions.root-login]
+# Login público, validación de contraseña y OTP en el servidor.
+verify_jwt = false

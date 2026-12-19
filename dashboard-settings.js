@@ -62,7 +62,41 @@
             }
         } catch { notice.textContent = 'No se pudieron leer los perfiles de este navegador.'; }
     }
+    const rootForm = el('rootPasswordForm');
+    const rootInput = el('rootPassword');
+    const rootNotice = el('rootNotice');
+    const canChangeRoot = () => !local && window.dashboardProfile?.role === 'owner'
+        && window.dashboardProfile.status === 'active' && !window.dashboardProfile.legacyMode;
+    function clearRoot() {
+        rootForm.reset();
+        rootNotice.textContent = '';
+    }
+    window.addEventListener('pagehide',clearRoot);
+    document.querySelectorAll('.nav-item').forEach(item => item.addEventListener('click',clearRoot));
+    rootForm.onsubmit = async event => {
+        event.preventDefault();
+        const save = el('rootSave');
+        if (save.disabled || !canChangeRoot()) return;
+        const password = rootInput.value;
+        if (Array.from(password).length < 12 || new TextEncoder().encode(password).length > 72) {
+            rootNotice.textContent = 'Usa al menos 12 caracteres sin superar 72 bytes.';
+            return;
+        }
+        save.disabled = rootInput.disabled = true;
+        rootNotice.textContent = 'Guardando…';
+        try {
+            const {data,error} = await window.gaSupabase.client.rpc('change_root_password',{p_password:password});
+            if (error || data !== true) throw new Error();
+            rootNotice.textContent = 'Contraseña actualizada.';
+        } catch {
+            rootNotice.textContent = 'No se pudo cambiar la contraseña. Verifica tu sesión de root.';
+        } finally {
+            rootForm.reset();
+            save.disabled = rootInput.disabled = false;
+        }
+    };
     function home() {
+        clearRoot();
         el('settingsHome').hidden = false;
         el('usersPane').hidden = true;
         el('financesPane').hidden = true;
@@ -78,6 +112,12 @@
     el('showUsers').onclick = () => {
         el('settingsHome').hidden = true;
         el('usersPane').hidden = false;
+        el('rootLogin').hidden = !local;
+        rootForm.hidden = !canChangeRoot();
+        el('rootState').textContent = local
+            ? 'Sin conexión a la cuenta del sistema. El propietario local solo gestiona este navegador.'
+            : canChangeRoot() ? 'Sesión de propietario activa. Solo puedes cambiar la contraseña.'
+            : 'Se requiere una sesión de propietario activa para cambiar la contraseña.';
         list.hidden = !local;
         el('serverUsers').hidden = local;
         const owner = window.dashboardProfile?.role === 'owner' && !window.dashboardProfile.legacyMode;
@@ -110,8 +150,8 @@
         el('userError').textContent = '';
         el('emailRow').hidden = fields.email.disabled = local;
         fields.password.required = !row?.credential;
-        fields.password.minLength = 4;
-        fields.password.placeholder = row?.credential ? 'Sin cambios' : 'Mínimo 4 caracteres';
+        fields.password.minLength = local ? 4 : 12;
+        fields.password.placeholder = row?.credential ? 'Sin cambios' : 'Mínimo ' + fields.password.minLength + ' caracteres';
         el('localActive').hidden = !local || isOwner;
         el('deleteProfile').hidden = !editing || isOwner;
         el('sheetHint').textContent = local
@@ -150,6 +190,7 @@
             role:fields.role.value, partner_code:fields.partner_code.disabled ? '' : fields.partner_code.value.trim().toUpperCase()};
         const error = el('userError');
         error.textContent = '';
+        if (input.full_name.toLowerCase() === 'root') { error.textContent = 'El nombre root está reservado.'; return; }
         if (input.full_name.length < 2) { error.textContent = 'Escribe el nombre completo.'; return; }
         saving = el('saveUser').disabled = el('cancelUser').disabled = true;
         try {

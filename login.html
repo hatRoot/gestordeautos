@@ -195,6 +195,7 @@
             box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.15);
         }
 
+        #rememberRow[hidden] { display: none; }
         .options-row {
             display: flex;
             align-items: center;
@@ -295,7 +296,7 @@
             <button type="button" class="auth-tab active" id="tabLogin" style="cursor: default;">Acceso Autorizado · Admin / Socio</button>
         </div>
 
-        <div id="alertBox" class="alert-msg"></div>
+        <div role="status" id="alertBox" class="alert-msg"></div>
 
         <form id="loginForm" autocomplete="on">
             <div class="form-group">
@@ -327,6 +328,20 @@
             </button>
         </form>
 
+        <form id="rootVerify" hidden>
+            <div class="form-group">
+                <label for="rootCode">Código del correo</label>
+                <div class="input-wrapper">
+                    <i class="fas fa-envelope"></i>
+                    <input id="rootCode" class="form-input" inputmode="numeric" autocomplete="one-time-code"
+                           required pattern="[0-9]{6,10}" maxlength="10" placeholder="6 a 10 dígitos">
+                </div>
+            </div>
+            <button type="submit" class="btn-submit">Verificar código</button>
+            <div class="back-link"><a href="login.html?admin=1">Volver al inicio de sesión</a></div>
+        </form>
+
+        <div class="back-link" id="rootEntry" hidden><a href="login.html?admin=1">Acceso administrativo · root</a></div>
         <div class="back-link">
             <a href="/"><i class="fas fa-arrow-left"></i> Volver a la página principal</a>
         </div>
@@ -338,6 +353,7 @@
     <script src="supabase-client.js?v=profiles-2"></script>
     <!-- Base de datos local (fallback/historial) -->
     <script src="db.js"></script>
+    <script src="root-login.js"></script>
     
     <script>
         const loginForm = document.getElementById('loginForm');
@@ -345,6 +361,7 @@
         const btnSubmit = document.getElementById('btnSubmit');
 
         if (localLogin) {
+            document.getElementById('rootEntry').hidden = false;
             const username = document.getElementById('username');
             const password = document.getElementById('password');
             username.type = 'text';
@@ -393,6 +410,8 @@
             return 'dashboard.html?admin=1';
         }
 
+        if (entry.get('admin') === '1') setupRootLogin(loginForm, showAlert);
+
         // Redirigir si ya existe sesión activa verificada
         window.addEventListener('DOMContentLoaded', async () => {
             try {
@@ -424,6 +443,7 @@
             e.preventDefault();
             
             const email = document.getElementById('username').value.trim();
+            if (email.toLowerCase() === 'root') return;
             const password = document.getElementById('password').value.trim();
             const rememberMe = document.getElementById('rememberMe').checked;
 

@@ -1,0 +1,55 @@
+const headers = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Cache-Control': 'no-store'
+};
+
+// Only decode responses received directly from this project's Auth endpoint.
+function claims(token: string) {
+    const payload = token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
+    return JSON.parse(atob(payload));
+}
+
+export function createHandler(env: (key:string)=>string|undefined, send=fetch) {
+    return async (req:Request) => {
+        if (req.method === 'OPTIONS') return new Response(null,{status:204,headers});
+        const deny = () => Response.json({ok:false},{status:403,headers});
+        const base = env('SUPABASE_URL'), service = env('SUPABASE_SERVICE_ROLE_KEY'), anon = env('SUPABASE_ANON_KEY');
+        if (!base || !service || !anon || req.method !== 'POST') return deny();
+        async function post(path:string, body:object, key:string) {
+            const response = await send(base+path, {
+                method:'POST', redirect:'error', signal:AbortSignal.timeout(10000),
+                headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'},
+                body:JSON.stringify(body)
+            });
+            if (!response.ok) throw new Error();
+            return response.json();
+        }
+        try {
+            const {action,password,code} = await req.json();
+            if (!['start','verify'].includes(action) || typeof password !== 'string' ||
+                password.length < 12 || new TextEncoder().encode(password).length > 72 ||
+                (action === 'verify' && (typeof code !== 'string' || !/^\d{6,10}$/.test(code)))) return deny();
+            const path = '/rest/v1/rpc/check_root_login';
+            const email = await post(path,{p_password:password},service);
+            if (!email || typeof email !== 'string') return deny();
+            if (action === 'start') {
+                await post('/auth/v1/otp',{email,create_user:false},anon);
+                return Response.json({ok:true},{headers});
+            }
+            const verified = await post('/auth/v1/verify',{email,token:code,type:'email'},anon);
+            const pending = claims(verified.access_token);
+            if (pending.role !== 'root_pending' || !pending.session_id || !verified.refresh_token ||
+                verified.user?.email?.toLowerCase() !== email || verified.user.id !== pending.sub) return deny();
+            const approved = await post(path,{p_password:password,p_session:pending.session_id},service);
+            if (approved !== email) return deny();
+            const tokens = await post('/auth/v1/token?grant_type=refresh_token',{refresh_token:verified.refresh_token},anon);
+            const active = claims(tokens.access_token);
+            if (active.role !== 'authenticated' || active.sub !== pending.sub ||
+                active.session_id !== pending.session_id || !tokens.refresh_token) return deny();
+            return Response.json({ok:true, access_token:tokens.access_token, refresh_token:tokens.refresh_token},{headers});
+        } catch { return deny(); }
+    };
+}
+if (typeof Deno !== 'undefined') Deno.serve(createHandler(name=>Deno.env.get(name)));

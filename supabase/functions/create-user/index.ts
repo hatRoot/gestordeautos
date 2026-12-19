@@ -28,7 +28,7 @@ export function createHandler(env: (key: string) => string | undefined, send = f
             if (!user.ok) return fail(401, 'Vuelve a iniciar sesión.');
             const actor = await user.json();
             if (!actor?.id) return fail(401, 'Sesión inválida.');
-            const owner = await api('/rest/v1/profiles?select=user_id,role,status&user_id=eq.' + encodeURIComponent(actor.id));
+            const owner = await api('/rest/v1/profiles?select=user_id,role,status&user_id=eq.' + encodeURIComponent(actor.id), 'GET', undefined, auth);
             if (!owner.ok) return fail(503, 'No se pudo consultar el perfil.');
             const [profile] = await owner.json();
             if (profile?.user_id !== actor.id || profile.role !== 'owner' || profile.status !== 'active') {
@@ -41,10 +41,10 @@ export function createHandler(env: (key: string) => string | undefined, send = f
             const password = input?.password;
             const role = input?.role;
             const code = clean(input?.partner_code).toUpperCase();
-            if (!roles.has(role) || full_name.length < 2 || full_name.length > 100 ||
+            if (full_name.toLowerCase() === "root" || !roles.has(role) || full_name.length < 2 || full_name.length > 100 ||
                 /[\x00-\x1f\x7f]/.test(full_name) || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-                typeof password !== 'string' || password.trim().length < 4 || password.length > 64) {
-                return fail(400, 'Revisa nombre, correo, rol y contraseña de 4 a 64 caracteres.');
+                typeof password !== 'string' || password.trim().length < 12 || password.length > 64) {
+                return fail(400, 'Revisa nombre, correo, rol y contraseña de 12 a 64 caracteres.');
             }
             let partner_id = null;
             if (['socio','cajero'].includes(role)) {
