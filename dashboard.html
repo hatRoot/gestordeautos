@@ -76,6 +76,7 @@
             gap: 16px;
             overflow-y: auto;
         }
+        .topbar[hidden] { display: none !important; }
         .topbar {
             display: flex;
             align-items: center;
@@ -491,8 +492,8 @@
         }
     </style>
     <link rel="stylesheet" href="dashboard-responsive.css">
-    <link rel="stylesheet" href="dashboard-settings.css">
-    <link rel="stylesheet" href="dashboard-theme.css?v=4">
+    <link rel="stylesheet" href="dashboard-settings.css?v=2">
+    <link rel="stylesheet" href="dashboard-theme.css?v=5">
     <style>
         html:not(.access-ready) body { visibility:hidden }
         @media print { .layout, #newFolioDialog { display:none !important } }
@@ -1574,26 +1575,15 @@
                 <div class="settings" id="settings">
                     <section id="settingsHome">
                         <h1>Configuración</h1>
-                        <div class="settings-group">
-                            <button id="showUsers" type="button" class="settings-row">
-                                <span class="settings-icon people"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="12" cy="11" r="5"/><circle cx="23" cy="12" r="4"/><path d="M2 26c0-5 4-9 10-9s10 4 10 9H2zm22 0a11 11 0 0 0-4-8c6-2 10 3 10 8z"/></svg></span>
-                                <span><b>Usuarios</b><small>Perfiles, roles y acceso</small></span><i class="settings-chevron"></i>
-                            </button>
-                            <label class="settings-row" for="settingsStart">
-                                <span class="settings-icon screen"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill-rule="evenodd" d="M5 5h22q3 0 3 3v13q0 3-3 3h-9v2h5v2H9v-2h5v-2H5q-3 0-3-3V8q0-3 3-3zm0 3v13h22V8z"/></svg></span>
-                                <span><b>Pantalla de inicio</b><small>En este navegador</small></span>
-                                <select id="settingsStart" aria-label="Pantalla de inicio"></select>
-                            </label>
-                        </div>
-                        <div class="settings-group">
-                            <div class="settings-row">
-                                <span class="settings-icon security"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill-rule="evenodd" d="M16 2 28 7v8c0 7-6 12-12 15C10 27 4 22 4 15V7zm0 4v20c5-3 9-7 9-12V9z"/></svg></span>
-                                <span><b id="cfgSessionEmail">Acceso privado</b><small id="cfgSessionRole">Administración del sistema</small></span>
-                                <a id="settingsLogin" href="login.html?admin=1">Iniciar sesión</a>
-                                <button id="btnCfgLogout" type="button" hidden>Cerrar sesión</button>
-                            </div>
-                        </div>
-                        <p id="startNotice" role="status"></p>
+                        <button id="showUsers" type="button" class="people">
+                            <svg viewBox="0 0 48 40" fill="currentColor" aria-hidden="true">
+                                <circle cx="17" cy="12" r="8"/>
+                                <circle cx="34" cy="14" r="6" opacity=".82"/>
+                                <path d="M2 34c0-7 7-12 15-12s15 5 15 12c0 2-1 3-3 3H5c-2 0-3-1-3-3Z"/>
+                                <path d="M29 23c8-3 17 2 17 10 0 2-1 3-3 3h-8c1-5-2-10-6-13Z" opacity=".82"/>
+                            </svg>
+                            <span>Usuarios</span>
+                        </button>
                     </section>
                     <section id="usersPane" hidden>
                         <button type="button" id="settingsBack">‹ Configuración</button>
@@ -1609,6 +1599,7 @@
                             <button class="settings-row" id="addUser" type="button"><span class="add-circle">+</span>Agregar usuario</button>
                         </div>
                         <p role="status" id="usersNotice"></p>
+                        <button id="btnCfgLogout" type="button" hidden>Cerrar sesión</button>
                     </section>
                     <dialog id="userSheet" aria-labelledby="sheetHeading">
                         <form id="cfgCreateUserForm" method="dialog">
@@ -2176,7 +2167,7 @@
             try {
                 for (const src of ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
                     'supabase-client.js?v=profiles-2', 'partners-service.js',
-                    'dashboard-access.js?v=access-8', 'dashboard-folios.js?v=3']) {
+                    'dashboard-access.js?v=access-9', 'dashboard-folios.js?v=3']) {
                     await new Promise((resolve, reject) => {
                         const script = document.createElement('script');
                         script.src = src;
@@ -2193,7 +2184,7 @@
             }
         })();
     </script>
-    <script src="dashboard-settings.js?v=3"></script>
+    <script src="dashboard-settings.js?v=4"></script>
     <script>
         (function () {
             const navDash = document.getElementById('navDashboard');
@@ -2209,9 +2200,10 @@
 
             function switchView(target) {
                 const wash = target === 'autolavado';
+                document.querySelector('.topbar').hidden = target === 'config';
                 document.querySelector('.topbar').classList.toggle('wash-view', wash);
                 const searchBox = document.querySelector('.search-box');
-                searchBox.inert = wash || documentsOnly;
+                searchBox.inert = wash || target === 'config' || documentsOnly;
                 searchBox.querySelector('input').disabled = searchBox.inert;
                 document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
                 viewDash.style.display = 'none';

@@ -192,8 +192,6 @@ body {
 #configView .settings-row { color: var(--text) !important; }
 #configView .settings-row + .settings-row::before { border-color: var(--line) !important; }
 #configView .settings .people { background: linear-gradient(135deg,#0891b2,#4f46e5) !important; }
-#configView .settings .screen { background: rgba(99,102,241,.2) !important; }
-#configView .settings .security { background: rgba(16,185,129,.18) !important; }
 #configView .settings :is(button,a) { color: #67e8f9 !important; }
 #configView .settings table { background: transparent !important; color: var(--text) !important; }
 #configView .settings th, #configView .settings td { border-color: var(--line) !important; }

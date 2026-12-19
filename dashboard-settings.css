@@ -30,19 +30,42 @@
 .settings-row > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere }
 .settings-row b { font-size:16px; font-weight: 600; letter-spacing: -.015em }
 .settings-row small { display:block; font-size:13px; color:#b2c2db; margin-top:2px }
-.settings-icon, .profile-avatar, #userAvatar, .add-circle {
+.profile-avatar, #userAvatar, .add-circle {
     width: 44px; height: 44px; border-radius: 12px; display:grid; place-items:center;
     box-shadow: inset 0 1px 1px #fff5, 0 3px 7px #0002; flex:none;
 }
-.settings-icon svg { width: 75%; fill: white }
-.settings .people { background:linear-gradient(#55bdff,#0868f2) }
-.settings .screen { background:linear-gradient(#b299ff,#6941e2) }
-.settings .security { background:linear-gradient(#46dec2,#059985) }
+#settingsHome {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    min-height: 55dvh;
+    gap: clamp(20px, 4vh, 36px);
+    text-align: center;
+}
+#settingsHome h1 { margin: 0 }
+#configView .settings #showUsers {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: clamp(112px, 16vw, 140px);
+    aspect-ratio: 1;
+    border-radius: 25%;
+    color: white !important;
+    font-weight: 600;
+    box-shadow: inset 0 1px 2px #ffffff80, inset 0 0 0 1px #ffffff24, 0 12px 32px #02061755;
+}
+#showUsers > svg { width: 48%; height: 44%; fill: currentColor }
+#showUsers:focus-visible { outline-offset: 5px }
+@media (prefers-reduced-motion: no-preference) {
+    #showUsers { transition: transform .22s ease-out }
+    #showUsers:active { transform: scale(.96) }
+}
 .settings-chevron { width:10px; height:10px; border:solid #93a8c6; border-width:2px 2px 0 0; transform:rotate(45deg); margin-right:4px }
 .settings select, .settings input { color: #eef5ff; font: inherit; background:transparent; border:0; min-width:0; padding:8px; border-radius:8px }
 .settings option { color:#fff; background:#142847 }
 .settings select { cursor:pointer }
-#settingsStart { max-width:42%; text-align:right; color:var(--blue) }
 #settingsBack { font-weight:500 }
 #addUser { min-height:62px; color:var(--blue); font-weight:600 }
 .add-circle { background:#137ef8; width:26px; height:26px; border-radius:50%; font:22px/1 system-ui; color:white }
@@ -76,8 +99,7 @@
     .settings .settings-row { padding:12px; gap:10px; min-height:72px; flex-wrap:wrap }
     .settings-row + .settings-row::before { left:60px }
     .settings-row b { font-size:15px }
-    .settings-icon, .profile-avatar { width:38px; height:38px }
-    #settingsStart { max-width:100%; width:calc(100% - 48px); margin-left:48px; text-align:left; padding:4px 0 }
+    .profile-avatar { width:38px; height:38px }
     #userSheet { padding:0 12px 12px }
     #userSheet label:not(#localActive) { flex-direction:column; align-items:stretch; gap:0; padding:9px 12px 4px; font-size:12px; color:#b2c2db }
     #userSheet label > :is(input,select):not([type=checkbox]) { width:100%; text-align:left; padding:6px 0; min-height:36px }

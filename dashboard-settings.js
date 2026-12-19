@@ -3,22 +3,11 @@
     const el = id => document.getElementById(id);
     const local = documentsOnly;
     if (local && !localAllowed) return;
-    const sections = {dashboard:'Dashboard', cotizador:'Cotizador Vehicular', remisiones:'Notas de Remisión',
-        autolavado:'Auto Lavado', config:'Configuración'};
-    const start = el('settingsStart');
-    for (const [key, label] of Object.entries(sections)) start.add(new Option(label,key));
-    try {
-        const saved = localStorage.getItem('gestoery.startView');
-        if (Object.hasOwn(sections, saved)) start.value = saved;
-    } catch { el('startNotice').textContent = 'Almacenamiento no disponible.'; }
-    start.onchange = () => {
-        try {
-            localStorage.setItem('gestoery.startView',start.value);
-            el('startNotice').textContent = 'Preferencia guardada en este navegador.';
-        } catch { el('startNotice').textContent = 'No se pudo guardar la preferencia.'; }
-    };
+    const sections = ['dashboard','cotizador','remisiones','autolavado','config'];
     const tab = new URLSearchParams(location.search).get('tab');
-    window.settingsStartView = Object.hasOwn(sections,tab) ? tab : start.value;
+    let saved;
+    try { saved = localStorage.getItem('gestoery.startView'); } catch {}
+    window.settingsStartView = [tab, saved].find(value => sections.includes(value)) || 'dashboard';
 
     const sheet = el('userSheet');
     const form = el('cfgCreateUserForm');
@@ -34,9 +23,6 @@
     function showOwner() {
         const user = localOwner.owner();
         if (!user || !localOwner.active(user)) return;
-        el('cfgSessionEmail').textContent = user.full_name;
-        el('cfgSessionRole').textContent = 'Propietario local';
-        el('settingsLogin').hidden = true;
         el('btnCfgLogout').hidden = false;
         el('btnCfgLogout').onclick = localOwner.logout;
         el('openProfile').textContent = 'Cerrar sesión';

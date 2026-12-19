@@ -230,9 +230,6 @@
                 return deny('No se pudo verificar el acceso administrativo.');
             }
             window.dashboardProfile = profile;
-            byId('cfgSessionEmail').textContent = session.user.email;
-            byId('cfgSessionRole').textContent = profile.role;
-            byId('settingsLogin').hidden = true;
             byId('btnCfgLogout').hidden = false;
             if (profile.role === 'owner') {
                 byId('showUsers').addEventListener('click', loadUsers);
