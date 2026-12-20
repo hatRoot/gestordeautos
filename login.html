@@ -1,522 +1,88 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Acceso Administrativo | Gestor de Autos</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <meta name="description" content="Portal de acceso seguro para gestión de trámites y liberaciones en módulo de Gestor de Autos.">
-    
-    <script src="local-owner.js"></script>
-    <script>
-        // Acceso temporal a documentos del navegador sin abrir una sesión administrativa.
-        const entry = new URLSearchParams(location.search);
-        const localLogin = entry.get('admin') !== '1' && !entry.has('redirect') && !location.hash;
-        if (localLogin && (!localOwner.owner() || localOwner.active(localOwner.owner()))) {
-            location.replace('dashboard.html');
-        }
-    </script>
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    
-    <!-- FontAwesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    
+    <title>Inicio de sesión | Gestor de Autos</title>
     <style>
-        :root {
-            --bg-color: #0b1120;
-            --card-bg: rgba(255, 255, 255, 0.96);
-            --primary: #2563eb;
-            --primary-hover: #1d4ed8;
-            --text-dark: #0f172a;
-            --text-muted: #64748b;
-            --border-color: #e2e8f0;
-            --mac-accent: #007aff;
-            --radius-lg: 16px;
-            --radius-md: 10px;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
-        }
-
+        * { box-sizing: border-box }
+        [hidden], #alertBox:empty { display: none !important }
         body {
-            background: linear-gradient(135deg, #0b1329 0%, #172554 50%, #1e1b4b 100%);
+            margin: 0;
             min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-            color: var(--text-dark);
-            position: relative;
-            overflow-x: hidden;
+            min-height: 100dvh;
+            display: grid;
+            place-items: center;
+            padding: 32px 22px;
+            color: #191b20;
+            background: #f4f6f9;
+            font: 16px/1.45 system-ui, sans-serif;
         }
-
-        .ambient-glow {
-            position: absolute;
-            width: min(450px, 100vw);
-            height: 450px;
-            background: radial-gradient(circle, rgba(37, 99, 235, 0.25) 0%, rgba(37, 99, 235, 0) 70%);
-            top: 20%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            z-index: 0;
-            pointer-events: none;
+        main { width: min(100%, 360px); min-width: 0 }
+        #loginPane, #recoveryPane {
+            padding: 28px;
+            border: 1px solid #e4e7ec;
+            border-radius: 16px;
+            background: #fff;
+            box-shadow: 0 12px 32px rgb(20 32 55 / 7%);
         }
-
-        .login-card {
-            position: relative;
-            z-index: 1;
-            width: 100%;
-            max-width: 420px;
-            background: var(--card-bg);
-            border-radius: var(--radius-lg);
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.2);
-            backdrop-filter: blur(16px);
-            padding: 38px 32px;
-            animation: fadeIn 0.35s ease-out;
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px) scale(0.98); }
-            to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-
-        .logo-area {
-            text-align: center;
-            margin-bottom: 24px;
-        }
-
-        .logo-badge {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 54px;
-            height: 54px;
-            background: linear-gradient(135deg, #1e40af, #3b82f6);
-            color: white;
-            border-radius: 14px;
-            font-size: 24px;
-            margin-bottom: 12px;
-            box-shadow: 0 8px 16px -4px rgba(37, 99, 235, 0.4);
-        }
-
-        .logo-area h1 {
-            font-size: 1.35rem;
-            font-weight: 700;
-            color: #0f172a;
-            letter-spacing: -0.02em;
-        }
-
-        .logo-area p {
-            font-size: 0.86rem;
-            color: var(--text-muted);
-            margin-top: 3px;
-        }
-
-        /* Selector de pestañas Iniciar Sesión / Registrarse */
-        .auth-tabs {
-            display: flex;
-            background: #f1f5f9;
-            padding: 3px;
-            border-radius: 8px;
-            margin-bottom: 20px;
-        }
-
-        .auth-tab {
-            flex: 1;
-            border: none;
-            background: transparent;
-            padding: 8px 12px;
-            font-size: 0.85rem;
-            font-weight: 600;
-            color: #64748b;
-            border-radius: 6px;
-            cursor: pointer;
-            transition: all 0.15s ease;
-        }
-
-        .auth-tab.active {
-            background: #ffffff;
-            color: #0f172a;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-        }
-
-        .form-group {
-            margin-bottom: 16px;
-        }
-
-        .form-group label {
+        h1 { margin: 0 0 26px; font-size: 27px; letter-spacing: -.035em; font-weight: 600 }
+        label { display: block; font-size: 15px; font-weight: 500 }
+        label span { color: #5b6270; font-weight: 400 }
+        input, button, select { font: inherit }
+        #recoveryPane select, input:not([type=checkbox]) {
             display: block;
-            font-size: 0.82rem;
-            font-weight: 500;
-            color: #64748b;
-            margin-bottom: 6px;
-            text-transform: lowercase;
-        }
-
-        .input-wrapper {
-            position: relative;
-            display: flex;
-            align-items: center;
-        }
-
-        .input-wrapper i {
-            position: absolute;
-            left: 14px;
-            color: #94a3b8;
-            font-size: 0.95rem;
-        }
-
-        .form-input {
             width: 100%;
-            padding: 12px 14px 12px 40px;
-            border: 1.5px solid var(--border-color);
-            border-radius: var(--radius-md);
-            font-size: 0.95rem;
-            color: #0f172a;
-            background: #f8fafc;
-            transition: all 0.2s ease;
-            outline: none;
+            margin: 7px 0 20px;
+            padding: 11px 13px;
+            border: 1px solid #afb5bf;
+            border-radius: 9px;
+            font-size: 16px;
         }
-
-        .form-input::placeholder {
-            color: #94a3b8;
-        }
-
-        .form-input:focus {
-            background: #ffffff;
-            border-color: var(--mac-accent);
-            box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.15);
-        }
-
-        #rememberRow[hidden] { display: none; }
-        .options-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            font-size: 0.82rem;
-            margin-bottom: 22px;
-            color: #64748b;
-        }
-
-        .checkbox-container {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            cursor: pointer;
-        }
-
-        .btn-submit {
-            width: 100%;
-            padding: 13px;
-            background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
-            border: none;
-            border-radius: var(--radius-md);
-            color: white;
-            font-size: 0.95rem;
-            font-weight: 600;
-            cursor: pointer;
-            box-shadow: 0 4px 12px rgba(29, 78, 216, 0.35);
-            transition: all 0.2s ease;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-        }
-
-        .btn-submit:hover {
-            background: linear-gradient(180deg, #2563eb 0%, #1e40af 100%);
-            transform: translateY(-1px);
-            box-shadow: 0 6px 16px rgba(29, 78, 216, 0.45);
-        }
-
-        .btn-submit:active {
-            transform: translateY(0);
-        }
-
-        .alert-msg {
-            padding: 10px 14px;
-            border-radius: 8px;
-            font-size: 0.84rem;
-            margin-bottom: 16px;
-            display: none;
-        }
-
-        .alert-msg.error {
-            background: #fef2f2;
-            color: #b91c1c;
-            border: 1px solid #fecaca;
-            display: block;
-        }
-
-        .alert-msg.success {
-            background: #ecfdf5;
-            color: #047857;
-            border: 1px solid #a7f3d0;
-            display: block;
-        }
-
-        .back-link {
-            text-align: center;
-            margin-top: 24px;
-        }
-
-        .back-link a {
-            color: #64748b;
-            text-decoration: none;
-            font-size: 0.85rem;
-            transition: color 0.2s;
-        }
-
-        .back-link a:hover {
-            color: #1e293b;
-        }
+        :focus-visible { outline: 2px solid #165cc5; outline-offset: 3px }
+        .options, .options label { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 14px }
+        .options { justify-content: space-between; margin: -6px 0 16px }
+        .options label { min-height: 44px; cursor: pointer }
+        input[type=checkbox] { width: 17px; height: 17px; margin: 0; accent-color: #165cc5 }
+        button, a { color: #1559b6; background: none; border: 0; padding: 0; cursor: pointer; min-height: 44px }
+        button[type=submit] { width: 100%; background: #175bc2; color: white; border-radius: 9px; min-height: 48px; font-weight: 600 }
+        button:disabled { opacity: .6; cursor: wait }
+        p, #alertBox { margin: 0 0 18px; font-size: 15px; overflow-wrap: anywhere }
+        #alertBox.error { color: #af1f29 }
+        #rootVerify a { display: inline-flex; align-items: center; font-size: 15px }
     </style>
+    <script defer src="local-owner.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script defer src="supabase-client.js?v=auth-4"></script>
+    <script defer src="root-login.js?v=2"></script>
+    <script defer src="login.js?v=1"></script>
+    <script defer src="recovery.js?v=1"></script>
 </head>
 <body>
-    <div class="ambient-glow"></div>
-
-    <div class="login-card">
-        <div class="logo-area">
-            <div class="logo-badge">
-                <i class="fas fa-shield-alt"></i>
-            </div>
-            <h1>Panel Administrativo</h1>
-            <p>Gestor de Autos • Sistema de Módulos</p>
-        </div>
-
-        <!-- Acceso exclusivo para usuarios autorizados (Admin y Socios) -->
-        <div class="auth-tabs" style="justify-content: center;">
-            <button type="button" class="auth-tab active" id="tabLogin" style="cursor: default;">Acceso Autorizado · Admin / Socio</button>
-        </div>
-
-        <div role="status" id="alertBox" class="alert-msg"></div>
-
-        <form id="loginForm" autocomplete="on">
-            <div class="form-group">
-                <label for="username">usuario</label>
-                <div class="input-wrapper">
-                    <i class="fas fa-envelope"></i>
-                    <input type="email" id="username" class="form-input" placeholder="tu-correo@ejemplo.com" required autofocus>
+    <main>
+        <div id="alertBox" role="status"></div>
+        <div id="loginPane">
+            <h1>Inicio de sesión</h1>
+            <form id="loginForm">
+                <label for="username">Usuario</label>
+                <input id="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+                <label for="password">Contraseña</label>
+                <input id="password" type="password" autocomplete="current-password" minlength="6" required>
+                <div class="options">
+                    <label><input type="checkbox" id="rememberMe">Recordar</label>
+                    <button type="button" id="recoverPassword">Recuperar contraseña</button>
                 </div>
-            </div>
-
-            <div class="form-group">
-                <label for="password">password</label>
-                <div class="input-wrapper">
-                    <i class="fas fa-lock"></i>
-                    <input type="password" id="password" class="form-input" placeholder="••••••••" required minlength="6">
-                </div>
-            </div>
-
-            <div class="options-row" id="rememberRow">
-                <label class="checkbox-container">
-                    <input type="checkbox" id="rememberMe" checked>
-                    <span>Recordar sesión</span>
-                </label>
-            </div>
-
-            <button type="submit" class="btn-submit" id="btnSubmit">
-                <span id="btnText">Iniciar Sesión</span>
-                <i class="fas fa-arrow-right"></i>
-            </button>
-        </form>
-
-        <form id="rootVerify" hidden>
-            <div class="form-group">
+                <button type="submit" id="btnSubmit">Iniciar sesión</button>
+            </form>
+            <form id="rootVerify" hidden>
                 <label for="rootCode">Código del correo</label>
-                <div class="input-wrapper">
-                    <i class="fas fa-envelope"></i>
-                    <input id="rootCode" class="form-input" inputmode="numeric" autocomplete="one-time-code"
-                           required pattern="[0-9]{6,10}" maxlength="10" placeholder="6 a 10 dígitos">
-                </div>
-            </div>
-            <button type="submit" class="btn-submit">Verificar código</button>
-            <div class="back-link"><a href="login.html?admin=1">Volver al inicio de sesión</a></div>
-        </form>
-
-        <div class="back-link" id="rootEntry" hidden><a href="login.html?admin=1">Acceso administrativo · root</a></div>
-        <div class="back-link">
-            <a href="/"><i class="fas fa-arrow-left"></i> Volver a la página principal</a>
+                <input id="rootCode" inputmode="numeric" autocomplete="one-time-code" required pattern="[0-9]{6,10}" maxlength="10">
+                <button type="submit">Verificar código</button>
+                <a href="login.html?admin=1">Volver al inicio de sesión</a>
+            </form>
         </div>
-    </div>
-
-    <!-- SDK de Supabase JS v2 -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <!-- Cliente de Supabase -->
-    <script src="supabase-client.js?v=profiles-2"></script>
-    <!-- Base de datos local (fallback/historial) -->
-    <script src="db.js"></script>
-    <script src="root-login.js"></script>
-    
-    <script>
-        const loginForm = document.getElementById('loginForm');
-        const alertBox = document.getElementById('alertBox');
-        const btnSubmit = document.getElementById('btnSubmit');
-
-        if (localLogin) {
-            document.getElementById('rootEntry').hidden = false;
-            const username = document.getElementById('username');
-            const password = document.getElementById('password');
-            username.type = 'text';
-            username.placeholder = 'Tu nombre de usuario';
-            username.autocomplete = 'username';
-            password.autocomplete = 'current-password';
-            password.minLength = 4;
-            document.querySelector('label[for=password]').textContent = 'Contraseña';
-            document.querySelector('label[for=username]').textContent = 'Usuario';
-            username.previousElementSibling.className = 'fas fa-user';
-            document.getElementById('tabLogin').textContent = 'Propietario de este navegador';
-            document.getElementById('rememberMe').checked = false;
-            loginForm.addEventListener('submit', async event => {
-                event.preventDefault();
-                if (btnSubmit.disabled) return;
-                btnSubmit.disabled = true;
-                try {
-                    if (await localOwner.login(username.value,password.value,document.getElementById('rememberMe').checked)) {
-                        location.replace('dashboard.html');
-                        return;
-                    }
-                    showAlert('Usuario o contraseña incorrectos.', 'error');
-                    password.select();
-                } catch {
-                    showAlert('No se pudo comprobar la cuenta local. Usa el navegador donde la creaste.', 'error');
-                }
-                btnSubmit.disabled = false;
-            });
-        } else {
-        function profileError(profile) {
-            if (profile?.error) return 'No pudimos consultar tus permisos. Intenta de nuevo en unos minutos.';
-            if (profile?.suspended) return 'Tu cuenta está suspendida. Contacta al administrador.';
-            if (profile?.profileMissing) return 'Tu cuenta no tiene un perfil asignado. Contacta al administrador.';
-            return 'Verifica tu perfil y sucursal con el administrador.';
-        }
-
-        function getSafeRedirectUrl(profile) {
-            if (profile.role === 'cajero') return 'canje.html';
-            const params = new URLSearchParams(window.location.search);
-            const raw = params.get('redirect');
-            if (!raw) return profile.role === 'gestor' ? 'gestoery-finalizar.html' : 'dashboard.html?admin=1';
-            try {
-                const parsed = new URL(raw, window.location.origin);
-                if (parsed.origin === window.location.origin) return parsed.href;
-            } catch (e) { /* noop */ }
-            return 'dashboard.html?admin=1';
-        }
-
-        if (entry.get('admin') === '1') setupRootLogin(loginForm, showAlert);
-
-        // Redirigir si ya existe sesión activa verificada
-        window.addEventListener('DOMContentLoaded', async () => {
-            try {
-                if (window.gaSupabase && window.gaSupabase.client) {
-                    const { data: { session } } = await window.gaSupabase.client.auth.getSession();
-                    if (session && session.user) {
-                        const profile = await window.gaSupabase.getProfile();
-                        if (!profile?.role || profile.role === 'unauthorized' || (profile.role === 'cajero' && (profile.status !== 'active' || !profile.partner_id))) {
-                            showAlert(profileError(profile), 'error');
-                            return;
-                        }
-                        localStorage.setItem('ga_active_session', JSON.stringify({
-                            user: profile?.full_name || session.user.email,
-                            email: session.user.email,
-                            role: profile.role,
-                            partner_id: profile?.partner_id || null,
-                            loginTime: Date.now(),
-                            auth: true
-                        }));
-                        window.location.href = getSafeRedirectUrl(profile);
-                    }
-                }
-            } catch (e) {
-                console.warn(e);
-            }
-        });
-
-        loginForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            
-            const email = document.getElementById('username').value.trim();
-            if (email.toLowerCase() === 'root') return;
-            const password = document.getElementById('password').value.trim();
-            const rememberMe = document.getElementById('rememberMe').checked;
-
-            if (!email || !password) {
-                showAlert('Por favor ingresa tu correo y contraseña.', 'error');
-                return;
-            }
-
-            btnSubmit.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Iniciando sesión...';
-            btnSubmit.disabled = true;
-
-            try {
-                if (!window.gaSupabase?.client) throw new Error('No hay conexión con Supabase.');
-                const { error } = await window.gaSupabase.login(email, password);
-                if (error) {
-                    if (error.message.includes('Email logins are disabled')) {
-                        throw new Error('El inicio por correo está deshabilitado en Supabase.');
-                    }
-                    if (error.message.includes('Email not confirmed')) {
-                        throw new Error('Tu correo requiere confirmación en Supabase.');
-                    }
-                    if (error.message.includes('Invalid login credentials')) {
-                        throw new Error('Credenciales incorrectas o usuario no dado de alta por el administrador.');
-                    }
-                    throw error;
-                }
-
-                const profile = await window.gaSupabase.getProfile();
-                if (!profile?.role || profile.role === 'unauthorized' || (profile.role === 'cajero' && (profile.status !== 'active' || !profile.partner_id))) {
-                    await window.gaSupabase.logout();
-                    throw new Error(profileError(profile));
-                }
-
-                // Guardar registro de acceso en la base de datos
-                if (window.appDB) {
-                    await window.appDB.registrarAcceso(email, `Rol: ${profile.role}`);
-                }
-
-                const sessionData = {
-                    user: profile?.full_name || email,
-                    email: email,
-                    role: profile.role,
-                    partner_id: profile?.partner_id || null,
-                    loginTime: Date.now(),
-                    auth: true
-                };
-
-                if (rememberMe) {
-                    localStorage.setItem('ga_active_session', JSON.stringify(sessionData));
-                } else {
-                    sessionStorage.setItem('ga_active_session', JSON.stringify(sessionData));
-                }
-
-                showAlert('Acceso autorizado. Entrando...', 'success');
-
-                setTimeout(() => {
-                    window.location.href = getSafeRedirectUrl(profile);
-                }, 300);
-
-            } catch (err) {
-                console.error(err);
-                showAlert(err.message || 'Error al autenticar con la base de datos.', 'error');
-                btnSubmit.innerHTML = '<span>Iniciar Sesión</span> <i class="fas fa-arrow-right"></i>';
-                btnSubmit.disabled = false;
-            }
-        });
-
-        }
-
-        function showAlert(msg, type) {
-            alertBox.textContent = msg;
-            alertBox.className = `alert-msg ${type}`;
-        }
-    </script>
+        <section id="recoveryPane" hidden></section>
+    </main>
 </body>
 </html>

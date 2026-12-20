@@ -22,11 +22,9 @@ async function test(){
     const uid=crypto.randomUUID(), sid=crypto.randomUUID(), email='test@example.org', password=crypto.randomUUID();
     const hook=()=>scalar("select public.root_token_hook($1)->'claims'->>'role'",[{user_id:uid,claims:{session_id:sid,email,role:'authenticated'}}]);
     await db.query('insert into auth.users values ($1,$2,now(),null)',[uid,email]);
-    await scalar('select private.install_root($1,$2,$3)',[uid,email,password]);
+    await scalar('select private.invite_root($1)',[email]);
+    assert.equal(await scalar('select count(*)::int from profiles'),0);
     assert.equal(await hook(),'root_pending');
-    await assert.rejects(run('delete from profiles'),/protegida/);
-    await assert.rejects(run("update profiles set role='admin'"),/protegida/);
-    await assert.rejects(run('delete from auth.users'));
     await run("set test.uid='"+uid+"'; set test.jwt='"+JSON.stringify({session_id:sid})+"'; set role authenticated");
     await assert.rejects(run('select * from private.root_account'));
     await assert.rejects(run("select check_root_login('invalid')"));
@@ -40,6 +38,11 @@ async function test(){
     assert.equal(await check(password),email);
     await run('reset role');
     assert.equal(await hook(),'authenticated');
+    assert.equal(await scalar('select role from profiles'),'owner');
+    await assert.rejects(run('delete from profiles'),/protegida/);
+    await assert.rejects(run("update profiles set role='admin'"),/protegida/);
+    await assert.rejects(run('delete from auth.users'));
+    await assert.rejects(run("update auth.users set email='other@example.org'"),/protegida/);
     await run('set role authenticated');
     assert.equal(await change(),true);
     await run('set role service_role');

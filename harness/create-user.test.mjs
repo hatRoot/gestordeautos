@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHandler } from '../supabase/functions/create-user/index.ts';
 
-const valid = {full_name:'Test User', email:'test@example.org', password:'test-pass-123', role:'cajero', partner_code:'al1'};
+const valid = {phone:'+525500000001',contacts_verified:true,full_name:'Test User', email:'test@example.org', password:'test-pass-123', role:'cajero', partner_code:'al1'};
 async function run({body=valid, role='owner', status='active', reject=false, invalid=false, branch=true}={}) {
     const calls = [];
     const handle = createHandler(name => name === 'SUPABASE_URL' ? 'https://test.invalid' : 'server-key', async (url, init) => {
@@ -24,7 +24,7 @@ async function run({body=valid, role='owner', status='active', reject=false, inv
 }
 
 test('JWT inválido, admin, propietario suspendido y entradas inválidas no crean cuentas',async () => {
-    for (const args of [{invalid:true},{role:'admin'},{status:'suspended'},{branch:false},
+    for (const args of [{body:{...valid,phone:''}},{body:{...valid,contacts_verified:false}},{invalid:true},{role:'admin'},{status:'suspended'},{branch:false},
         {body:{...valid,role:'owner',partner_code:''}},{body:{...valid,partner_code:''}},{body:{...valid,password:'a'.repeat(11)}},{body:{...valid,password:'a'.repeat(65)}}]) {
         const {calls,result} = await run(args);
         assert.equal(result.ok,false);
@@ -39,6 +39,8 @@ test('alta sin invitación, perfil con JWT original y auditoría sin contraseña
     assert.equal(calls[3].path,'/auth/v1/admin/users');
     assert.equal(calls[3].auth,'Bearer server-key');
     assert.equal(calls[3].body.email_confirm,true);
+    assert.equal(calls[3].body.phone,valid.phone);
+    assert.equal(calls[3].body.phone_confirm,true);
     assert.equal(calls[4].auth,'Bearer actor-jwt');
     assert.equal(calls[4].body.partner_id,'branch');
     assert.equal(calls[5].path,'/rest/v1/audit_logs');

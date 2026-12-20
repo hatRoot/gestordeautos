@@ -10,6 +10,7 @@ create table if not exists private.root_account (
     attempts int not null default 0,
     window_start timestamptz not null default now()
 );
+alter table private.root_account enable row level security;
 revoke all on private.root_account from public,anon,authenticated,service_role;
 
 -- No PostgREST role is granted for an unverified session.
@@ -79,6 +80,27 @@ begin
 end $$;
 revoke all on function private.install_root(uuid,text,text) from public,anon,authenticated,service_role;
 
+-- The first password is chosen by the mailbox owner. No owner privileges
+-- or usable password are created until Auth verifies the email code.
+alter table private.root_account add column if not exists awaiting_activation boolean not null default false;
+create or replace function private.invite_root(p_email text)
+returns void language plpgsql security invoker set search_path=pg_catalog,extensions as $$
+declare account uuid;
+begin
+    select id into strict account from auth.users
+    where lower(email)=lower(p_email) and email_confirmed_at is not null and deleted_at is null;
+    if current_user <> 'postgres' or exists(select from pg_roles where rolname='root_pending')
+       or exists(select from public.profiles where role='owner' or user_id=account)
+       or exists(select from auth.sessions where user_id=account)
+       or not exists(select from pg_policies where schemaname='public' and tablename='profiles'
+           and policyname='profiles_guard_delete' and permissive='RESTRICTIVE') then
+        raise exception 'Verifica cuenta, sesiones y políticas antes de activar root';
+    end if;
+    insert into private.root_account(uid,email,password_hash,awaiting_activation)
+        values(account,lower(p_email),'!',true);
+end $$;
+revoke all on function private.invite_root(text) from public,anon,authenticated,service_role;
+
 -- Both attempts and approvals are serialized. Only the Edge Function can call this RPC.
 create or replace function public.check_root_login(p_password text,p_session uuid default null)
 returns text language plpgsql security definer set search_path=pg_catalog,extensions as $$
@@ -91,11 +113,19 @@ begin
     elsif r.attempts >= 10 then return null;
     end if;
     update private.root_account set attempts=attempts+1;
-    if p_password is null or octet_length(p_password)>72 or crypt(p_password,r.password_hash) is distinct from r.password_hash
-        then return null; end if;
+    if p_password is null or length(btrim(p_password))<12 or octet_length(p_password)>72 then return null; end if;
+    if not r.awaiting_activation then
+        if crypt(p_password,r.password_hash) is distinct from r.password_hash then return null; end if;
+    end if;
     if p_session is not null then
         if not exists(select from auth.sessions where id=p_session and user_id=r.uid
             and created_at > now()-interval '2 minutes') then return null; end if;
+        if r.awaiting_activation then
+            insert into public.profiles(user_id,email,full_name,role,status)
+                values(r.uid,r.email,'root','owner','active');
+            update private.root_account set awaiting_activation=false,
+                password_hash=crypt(p_password,gen_salt('bf',12));
+        end if;
         update private.root_account set approved_session=p_session, attempts=0;
     end if;
     return r.email;

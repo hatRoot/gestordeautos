@@ -38,12 +38,16 @@ export function createHandler(env: (key: string) => string | undefined, send = f
             const clean = (v: unknown) => typeof v === 'string' ? v.trim() : '';
             const full_name = clean(input?.full_name);
             const email = clean(input?.email).toLowerCase();
+            const phone = clean(input?.phone);
+            if (input?.contacts_verified !== true || !/^\+[1-9]\d{7,14}$/.test(phone)) {
+                return fail(400, 'Verifica el correo y el teléfono con indicativo de país.');
+            }
             const password = input?.password;
             const role = input?.role;
             const code = clean(input?.partner_code).toUpperCase();
             if (full_name.toLowerCase() === "root" || !roles.has(role) || full_name.length < 2 || full_name.length > 100 ||
                 /[\x00-\x1f\x7f]/.test(full_name) || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-                typeof password !== 'string' || password.trim().length < 12 || password.length > 64) {
+                typeof password !== 'string' || password.trim().length < 12 || password.length > 64 || new TextEncoder().encode(password).length > 72) {
                 return fail(400, 'Revisa nombre, correo, rol y contraseña de 12 a 64 caracteres.');
             }
             let partner_id = null;
@@ -57,7 +61,7 @@ export function createHandler(env: (key: string) => string | undefined, send = f
             } else if (code) return fail(400, 'La sucursal solo aplica a socios y cajeros.');
 
             // Admin API creates a confirmed account without inviting it or replacing the caller session.
-            const created = await api('/auth/v1/admin/users', 'POST', {email,password,email_confirm:true});
+            const created = await api('/auth/v1/admin/users', 'POST', {email,phone,password,email_confirm:true,phone_confirm:true});
             if (!created.ok) {
                 if (created.status >= 500) return fail(503, 'Auth no está disponible.');
                 return fail(400, 'Revisa si el correo ya existe y si la contraseña cumple los requisitos.');

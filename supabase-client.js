@@ -6,43 +6,50 @@
 const SUPABASE_URL = 'https://evicohbaegbdtbifmzjs.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV2aWNvaGJhZWdiZHRiaWZtempzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjkzNjU5OTMsImV4cCI6MjA4NDk0MTk5M30.N7nXyCkMX_cs_SMbaTYDkTCX-F16JoJwZjefKTHxBPY';
 
-let supabaseClient = null;
+const sessionModeKey = 'gestoery.tabSession';
+let temporarySession = false;
+try { temporarySession = sessionStorage.getItem(sessionModeKey) === '1'; } catch {}
 
-try {
-    if (window.supabase && typeof window.supabase.createClient === 'function') {
-        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    }
-} catch (err) {
-    console.error('Error al inicializar cliente de Supabase:', err);
+// Keep the Auth client and its refresh lock shared across all private pages.
+const sessionStore = {
+    getItem(key) { return (temporarySession ? sessionStorage : localStorage).getItem(key); },
+    setItem(key, value) { (temporarySession ? sessionStorage : localStorage).setItem(key,value); },
+    removeItem(key) { (temporarySession ? sessionStorage : localStorage).removeItem(key); }
+};
+function createAuthClient() {
+    return window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        auth: {storage: sessionStore, detectSessionInUrl:false}
+    }) || null;
 }
+let supabaseClient = null;
+try { supabaseClient = createAuthClient(); } catch { /* Access remains unavailable. */ }
 
 window.gaSupabase = {
     client: supabaseClient,
     url: SUPABASE_URL,
     
+    async setRemember(remember) {
+        if (!this.client) throw new Error('Servicio no disponible');
+        const {data,error} = await this.client.auth.getSession();
+        if (error) throw error;
+        if (data.session) {
+            const result = await this.client.auth.signOut({scope:'local'});
+            if (result.error) throw result.error;
+        }
+        temporarySession = !remember;
+        if (temporarySession) sessionStorage.setItem(sessionModeKey,'1');
+        else sessionStorage.removeItem(sessionModeKey);
+    },
+
     // Iniciar Sesión con Correo y Contraseña
     async login(email, password) {
         if (!this.client && window.supabase) {
-            this.client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+            this.client = createAuthClient();
         }
         if (!this.client) {
-            return { data: { user: { email } }, error: null };
+            throw new Error('Servicio no disponible');
         }
         return await this.client.auth.signInWithPassword({
-            email: email,
-            password: password
-        });
-    },
-
-    // Registrar nuevo usuario
-    async signUp(email, password) {
-        if (!this.client && window.supabase) {
-            this.client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-        }
-        if (!this.client) {
-            throw new Error('Supabase no está disponible');
-        }
-        return await this.client.auth.signUp({
             email: email,
             password: password
         });
@@ -51,13 +58,13 @@ window.gaSupabase = {
     // Obtener sesión activa
     async getSession() {
         if (!this.client && window.supabase) {
-            this.client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+            this.client = createAuthClient();
         }
         if (this.client) {
             const { data } = await this.client.auth.getSession();
             return data?.session || null;
         }
-        return JSON.parse(localStorage.getItem('ga_active_session') || 'null');
+        return null;
     },
 
     // Obtener perfil y rol real desde Supabase (admin | partner)

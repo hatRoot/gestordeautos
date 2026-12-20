@@ -129,3 +129,5 @@
 #rootHint { color: #b2c2db }
 #rootSave { justify-self: start; font-weight: 600 }
 #rootNotice:empty { margin: 0 }
+#userSheet label#verifyContacts { flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; cursor: pointer }
+#userSheet #verifyContacts input { flex: none; width: 20px; height: 20px; accent-color: #087ee8 }

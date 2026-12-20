@@ -14,3 +14,9 @@ La tarjeta de Usuarios identifica al único propietario del sistema. Los perfile
 ## Pruebas locales
 
 Ejecutar `node --test harness/*.test.*` y `NODE_PATH=/tmp/ga-pg/node_modules node harness/root.cjs` con la instalación de PGlite indicada en harness/automation.cjs. Las pruebas no envían correo.
+
+## Primera activación por correo
+
+Como alternativa al instalador de terminal, una cuenta de Auth confirmada sin sesiones ni perfil previo puede recibir una reserva única mediante `private.invite_root` con el correo confirmado como parámetro. Ejecutarla como postgres después de comprobar el hook, la función desplegada y la restricción de altas públicas. El procedimiento reserva la identidad y bloquea cambios de correo. La primera contraseña se registra al verificar el código, dentro de la misma transacción que da de alta al propietario. Antes de esa verificación la reserva carece de permisos administrativos. Una segunda reserva falla. El correo debe tener acceso al servicio SMTP de Auth.
+
+La contraseña de la aplicación se cambia exclusivamente desde Usuarios. La recuperación común queda excluida por rol en la base y en el servidor. Una cuenta de propietario no obtiene acceso al panel mediante el flujo de contraseña de Auth. Solo la sesión verificada por root-login puede hacerlo.

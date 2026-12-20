@@ -1,0 +1,76 @@
+(() => {
+    'use strict';
+
+    const byId = id => document.getElementById(id);
+    const form = byId('loginForm');
+    const user = byId('username');
+    const secret = byId('password');
+    const remember = byId('rememberMe');
+    const submit = byId('btnSubmit');
+    const recover = byId('recoverPassword');
+    const local = new URLSearchParams(location.search).get('local') === '1';
+
+    window.showAlert = (message, type = '') => {
+        const box = byId('alertBox');
+        box.textContent = message;
+        box.className = type;
+    };
+
+    function destination(profile) {
+        if (profile.role === 'cajero' && profile.partner_id) return 'canje.html';
+        if (!['owner', 'admin', 'gestor'].includes(profile.role)) return null;
+        const target = new URLSearchParams(location.search).get('redirect') || '';
+        if (profile.role === 'owner' && target === 'dashboard.html?admin=1&tab=users') return target;
+        const match = /^\/?gestoery-finalizar\.html(?:\?folio=(PRO[0-9]{8}))?$/.exec(target);
+        if (match || profile.role === 'gestor') {
+            return 'gestoery-finalizar.html' + (match?.[1] ? '?folio=' + match[1] : '');
+        }
+        return 'dashboard.html?admin=1';
+    }
+
+    if (local) {
+        secret.minLength = 4;
+        recover.hidden = true;
+    } else {
+        setupRootLogin(form, window.showAlert, destination);
+    }
+
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const username = user.value.trim();
+        if (submit.disabled || (!local && username.toLowerCase() === 'root')) return;
+        submit.disabled = recover.disabled = true;
+        let signedIn = false;
+        const api = window.gaSupabase;
+
+        try {
+            if (local) {
+                if (await localOwner.login(username, secret.value, remember.checked)) {
+                    location.replace('dashboard.html');
+                } else window.showAlert('Usuario o contraseña incorrectos.', 'error');
+                return;
+            }
+
+            await api.setRemember(remember.checked);
+            if (!api.client) throw new Error();
+            const {data, error} = await api.login(username, secret.value);
+            if (error || !data?.session?.user?.id) {
+                window.showAlert('Usuario o contraseña incorrectos.', 'error');
+                return;
+            }
+
+            signedIn = true;
+            const profile = await api.getProfile();
+            const target = profile?.status === 'active' &&
+                profile.user_id === data.session.user.id && destination(profile);
+            if (!target) throw new Error();
+            location.replace(target);
+        } catch {
+            if (signedIn) await api.client.auth.signOut({scope: 'local'}).catch(() => {});
+            window.showAlert('No se pudo verificar el acceso. Intenta de nuevo.', 'error');
+        } finally {
+            secret.value = '';
+            submit.disabled = recover.disabled = false;
+        }
+    });
+})();

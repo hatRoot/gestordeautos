@@ -1,9 +1,10 @@
-function setupRootLogin(form, notify) {
+function setupRootLogin(form, notify, destination) {
     const user = document.getElementById('username');
     const secret = document.getElementById('password');
     const verify = document.getElementById('rootVerify');
     const code = document.getElementById('rootCode');
     const submit = document.getElementById('btnSubmit');
+    const recover = document.getElementById('recoverPassword');
     const confirm = verify.querySelector('button');
     const isRoot = () => user.value.trim().toLowerCase() === 'root';
     let password = '';
@@ -11,15 +12,8 @@ function setupRootLogin(form, notify) {
 
     user.type = 'text';
     user.pattern = '[Rr][Oo][Oo][Tt]|[^@\\s]+@[^@\\s]+';
-    user.placeholder = 'Correo electrónico o root';
-    user.autocomplete = 'username';
-    user.autocapitalize = 'none';
-    user.spellcheck = false;
-    user.labels[0].textContent = 'Correo electrónico o root';
-    secret.labels[0].textContent = 'Contraseña';
     function updateFields() {
         secret.minLength = isRoot() ? 12 : 6;
-        document.getElementById('rememberRow').hidden = isRoot();
     }
     user.addEventListener('input', updateFields);
     updateFields();
@@ -46,10 +40,11 @@ function setupRootLogin(form, notify) {
             notify('Usa al menos 12 caracteres para root.', 'error');
             return;
         }
-        submit.disabled = user.readOnly = secret.readOnly = true;
+        submit.disabled = recover.disabled = user.readOnly = secret.readOnly = true;
         password = secret.value;
         secret.value = '';
         try {
+            await window.gaSupabase.setRemember(document.getElementById('rememberMe').checked);
             await invoke({action: 'start', password});
             if (!password) return;
             form.hidden = true;
@@ -64,7 +59,7 @@ function setupRootLogin(form, notify) {
             reset();
             notify('No se pudo iniciar la verificación. Revisa tus datos e intenta de nuevo.', 'error');
         } finally {
-            submit.disabled = user.readOnly = secret.readOnly = false;
+            submit.disabled = recover.disabled = user.readOnly = secret.readOnly = false;
         }
     });
 
@@ -88,7 +83,7 @@ function setupRootLogin(form, notify) {
             const profile = await window.gaSupabase.getProfile();
             if (profile?.role !== 'owner' || profile.status !== 'active' ||
                 profile.user_id !== data.session.user.id) throw new Error();
-            location.replace('dashboard.html?admin=1');
+            location.replace(destination(profile));
         } catch {
             code.value = '';
             if (installing) {

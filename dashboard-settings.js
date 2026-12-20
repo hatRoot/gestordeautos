@@ -123,8 +123,7 @@
         const owner = window.dashboardProfile?.role === 'owner' && !window.dashboardProfile.legacyMode;
         el('addGroup').hidden = !local && !owner;
         el('userScope').textContent = local
-            ? (localOwner.owner() ? 'Solo el propietario puede entrar al panel local en este navegador.'
-                : 'Crea tu usuario de propietario. Usa el mismo navegador para volver a entrar.')
+            ? 'Los perfiles locales solo funcionan en este navegador. Para agregar usuarios del sistema, inicia sesión como root.'
             : owner ? 'Gestiona las cuentas y sus permisos.' : 'El alta requiere una cuenta de propietario con los permisos actualizados.';
         notice.textContent = '';
         if (local) draw();
@@ -135,6 +134,7 @@
         el('branchRow').hidden = fields.partner_code.disabled = !needed;
         fields.partner_code.required = needed;
     };
+    fields.email.oninput = fields.phone.oninput = () => { fields.contacts_verified.checked = false; };
     fields.full_name.oninput = () => { el('userAvatar').textContent = initials(fields.full_name.value); };
     function open(row) {
         editing = row?.id ?? null;
@@ -149,6 +149,8 @@
         el('sheetHeading').textContent = editing ? 'Editar usuario' : 'Nuevo usuario';
         el('userError').textContent = '';
         el('emailRow').hidden = fields.email.disabled = local;
+        el('phoneRow').hidden = fields.phone.disabled = local;
+        el('verifyContacts').hidden = fields.contacts_verified.disabled = local;
         fields.password.required = !row?.credential;
         fields.password.minLength = local ? 4 : 12;
         fields.password.placeholder = row?.credential ? 'Sin cambios' : 'Mínimo ' + fields.password.minLength + ' caracteres';
@@ -157,7 +159,7 @@
         el('sheetHint').textContent = local
             ? (isOwner ? 'Recuerda tu usuario y contraseña. El acceso solo funciona en este navegador y no tiene recuperación por correo.'
                 : 'Este perfil no concede acceso al sistema.')
-            : 'Se creará una cuenta en Supabase. El rol determina los permisos.';
+            : 'Incluye el indicativo internacional del teléfono. Para México usa +52 y los 10 dígitos del número.';
         if (row) {
             fields.full_name.value = row.full_name;
 
@@ -170,7 +172,21 @@
         sheet.showModal();
         fields.full_name.focus();
     }
-    el('addUser').onclick = () => open();
+    el('addUser').onclick = () => {
+        if (local) {
+            location.assign('login.html?admin=1&redirect=' + encodeURIComponent('dashboard.html?admin=1&tab=users'));
+            return;
+        }
+        open();
+    };
+    if (!local && tab === 'users') {
+        window.documentsReady.then(ready => {
+            if (!ready) return;
+            el('navConfig').click();
+            el('showUsers').click();
+            if (canChangeRoot()) open();
+        });
+    }
     el('cancelUser').onclick = () => sheet.close();
     sheet.oncancel = e => { if (saving) e.preventDefault(); };
     sheet.onclose = () => { fields.password.value = ''; };
@@ -185,7 +201,7 @@
     };
     form.onsubmit = async event => {
         event.preventDefault();
-        if (saving) return;
+        if (saving || (local && !editing)) return;
         const input = {full_name:fields.full_name.value.trim(),
             role:fields.role.value, partner_code:fields.partner_code.disabled ? '' : fields.partner_code.value.trim().toUpperCase()};
         const error = el('userError');
@@ -206,26 +222,34 @@
                 if (rows.some(r => r.id !== editing && localOwner.normalize(r.full_name) === localOwner.normalize(input.full_name))) {
                     error.textContent = 'Ese nombre de usuario ya está en uso.'; return;
                 }
-                const row = {...previous, ...input, id:editing || crypto.randomUUID(), enabled:fields.enabled.checked,
+                const row = {...previous, ...input, id:editing, enabled:fields.enabled.checked,
                     credential:credential || previous?.credential};
                 if (!row.credential) throw new Error();
                 if (row.role === 'owner') row.enabled = true;
-                if (editing) {
-                    const index = rows.findIndex(r => r.id === editing);
-                    if (index < 0) throw new Error();
-                    rows[index] = row;
-                } else rows.push(row);
+                const index = rows.findIndex(r => r.id === editing);
+                if (index < 0) throw new Error();
+                rows[index] = row;
                 localStorage.setItem(key,JSON.stringify(rows));
                 if (row.role === 'owner') {
                     localOwner.begin(row,false);
                     showOwner();
                 }
                 draw();
-                notice.textContent = editing ? 'Perfil local actualizado.' : 'Perfil local creado.';
+                notice.textContent = 'Perfil local actualizado.';
             } else {
                 if (window.dashboardProfile?.role !== 'owner' || window.dashboardProfile.legacyMode) return;
+                const phone = fields.phone.value.replace(/[\s().-]/g,'');
+                if (!/^\+[1-9]\d{7,14}$/.test(phone) || (phone.startsWith('+52') && phone.length !== 13)) {
+                    error.textContent = 'Escribe el teléfono con indicativo internacional. Para México usa +52 y 10 dígitos.';
+                    fields.phone.focus();
+                    return;
+                }
+                if (!fields.contacts_verified.checked) {
+                    error.textContent = 'Confirma el correo y el teléfono antes de guardar.';
+                    return;
+                }
                 const result = await window.gaSupabase.client.functions.invoke('create-user',
-                    {body:{...input,email:fields.email.value.trim().toLowerCase(),password:fields.password.value}});
+                    {body:{...input,phone,contacts_verified:true,email:fields.email.value.trim().toLowerCase(),password:fields.password.value}});
                 if (result.error || result.data?.ok !== true) {
                     const details = await result.error?.context?.json?.().catch(() => null);
                     error.textContent = details?.message || 'No se pudo confirmar el alta. Revisa las cuentas antes de reintentar.';
