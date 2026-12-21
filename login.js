@@ -33,15 +33,6 @@
         recover.hidden = true;
     } else {
         setupRootLogin(form, window.showAlert, destination);
-        // The remembered root session is already protected by the server's
-        // approved session_id. Reuse it instead of starting email OTP again.
-        window.gaSupabase.getSession().then(async session => {
-            if (!session?.user?.id) return;
-            const profile = await window.gaSupabase.getProfile();
-            if (profile?.user_id === session.user.id && profile.role === 'owner' && profile.status === 'active') {
-                location.replace(destination(profile));
-            }
-        }).catch(() => {});
     }
 
     form.addEventListener('submit', async event => {

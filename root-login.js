@@ -45,6 +45,21 @@ function setupRootLogin(form, notify, destination) {
         password = secret.value;
         secret.value = '';
         try {
+            const session = await window.gaSupabase.getSession();
+            if (session?.user?.id) {
+                const profile = await window.gaSupabase.getProfile();
+                if (profile?.user_id === session.user.id && profile.role === 'owner' && profile.status === 'active') {
+                    try {
+                        await invoke({action: 'resume', password});
+                    } catch {
+                        notify('No se pudo validar la contraseña de root. Revisa la contraseña e inténtalo de nuevo.', 'error');
+                        return;
+                    }
+                    password = '';
+                    location.replace(destination(profile));
+                    return;
+                }
+            }
             // Root keeps an account session across dashboard modules and tabs.
             await window.gaSupabase.setRemember(true);
             await invoke({action: 'start', password});

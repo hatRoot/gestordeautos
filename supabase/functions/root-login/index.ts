@@ -40,12 +40,28 @@ export function createHandler(env: (key:string)=>string|undefined, send=fetch) {
         }
         try {
             const {action,password,code} = await req.json();
-            if (!['start','verify'].includes(action) || typeof password !== 'string' ||
+            if (!['start','verify','resume'].includes(action) || typeof password !== 'string' ||
                 password.length < 4 || new TextEncoder().encode(password).length > 72 ||
                 (action === 'verify' && (typeof code !== 'string' || !/^\d{6,10}$/.test(code)))) return deny();
             const path = '/rest/v1/rpc/check_root_login';
             const email = await post(path,{p_password:password},service);
             if (!email || typeof email !== 'string') return deny();
+            if (action === 'resume') {
+                const authorization = req.headers.get('authorization') || '';
+                const bearer = /^Bearer\s+(\S+)$/i.exec(authorization)?.[1];
+                if (!bearer) return deny();
+                const current = await send(base + '/auth/v1/user', {
+                    method:'GET', redirect:'error', signal:AbortSignal.timeout(10000),
+                    headers:{apikey:anon, Authorization:'Bearer '+bearer}
+                });
+                if (!current.ok) return deny();
+                const user = await current.json();
+                const active = claims(bearer);
+                if (active.role !== 'authenticated' || !active.session_id || active.sub !== user?.id ||
+                    user.email?.toLowerCase() !== email) return deny();
+                const approved = await post(path,{p_password:password,p_session:active.session_id},service);
+                return Response.json({ok:approved === email},{headers});
+            }
             if (action === 'start') {
                 await post('/auth/v1/otp',{email,create_user:false},anon);
                 return Response.json({ok:true},{headers});
