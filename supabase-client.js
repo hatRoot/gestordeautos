@@ -30,6 +30,8 @@ window.gaSupabase = {
     
     async setRemember(remember) {
         if (!this.client) throw new Error('Servicio no disponible');
+        const desiredTemporary = !remember;
+        if (temporarySession === desiredTemporary) return;
         const {data,error} = await this.client.auth.getSession();
         if (error) throw error;
         if (data.session) {
