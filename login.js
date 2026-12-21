@@ -38,11 +38,7 @@
     form.addEventListener('submit', async event => {
         event.preventDefault();
         const username = user.value.trim();
-        if (submit.disabled || (!local && username.toLowerCase() === 'root')) return;
-        if (!local) {
-            window.showAlert('El acceso está limitado a root.', 'error');
-            return;
-        }
+        if (submit.disabled || username.toLowerCase() === 'root') return;
         submit.disabled = recover.disabled = true;
         let signedIn = false;
         const api = window.gaSupabase;
@@ -57,7 +53,7 @@
 
             await api.setRemember(remember.checked);
             if (!api.client) throw new Error();
-            const {data, error} = await api.login(username, secret.value);
+            const {data, error} = await api.login(username.toLowerCase() + '@accounts.gestor-autos.invalid', secret.value);
             if (error || !data?.session?.user?.id) {
                 window.showAlert('Usuario o contraseña incorrectos.', 'error');
                 return;

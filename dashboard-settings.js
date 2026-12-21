@@ -269,26 +269,30 @@
         event.preventDefault();
         if (el('saveNewUser').disabled || window.dashboardProfile?.role !== 'owner') return;
         const values = addForm.elements;
-        const phone = values.phone.value.replace(/[\s().-]/g,'');
+        const username = values.username.value.trim().toLowerCase();
         const password = values.password.value;
         el('addUserError').textContent = '';
-        if (!/^\+[1-9]\d{7,14}$/.test(phone) || phone.startsWith('+52') && phone.length !== 13) {
-            el('addUserError').textContent = 'Revisa el teléfono y su indicativo de país.';
-            values.phone.focus();
+        if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username)) {
+            el('addUserError').textContent = 'Usa de 3 a 32 caracteres: letras, números, punto, guion o guion bajo.';
+            values.username.focus();
             return;
         }
-        if (Array.from(password).length < 12 || password.length > 64 || new TextEncoder().encode(password).length > 72) {
-            el('addUserError').textContent = 'Usa una contraseña de 12 a 64 caracteres y máximo 72 bytes.';
+        if (password.length < 4 || new TextEncoder().encode(password).length > 72) {
+            el('addUserError').textContent = 'La contraseña debe tener al menos 4 caracteres y máximo 72 bytes.';
             values.password.focus();
+            return;
+        }
+        if (password !== values.password_confirm.value) {
+            el('addUserError').textContent = 'Las contraseñas no coinciden.';
+            values.password_confirm.focus();
             return;
         }
         const save = el('saveNewUser');
         save.disabled = true;
         try {
             const {data,error} = await window.gaSupabase.client.functions.invoke('create-user',{body:{
-                full_name:values.full_name.value.trim(),
-                email:values.email.value.trim().toLowerCase(),
-                phone,
+                username,
+                full_name:username,
                 password,
                 role:values.role.value,
                 partner_code:values.partner_code.disabled ? '' : values.partner_code.value.trim().toUpperCase(),

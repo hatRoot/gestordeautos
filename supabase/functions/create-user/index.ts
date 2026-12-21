@@ -36,19 +36,17 @@ export function createHandler(env: (key: string) => string | undefined, send = f
             }
             const input = await req.json().catch(() => null);
             const clean = (v: unknown) => typeof v === 'string' ? v.trim() : '';
-            const full_name = clean(input?.full_name);
-            const email = clean(input?.email).toLowerCase();
-            const phone = clean(input?.phone);
-            if (input?.contacts_verified !== true || !/^\+[1-9]\d{7,14}$/.test(phone)) {
-                return fail(400, 'Verifica el correo y el teléfono con indicativo de país.');
-            }
+            const username = clean(input?.username).toLowerCase();
+            const full_name = username;
+            // A private synthetic Auth email lets Supabase keep its password
+            // authentication while the application exposes username only.
+            const email = username + '@accounts.gestor-autos.invalid';
             const password = input?.password;
             const role = input?.role;
             const code = clean(input?.partner_code).toUpperCase();
-            if (full_name.toLowerCase() === "root" || !roles.has(role) || full_name.length < 2 || full_name.length > 100 ||
-                /[\x00-\x1f\x7f]/.test(full_name) || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-                typeof password !== 'string' || password.trim().length < 12 || password.length > 64 || new TextEncoder().encode(password).length > 72) {
-                return fail(400, 'Revisa nombre, correo, rol y contraseña de 12 a 64 caracteres.');
+            if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username) || username === 'root' || !roles.has(role) ||
+                typeof password !== 'string' || password.length < 4 || new TextEncoder().encode(password).length > 72) {
+                return fail(400, 'Revisa el usuario, rol y contraseña (mínimo 4 caracteres).');
             }
             let partner_id = null;
             if (['socio','cajero'].includes(role)) {
@@ -61,17 +59,17 @@ export function createHandler(env: (key: string) => string | undefined, send = f
             } else if (code) return fail(400, 'La sucursal solo aplica a socios y cajeros.');
 
             // Admin API creates a confirmed account without inviting it or replacing the caller session.
-            const created = await api('/auth/v1/admin/users', 'POST', {email,phone,password,email_confirm:true,phone_confirm:true});
+            const created = await api('/auth/v1/admin/users', 'POST', {email,password,email_confirm:true});
             if (!created.ok) {
                 if (created.status >= 500) return fail(503, 'Auth no está disponible.');
-                return fail(400, 'Revisa si el correo ya existe y si la contraseña cumple los requisitos.');
+                return fail(400, 'Revisa si el nombre de usuario ya existe y si la contraseña cumple los requisitos.');
             }
             const {id} = await created.json();
             if (!id) return fail(502, 'Verifica la cuenta en Auth antes de reintentar.');
             try {
                 // Use the owner's JWT so profile RLS rechecks authorization at insertion.
                 const saved = await api('/rest/v1/profiles', 'POST', {
-                    user_id:id, email, full_name, role, status:'active', partner_id, created_by:actor.id
+                    user_id:id, email, username, full_name, role, status:'active', partner_id, created_by:actor.id
                 }, auth);
                 if (!saved.ok) throw new Error();
             } catch {
