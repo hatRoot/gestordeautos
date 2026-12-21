@@ -194,10 +194,7 @@
     window.loadManagedUsers = loadUsers;
 
     function deny(text) {
-        const link = document.createElement('a');
-        link.href = 'login.html?admin=1';
-        link.textContent = 'Volver al inicio de sesión';
-        document.body.replaceChildren(text + ' ', link);
+        document.body.replaceChildren(text);
         document.documentElement.classList.add('access-ready');
         return false;
     }

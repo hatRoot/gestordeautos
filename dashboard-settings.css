@@ -163,7 +163,6 @@
 }
 .user-password button { color: var(--cyan); font-weight: 600 }
 .user-password [role=status] { min-height: 1.4em }
-#rootLogin { display: inline-flex; align-items: center; margin: 12px 4px; color: var(--cyan) }
 @media(max-width:700px) {
     .settings { margin-top: 4px; font-size: 14px }
     .settings h1 { font-size: 28px; margin: 18px 0 20px }

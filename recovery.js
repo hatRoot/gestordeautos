@@ -27,7 +27,7 @@
             <input id="recoveryPassword" type="password" autocomplete="new-password" required>
             <button type="submit">Guardar contraseña</button>
         </form>
-        <button type="button" id="recoveryBack">Volver al inicio de sesión</button>`;
+        <button type="button" id="recoveryBack">Volver</button>`;
 
     const start = byId('recoveryStart');
     const finish = byId('recoveryFinish');

@@ -373,7 +373,7 @@
             const profile = await api.getProfile();
             if (profile?.user_id !== session.user.id || profile.status !== 'active' || !['owner','admin','gestor'].includes(profile.role)) {
                 await client.auth.signOut({scope: 'local'});
-                document.body.replaceChildren('Acceso administrativo requerido. ', Object.assign(document.createElement('a'), {href: 'login.html?admin=1', textContent: 'Iniciar sesión'}));
+                document.body.replaceChildren('Acceso administrativo requerido.');
                 return;
             }
             if (profile.role === 'gestor') el('recovery').hidden = true;
@@ -423,7 +423,7 @@
                 findProspect(initial);
             } else el('folioInput').focus();
         } catch (error) {
-            say('lookupStatus', error?.message || 'No se pudo validar la sesión. Vuelve a iniciar sesión como administrador.', true);
+            say('lookupStatus', error?.message || 'No se pudo validar el acceso. Recarga la página para continuar.', true);
         }
     }
 

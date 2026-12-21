@@ -57,7 +57,7 @@
     <script defer src="supabase-client.js?v=auth-4"></script>
     <script defer src="root-login.js?v=2"></script>
     <script defer src="login.js?v=2"></script>
-    <script defer src="recovery.js?v=1"></script>
+    <script defer src="recovery.js?v=2"></script>
 </head>
 <body>
     <main>
@@ -79,7 +79,6 @@
                 <label for="rootCode">Código del correo</label>
                 <input id="rootCode" inputmode="numeric" autocomplete="one-time-code" required pattern="[0-9]{6,10}" maxlength="10">
                 <button type="submit">Verificar código</button>
-                <a href="login.html?admin=1">Volver al inicio de sesión</a>
             </form>
         </div>
         <section id="recoveryPane" hidden></section>

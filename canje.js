@@ -101,7 +101,7 @@
             if (!current(session)) return;
             if (!authorized(cashier) || cashier.user_id !== profile.user_id || cashier.partner_id !== profile.partner_id) {
                 scan.hidden = true;
-                return finish(session, 'danger', 'Acceso cambiado', 'Vuelve a iniciar sesión en la sucursal asignada.');
+                return finish(session, 'danger', 'Acceso cambiado', 'Actualiza la página para continuar en la sucursal asignada.');
             }
             // Una vez enviado el canje, cancelar la cámara no revierte el registro.
             if (second) {
@@ -173,7 +173,6 @@
         const {data, error} = await client.auth.getSession();
         if (error) throw error;
         if (!data.session?.user) {
-            byId('login').hidden = false;
             return show('info', 'Pase de lavado', 'Muestra el QR original al cajero. Abrir esta página no consume tu pase.');
         }
         logout.hidden = false;

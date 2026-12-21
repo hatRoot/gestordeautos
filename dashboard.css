@@ -1741,7 +1741,6 @@ body {
     .mac-undo-toast,
     .cot-actions-bar,
     .rem-subnav-bar,
-    #adminSecretBtn,
     #mobileCallBar {
         display: none !important;
         visibility: hidden !important;
