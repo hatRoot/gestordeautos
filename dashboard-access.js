@@ -3,11 +3,18 @@
     const byId = id => document.getElementById(id);
     const api = window.gaSupabase;
     const client = api?.client;
-    const users = byId('cfgUsersBody');
+    const users = byId('usersList');
     const leads = byId('autoLavadoBody');
 
     function message(body, text) {
         body.replaceChildren();
+        if (body === users) {
+            const note = document.createElement('div');
+            note.className = 'users-empty';
+            note.textContent = text;
+            body.append(note);
+            return;
+        }
         const cell = body.insertRow().insertCell();
         cell.colSpan = body === users ? 5 : 8;
         cell.textContent = text;
@@ -144,67 +151,20 @@
         }
     },30000);
 
-    async function changeProfile(user, patch) {
-        try {
-            const { data, error } = await client.from('profiles')
-                .update({ ...patch, updated_at: new Date().toISOString() })
-                .eq('user_id', user.user_id).eq('role', user.role).eq('status', user.status)
-                .select('user_id').single();
-            if (error || !data) throw new Error();
-            const audit = await client.from('audit_logs').insert({
-                actor_id: window.dashboardProfile.user_id,
-                actor_email: window.dashboardProfile.email,
-                action: patch.role ? 'update_role' : 'toggle_status',
-                target_table: 'profiles', target_id: user.user_id, details: patch
-            });
-            if (audit.error) alert('Cambio guardado. No se pudo registrar la auditoría.');
-        } catch {
-            alert('No se pudo confirmar el cambio. Revisa el estado actualizado del perfil.');
-        }
-        await loadUsers();
-    }
-
     async function loadUsers() {
         if (window.dashboardProfile?.role !== 'owner') return;
         message(users, 'Cargando usuarios…');
         try {
             const { data, error } = await client.from('profiles')
-                .select('user_id, full_name, email, role, status, partner_id')
+                .select('user_id, full_name, email, role, status, partner_id, created_at, updated_at, partners(name,code)')
                 .order('email', { ascending: true });
             if (error) throw error;
-            users.replaceChildren();
-            if (!data.length) message(users, 'No hay perfiles disponibles.');
-            for (const user of data) {
-                const suspended = user.status === 'suspended';
-                const row = addRow(users, [user.full_name, user.email, user.role,
-                    suspended ? 'Suspendido' : 'Activo', '—']);
-                if (user.role === 'owner' || user.user_id === window.dashboardProfile.user_id) continue;
-                const select = byId('cfgUserRole').cloneNode(true);
-                select.removeAttribute('id');
-                select.setAttribute('aria-label', 'Rol de ' + user.email);
-                if (user.role === 'partner') select.add(new Option('Socio (partner)', 'partner'));
-                select.value = user.role;
-                for (const option of select.options) {
-                    if (['socio', 'cajero'].includes(option.value) && !user.partner_id) option.disabled = true;
-                }
-                select.onchange = () => {
-                    select.disabled = true;
-                    changeProfile(user, { role: select.value });
-                };
-                row.cells[2].replaceChildren(select);
-                const toggle = document.createElement('button');
-                toggle.textContent = suspended ? 'Activar' : 'Suspender';
-                toggle.className = 'f-pill';
-                toggle.onclick = () => {
-                    toggle.disabled = true;
-                    changeProfile(user, { status: suspended ? 'active' : 'suspended' });
-                };
-                row.cells[4].replaceChildren(toggle);
-            }
+            window.renderUserList(data || []);
         } catch {
             message(users, 'No se pudieron cargar los perfiles. Revisa los permisos y la conexión.');
         }
     }
+    window.loadManagedUsers = loadUsers;
 
     function deny(text) {
         const link = document.createElement('a');
@@ -230,18 +190,9 @@
                 return deny('No se pudo verificar el acceso administrativo.');
             }
             window.dashboardProfile = profile;
-            byId('btnCfgLogout').hidden = false;
-            if (profile.role === 'owner') {
-                byId('showUsers').addEventListener('click', loadUsers);
-                byId('btnCfgRefreshUsers').onclick = loadUsers;
-            } else {
-                byId('btnCfgRefreshUsers').hidden = true;
-                message(users, 'Solo el propietario puede gestionar usuarios.');
+            if (profile.role !== 'owner') {
+                byId('showUsers').hidden = true;
             }
-            byId('btnCfgLogout').onclick = async () => {
-                await api.logout();
-                location.replace('login.html?admin=1');
-            };
             const refreshVisibleLeads = () => {
                 if (!document.hidden && byId('autoLavadoView').getClientRects().length) window.loadAutoLavadoLeads();
             };

@@ -8,3 +8,9 @@ verify_jwt = false
 
 [functions.recover-password]
 verify_jwt = false
+
+[functions.admin-set-user-password]
+verify_jwt = true
+
+[functions.admin-user-details]
+verify_jwt = true

@@ -492,7 +492,7 @@
         }
     </style>
     <link rel="stylesheet" href="dashboard-responsive.css">
-    <link rel="stylesheet" href="dashboard-settings.css?v=5">
+                    <link rel="stylesheet" href="dashboard-settings.css?v=6">
     <link rel="stylesheet" href="dashboard-theme.css?v=5">
     <style>
         html:not(.access-ready) body { visibility:hidden }
@@ -1604,67 +1604,26 @@
                     <section id="usersPane" hidden>
                         <button type="button" id="settingsBack">‹ Configuración</button>
                         <h1>Usuarios</h1>
-                        <section class="settings-group root-card" aria-labelledby="rootTitle">
-                            <div class="settings-row">
-                                <span class="profile-avatar" aria-hidden="true">
-                                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
-                                        <path d="M12 2 3 6v5c0 5 4 9 9 11 5-2 9-6 9-11V6Z"/>
-                                        <path d="m8 12 3 3 5-6"/>
-                                    </svg>
-                                </span>
-                                <span><b id="rootTitle">root</b><small>Superadministrador · Cuenta protegida</small></span>
-                            </div>
-                            <p id="rootState"></p>
-                            <a id="rootLogin" href="login.html?admin=1" hidden>Iniciar sesión como root</a>
-                            <form id="rootPasswordForm" method="post" hidden>
-                                <label for="rootPassword">Nueva contraseña</label>
-                                <input id="rootPassword" type="password" required minlength="12" maxlength="72" autocomplete="new-password" aria-describedby="rootHint">
-                                <small id="rootHint">Mínimo 12 caracteres y máximo 72 bytes.</small>
-                                <button id="rootSave" type="submit">Cambiar contraseña</button>
-                                <p id="rootNotice" role="status"></p>
-                            </form>
-                        </section>
-                        <p id="userScope"></p>
-                        <div class="settings-group" id="localUsers"></div>
-                        <div class="settings-group" id="serverUsers" hidden>
-                            <div class="settings-row"><b>Cuentas del sistema</b><button type="button" id="btnCfgRefreshUsers">Actualizar</button></div>
-                            <div class="user-table"><table><thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead>
-                            <tbody id="cfgUsersBody"></tbody></table></div>
-                        </div>
-                        <div class="settings-group" id="addGroup">
-                            <button class="settings-row" id="addUser" type="button"><span class="add-circle">+</span>Agregar usuario</button>
-                        </div>
-                        <p role="status" id="usersNotice"></p>
-                        <button id="btnCfgLogout" type="button" hidden>Cerrar sesión</button>
+                        <div class="settings-group" id="usersList" role="list" aria-label="Lista de usuarios"></div>
                     </section>
-                    <dialog id="userSheet" aria-labelledby="sheetHeading">
-                        <form id="cfgCreateUserForm" method="dialog">
-                            <header><button type="button" id="cancelUser">Cancelar</button><strong id="sheetHeading">Nuevo usuario</strong><button id="saveUser" type="submit">Guardar</button></header>
-                            <div id="userAvatar" aria-hidden="true">+</div>
-                            <div class="settings-group">
-                                <label>Nombre completo<input id="cfgUserName" name="full_name" required maxlength="100" placeholder="Nombre y apellidos" autocomplete="off"></label>
-                                <label hidden id="emailRow">Correo<input disabled id="cfgUserEmail" name="email" type="email" required maxlength="254" placeholder="nombre@ejemplo.com" autocomplete="off"></label>
-                                <label hidden id="phoneRow">Teléfono<input disabled id="cfgUserPhone" name="phone" type="tel" required maxlength="26" value="+52" placeholder="+52 55 1234 5678" autocomplete="off"></label>
-                                <label id="passwordRow">Contraseña<input name="password" type="password" autocomplete="new-password" minlength="4" maxlength="64" placeholder="Mínimo 4 caracteres" required></label>
-                                <label>Rol<select id="cfgUserRole" name="role">
-                                    <option value="gestor">Gestor de trámites</option>
-                                    <option value="ventas">Ventas</option>
-                                    <option value="supervisor">Supervisor</option>
-                                    <option value="contador">Contador</option>
-                                    <option value="socio">Socio comercial</option>
-                                    <option value="cajero">Cajero de autolavado</option>
-                                    <option value="cliente">Cliente</option>
-                                    <option value="admin">Administrador</option>
-                                </select></label>
-                                <label hidden id="branchRow">Sucursal<input name="partner_code" placeholder="Ej. AL1" maxlength="30" pattern="[a-zA-Z0-9_\-]+" disabled></label>
-                            </div>
-                            <label id="verifyContacts" hidden><input type="checkbox" name="contacts_verified" disabled required>Verifiqué el correo y el teléfono con el usuario</label>
-                            <label id="localActive" hidden>Perfil habilitado<input type="checkbox" name="enabled" role="switch" checked></label>
-                            <p id="sheetHint"></p>
-                            <p id="userError" role="alert"></p>
-                            <button id="deleteProfile" type="button" hidden>Eliminar perfil local</button>
+                    <section id="userDetailPane" hidden aria-labelledby="userDetailTitle">
+                        <button type="button" id="userDetailBack">‹ Usuarios</button>
+                        <h1 id="userDetailTitle">Usuario</h1>
+                        <div class="settings-group user-detail-card">
+                            <dl id="userAttributes"></dl>
+                            <h2>Rol y permisos</h2>
+                            <p id="userRoleDescription"></p>
+                            <ul id="userRoleFeatures"></ul>
+                        </div>
+                        <form id="userPasswordForm" class="settings-group user-password" hidden>
+                            <h2>Cambiar contraseña</h2>
+                            <label for="userNewPassword">Nueva contraseña</label>
+                            <input id="userNewPassword" type="password" autocomplete="new-password" minlength="12" maxlength="64" required>
+                            <button id="saveUserPassword" type="submit">Guardar contraseña</button>
+                            <p id="userPasswordNotice" role="status"></p>
                         </form>
-                    </dialog>
+                        <a id="rootLogin" href="login.html?admin=1" hidden>Iniciar sesión como root</a>
+                    </section>
                 </div>
             </div>
             <!-- VISTA: AUTO LAVADO (PROSPECTOS QR) -->
@@ -2205,7 +2164,7 @@
             try {
                 for (const src of ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
                     'supabase-client.js?v=auth-3', 'partners-service.js',
-                    'dashboard-access.js?v=access-9', 'dashboard-folios.js?v=3']) {
+                    'dashboard-access.js?v=access-10', 'dashboard-folios.js?v=3']) {
                     await new Promise((resolve, reject) => {
                         const script = document.createElement('script');
                         script.src = src;
@@ -2222,7 +2181,7 @@
             }
         })();
     </script>
-    <script src="dashboard-settings.js?v=7"></script>
+    <script src="dashboard-settings.js?v=8"></script>
     <script>
         (function () {
             const navDash = document.getElementById('navDashboard');
