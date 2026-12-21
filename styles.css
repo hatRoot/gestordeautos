@@ -1913,23 +1913,25 @@ ul {
     font-size: 0.875rem;
 }
 
-#adminAccessTrigger {
-    margin-top: 8px;
-    min-height: 32px;
-    padding: 5px 12px;
-    border: 1px solid #f59e0b;
-    border-radius: 7px;
-    color: #1f2937;
-    background: #f59e0b;
-    font: inherit;
-    font-size: 0.78rem;
-    font-weight: 600;
-    cursor: pointer;
+#adminSecretBtn {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    min-width: 9px;
+    min-height: 9px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: #f97316;
+    vertical-align: middle;
+    margin-top: 6px;
+    cursor: default;
+    opacity: 0.5;
+    transition: opacity 0.2s ease;
 }
 
-#adminAccessTrigger:focus-visible {
-    outline: 2px solid #fff;
-    outline-offset: 3px;
+@media (max-width: 1024px) {
+    #adminSecretBtn { display: none; }
 }
 
 /* Animations */
