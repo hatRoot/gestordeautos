@@ -13,7 +13,6 @@
     const list = el('usersList');
     const key = 'gestoery.localProfiles.v1';
     const descriptions = {
-        owner: 'Control total del sistema.',
         localOwner: 'Administra los perfiles guardados en este navegador.',
         admin: 'Administra usuarios, socios, operaciones y trámites.',
         supervisor: 'Asigna prospectos y supervisa resultados del equipo.',
@@ -26,7 +25,6 @@
         cliente: 'Consulta sus trámites y beneficios.'
     };
     const features = {
-        owner: ['Control total del sistema'],
         localOwner: ['Gestión local de perfiles','No concede acceso al sistema Supabase.'],
         admin: ['Administración de operaciones','Gestión de socios y empleados','Acceso a trámites y prospectos'],
         supervisor: ['Asignación de prospectos','Supervisión de resultados'],
@@ -113,6 +111,7 @@
         const localOwnerRole = options.mode === 'local' && role === 'owner' && !protectedRoot;
         el('usersPane').hidden = true;
         el('userDetailPane').hidden = false;
+        el('userRoleSection').hidden = protectedRoot;
         el('userDetailTitle').textContent = protectedRoot ? 'root' : user.full_name || user.email || 'Usuario';
         const attributes = el('userAttributes');
         attributes.replaceChildren();
