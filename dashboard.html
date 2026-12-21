@@ -1681,11 +1681,11 @@
             <label>Teléfono<input name="client_phone" required inputmode="numeric" pattern="[0-9]{10}" maxlength="10" autocomplete="tel"></label>
             <label>Trámite<input name="service_interest" required maxlength="120"></label>
             <label>Estado<select name="status" required>
-                <option value="generado">No contactado</option>
-                <option value="contactado">Contactado</option>
+                <option value="generado">Cotización</option>
                 <option value="en_proceso">En trámite</option>
-                <option value="no_concretado">No concretado</option>
-                <option value="concluido" disabled>Concluido · se finaliza desde el trámite</option>
+                <option value="no_concretado">No concluido</option>
+                <option value="contactado">Concretado</option>
+                <option value="concluido" disabled>Finalizado · cerrar desde Finalizar trámite</option>
             </select></label>
             <div class="wash-edit-actions">
                 <button type="button" class="act-btn" id="cancelWashLeadEdit">Cancelar</button>
@@ -2290,7 +2290,7 @@
                     body.replaceChildren();
                     for (const prospect of matches) {
                         const row = body.insertRow();
-                        const publicStatus = {generado:'No contactado',contactado:'Contactado',en_proceso:'En trámite',concluido:'Cliente',no_concretado:'No concretado'};
+                        const publicStatus = {generado:'Cotización',contactado:'Concretado',en_proceso:'En trámite',concluido:'Finalizado',no_concretado:'No concluido'};
                         const values = [prospect.prefolio || prospect.folio,prospect.client_folio || '—',publicProspectDate.format(new Date(prospect.created_at)),prospect.client_name,prospect.client_phone,prospect.service_interest,
                             publicStatus[prospect.status] || prospect.status];
                         values.forEach(value => { row.insertCell().textContent = value || '—'; });

@@ -95,10 +95,10 @@
             message(leads,query ? 'Sin coincidencias en el registro.' : 'Todavía no hay prospectos registrados.');
         }
         for (const r of visible) {
-            const phase = r.status === 'concluido' ? (r.redeemed_at ? 'Cliente · Pase canjeado' : 'Cliente') :
-                r.status === 'contactado' ? 'Contactado' :
+            const phase = r.status === 'concluido' ? (r.redeemed_at ? 'Finalizado · Pase canjeado' : 'Finalizado') :
+                r.status === 'contactado' ? 'Concretado' :
                 r.status === 'en_proceso' ? 'En trámite' :
-                r.status === 'no_concretado' ? 'No concretado' : 'No contactado';
+                r.status === 'no_concretado' ? 'No concluido' : 'Cotización';
             const pro = r.prefolio || r.folio;
             const clientFolio = r.folio !== pro ? r.folio : '—';
             const row = addRow(leads,[pro,clientFolio,stamp(r.created_at),r.client_name,r.client_phone,r.service_interest,phase]);
