@@ -226,11 +226,9 @@
 
     filters.forEach((button,i) => button.onclick = () => { filter = i; render(); });
     $('#navDashboard').addEventListener('click',refresh);
-    $('#openProfile').onclick = () => $('#navConfig').click();
     search.oninput = () => {
         if (search.disabled) return;
-        if (!$('#navDashboard').classList.contains('active')) $('#navDashboard').click();
-        render();
+        if ($('#navDashboard').classList.contains('active')) render();
     };
     document.addEventListener('keydown',event => {
         if (search.disabled) return;

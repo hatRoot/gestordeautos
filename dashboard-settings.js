@@ -41,6 +41,13 @@
 
     const cleanRole = role => role === 'owner' ? 'Superusuario' : role === 'admin' ? 'Usuario administrador' : 'Usuario estándar';
     const humanRole = role => ({owner:'Superusuario',admin:'Administrador',supervisor:'Supervisor',ventas:'Ventas',gestor:'Gestor de trámites',contador:'Contador',socio:'Socio comercial',partner:'Socio comercial',cajero:'Cajero',cliente:'Cliente'})[role] || 'Estándar';
+    const globalSearchInput = document.querySelector('.search-box input');
+    function filterUsers(value = globalSearchInput?.value || '') {
+        const query = String(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es-MX').trim();
+        list.querySelectorAll('.user-row').forEach(row => {
+            row.hidden = Boolean(query) && !row.dataset.searchText.includes(query);
+        });
+    }
 
     function userRow(user, options = {}) {
         const row = document.createElement('div');
@@ -54,6 +61,7 @@
         role.textContent = options.protected ? 'Superusuario' :
             options.mode === 'local' && user.role === 'owner' ? 'Usuario administrador' : cleanRole(user.role);
         identity.append(name,role);
+        row.dataset.searchText = [name.textContent,role.textContent,user.email,user.phone].filter(Boolean).join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es-MX');
         const info = document.createElement('button');
         info.type = 'button';
         info.className = 'user-info';
@@ -72,6 +80,7 @@
         others.sort((a,b) => (a.role === 'admin' ? -1 : 0) - (b.role === 'admin' ? -1 : 0) ||
             String(a.full_name || a.email).localeCompare(String(b.full_name || b.email),'es'));
         for (const user of others) list.append(userRow(user,{mode}));
+        filterUsers();
     }
 
     function readLocal() {
@@ -84,6 +93,7 @@
         catch { list.replaceChildren(); }
     }
     window.renderUserList = users => renderUsers(Array.isArray(users) ? users : [],'server');
+    globalSearchInput?.addEventListener('input',event => filterUsers(event.target.value));
 
     function addAttribute(label, value) {
         if (value === null || value === undefined || value === '') return;
@@ -302,13 +312,6 @@
         }
     };
 
-    if (local) {
-        const owner = localOwner.owner();
-        if (owner && localOwner.active(owner)) {
-            el('openProfile').textContent = 'Cerrar sesión';
-            el('openProfile').onclick = localOwner.logout;
-        }
-    }
     if (!local && params.get('tab') === 'users') {
         window.documentsReady.then(ready => {
             if (ready && window.dashboardProfile?.role === 'owner') {

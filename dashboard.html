@@ -80,7 +80,7 @@
         .topbar {
             display: flex;
             align-items: center;
-            justify-content: flex-end;
+            justify-content: flex-start;
             gap: 14px;
         }
         .search-box {
@@ -91,7 +91,8 @@
             border: 1px solid rgba(255, 255, 255, 0.12);
             border-radius: 10px;
             padding: 7px 12px;
-            width: 310px;
+            width: min(310px, 100%);
+            min-width: 0;
         }
         .search-box i { color: #94a3b8; font-size: 13px; }
         .search-box input {
@@ -537,7 +538,6 @@
                     <input type="text" placeholder="Buscar prefolio, folio o cliente…">
                     <kbd>⌘K</kbd>
                 </div>
-                <button type="button" class="admin-pill" id="openProfile">Mi cuenta</button>
             </div>
 
             <div id="dashboardView" style="display: flex; flex-direction: column; gap: 16px;">
@@ -1512,10 +1512,6 @@
                         <!-- Barra de Herramientas de Eliminación y Filtros -->
                         <div class="rem-toolbar">
                             <div class="rem-toolbar-left">
-                                <div class="rem-search-box">
-                                    <i class="fas fa-search"></i>
-                                    <input type="text" id="remSearchInput" class="mac-input" placeholder="Buscar por folio, cliente, serie o placas...">
-                                </div>
                                 <select id="remFilterStatus" class="mac-select" style="max-width: 170px;">
                                     <option value="todos">Todos los estatus</option>
                                     <option value="En proceso">En proceso</option>
@@ -2190,7 +2186,7 @@
             try {
                 for (const src of ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
                     'supabase-client.js?v=auth-3', 'partners-service.js',
-                    'dashboard-access.js?v=access-12', 'dashboard-folios.js?v=3']) {
+                    'dashboard-access.js?v=access-12', 'dashboard-folios.js?v=4']) {
                     await new Promise((resolve, reject) => {
                         const script = document.createElement('script');
                         script.src = src;
@@ -2207,7 +2203,7 @@
             }
         })();
     </script>
-    <script src="dashboard-settings.js?v=9"></script>
+    <script src="dashboard-settings.js?v=10"></script>
     <script>
         (function () {
             const navDash = document.getElementById('navDashboard');
@@ -2223,14 +2219,19 @@
 
             function switchView(target) {
                 const wash = target === 'autolavado';
-                document.querySelector('.topbar').hidden = target === 'config';
+                document.querySelector('.topbar').hidden = false;
                 document.querySelector('.topbar').classList.toggle('wash-view', wash);
                 const searchBox = document.querySelector('.search-box');
-                searchBox.inert = target === 'config' || (documentsOnly && !wash);
+                searchBox.inert = false;
                 searchBox.querySelector('input').disabled = searchBox.inert;
-                searchBox.querySelector('input').placeholder = wash
-                    ? 'Buscar folio, nombre o celular…'
-                    : 'Buscar prefolio, folio o cliente…';
+                const searchPlaceholders = {
+                    dashboard: 'Buscar folio, nombre o cliente…',
+                    cotizador: 'Buscar concepto en esta cotización…',
+                    remisiones: 'Buscar folio, cliente, serie o placas…',
+                    autolavado: 'Buscar folio, nombre o celular…',
+                    config: 'Buscar usuario por nombre o correo…'
+                };
+                searchBox.querySelector('input').placeholder = searchPlaceholders[target] || 'Buscar en el módulo…';
                 document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
                 viewDash.style.display = 'none';
                 viewCot.style.display = 'none';
@@ -2255,6 +2256,7 @@
                     navDash.classList.add('active');
                     viewDash.style.display = 'flex';
                 }
+                searchBox.querySelector('input').dispatchEvent(new Event('input', {bubbles:true}));
             }
             if (documentsOnly) {
                 if (!localAllowed) return;
@@ -2321,10 +2323,11 @@
                         cell.textContent = 'No se pudo cargar la lista.';
                     }
                 };
-                document.querySelector('.search-box input').addEventListener('input',renderPublicRows);
+                document.querySelector('.search-box input').addEventListener('input',() => {
+                    if (navAuto.classList.contains('active')) renderPublicRows();
+                });
                 window.loadPublicWashProspects = renderPublicProspects;
                 document.querySelector('.folio-range').style.display = 'none';
-                document.getElementById('openProfile').onclick = () => navCfg.click();
                 document.querySelectorAll('#exportFolios, .actions-row .act-blue, #dashboardView .f-pill')
                     .forEach(button => button.disabled = true);
                 document.getElementById('folioMessage').textContent = 'Estadísticas no disponibles en esta vista.';
@@ -2347,6 +2350,6 @@
 
         })();
     </script>
-    <script src="dashboard.js?v=documents-1"></script>
+    <script src="dashboard.js?v=documents-2"></script>
 </body>
 </html>

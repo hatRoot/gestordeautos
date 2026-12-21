@@ -1540,7 +1540,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const statRemPendientes = document.getElementById('statRemPendientes');
     const statRemLiquidadas = document.getElementById('statRemLiquidadas');
     const statRemMontoTotal = document.getElementById('statRemMontoTotal');
-    const remSearchInput = document.getElementById('remSearchInput');
+    const remSearchInput = document.querySelector('.search-box input');
     const remFilterStatus = document.getElementById('remFilterStatus');
     const btnRemEliminarSeleccionadas = document.getElementById('btnRemEliminarSeleccionadas');
     const btnRemVaciarTodo = document.getElementById('btnRemVaciarTodo');
@@ -3078,9 +3078,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     // Búsqueda y Filtro de Historial
-    if (remSearchInput) {
-        remSearchInput.addEventListener('input', () => renderRemisionesTable());
-    }
+    const globalDashboardSearch = document.querySelector('.search-box input');
+    globalDashboardSearch?.addEventListener('input', () => {
+        const query = globalDashboardSearch.value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es-MX').trim();
+        if (document.getElementById('navRemisiones')?.classList.contains('active')) renderRemisionesTable();
+        if (document.getElementById('navCotizador')?.classList.contains('active')) {
+            document.querySelectorAll('#conceptosBody tr').forEach(row => {
+                const values = [...row.querySelectorAll('input,textarea,select')].map(control => control.value);
+                const text = [row.textContent,...values].join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es-MX');
+                row.hidden = Boolean(query) && !text.includes(query);
+            });
+        }
+    });
     if (remFilterStatus) {
         remFilterStatus.addEventListener('change', () => renderRemisionesTable());
     }
