@@ -15,12 +15,21 @@ export function createHandler(env: (key:string)=>string|undefined, send=fetch) {
     return async (req:Request) => {
         if (req.method === 'OPTIONS') return new Response(null,{status:204,headers});
         const deny = () => Response.json({ok:false},{status:403,headers});
-        const base = env('SUPABASE_URL'), service = env('SUPABASE_SERVICE_ROLE_KEY'), anon = env('SUPABASE_ANON_KEY');
+        function defaultKey(name:string) {
+            try {
+                const keys = JSON.parse(env(name) || '{}');
+                return typeof keys.default === 'string' ? keys.default : undefined;
+            } catch { return undefined; }
+        }
+        const base = env('SUPABASE_URL');
+        const service = defaultKey('SUPABASE_SECRET_KEYS') || env('SUPABASE_SERVICE_ROLE_KEY');
+        const anon = defaultKey('SUPABASE_PUBLISHABLE_KEYS') || env('SUPABASE_ANON_KEY');
         if (!base || !service || !anon || req.method !== 'POST') return deny();
         async function post(path:string, body:object, key:string) {
+            const keyIsOpaque = key.startsWith('sb_secret_') || key.startsWith('sb_publishable_');
             const response = await send(base+path, {
                 method:'POST', redirect:'error', signal:AbortSignal.timeout(10000),
-                headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'},
+                headers:{apikey:key,...(keyIsOpaque ? {} : {Authorization:'Bearer '+key}),'Content-Type':'application/json'},
                 body:JSON.stringify(body)
             });
             if (!response.ok) throw new Error();
