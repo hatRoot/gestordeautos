@@ -20,7 +20,7 @@
         if (profile.role === 'cajero' && profile.partner_id) return 'canje.html';
         if (!['owner', 'admin', 'gestor'].includes(profile.role)) return null;
         const target = new URLSearchParams(location.search).get('redirect') || '';
-        if (profile.role === 'owner' && target === 'dashboard.html?admin=1&tab=users') return target;
+        if (profile.role === 'owner' && /^dashboard\.html\?admin=1&tab=users(?:&add=1)?$/.test(target)) return target;
         const match = /^\/?gestoery-finalizar\.html(?:\?folio=(PRO[0-9]{8}))?$/.exec(target);
         if (match || profile.role === 'gestor') {
             return 'gestoery-finalizar.html' + (match?.[1] ? '?folio=' + match[1] : '');

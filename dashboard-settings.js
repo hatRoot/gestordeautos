@@ -72,12 +72,6 @@
         others.sort((a,b) => (a.role === 'admin' ? -1 : 0) - (b.role === 'admin' ? -1 : 0) ||
             String(a.full_name || a.email).localeCompare(String(b.full_name || b.email),'es'));
         for (const user of others) list.append(userRow(user,{mode}));
-        if (!others.length && mode === 'local') {
-            const empty = document.createElement('div');
-            empty.className = 'users-empty';
-            empty.textContent = 'No hay más usuarios.';
-            list.append(empty);
-        }
     }
 
     function readLocal() {
@@ -238,7 +232,74 @@
         el('usersPane').hidden = false;
         if (local) drawLocal();
         else window.loadManagedUsers?.();
+        el('addUserButton').hidden = !local && window.dashboardProfile?.role !== 'owner';
         el('settingsBack').focus();
+    };
+
+    const addDialog = el('addUserDialog');
+    const addForm = el('addUserForm');
+    const addRole = el('newUserRole');
+    addRole.onchange = () => {
+        const needed = ['socio','cajero'].includes(addRole.value);
+        el('newUserBranchRow').hidden = !needed;
+        addForm.elements.partner_code.disabled = !needed;
+        addForm.elements.partner_code.required = needed;
+    };
+    el('addUserButton').onclick = () => {
+        if (local) {
+            const redirect = 'dashboard.html?admin=1&tab=users&add=1';
+            location.assign('login.html?admin=1&redirect=' + encodeURIComponent(redirect));
+            return;
+        }
+        addForm.reset();
+        addRole.onchange();
+        el('addUserError').textContent = '';
+        addDialog.showModal();
+        addForm.elements.full_name.focus();
+    };
+    el('cancelAddUser').onclick = () => addDialog.close();
+    addDialog.onclose = () => { addForm.reset(); el('saveNewUser').disabled = false; };
+    addForm.onsubmit = async event => {
+        event.preventDefault();
+        if (el('saveNewUser').disabled || window.dashboardProfile?.role !== 'owner') return;
+        const values = addForm.elements;
+        const phone = values.phone.value.replace(/[\s().-]/g,'');
+        const password = values.password.value;
+        el('addUserError').textContent = '';
+        if (!/^\+[1-9]\d{7,14}$/.test(phone) || phone.startsWith('+52') && phone.length !== 13) {
+            el('addUserError').textContent = 'Revisa el teléfono y su indicativo de país.';
+            values.phone.focus();
+            return;
+        }
+        if (Array.from(password).length < 12 || password.length > 64 || new TextEncoder().encode(password).length > 72) {
+            el('addUserError').textContent = 'Usa una contraseña de 12 a 64 caracteres y máximo 72 bytes.';
+            values.password.focus();
+            return;
+        }
+        const save = el('saveNewUser');
+        save.disabled = true;
+        try {
+            const {data,error} = await window.gaSupabase.client.functions.invoke('create-user',{body:{
+                full_name:values.full_name.value.trim(),
+                email:values.email.value.trim().toLowerCase(),
+                phone,
+                password,
+                role:values.role.value,
+                partner_code:values.partner_code.disabled ? '' : values.partner_code.value.trim().toUpperCase(),
+                contacts_verified:values.contacts_verified.checked
+            }});
+            if (error || data?.ok !== true) {
+                const details = await error?.context?.json?.().catch(() => null);
+                el('addUserError').textContent = details?.message || 'No se pudo agregar el usuario.';
+                return;
+            }
+            addDialog.close();
+            window.loadManagedUsers?.();
+        } catch {
+            el('addUserError').textContent = 'No se pudo agregar el usuario.';
+        } finally {
+            save.disabled = false;
+        }
     };
 
     if (local) {
@@ -253,6 +314,7 @@
             if (ready && window.dashboardProfile?.role === 'owner') {
                 el('navConfig').click();
                 el('showUsers').click();
+                if (params.get('add') === '1') el('addUserButton').click();
             }
         });
     }

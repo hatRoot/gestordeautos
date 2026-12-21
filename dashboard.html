@@ -492,7 +492,7 @@
         }
     </style>
     <link rel="stylesheet" href="dashboard-responsive.css">
-                    <link rel="stylesheet" href="dashboard-settings.css?v=6">
+                    <link rel="stylesheet" href="dashboard-settings.css?v=7">
     <link rel="stylesheet" href="dashboard-theme.css?v=5">
     <style>
         html:not(.access-ready) body { visibility:hidden }
@@ -1605,7 +1605,32 @@
                         <button type="button" id="settingsBack">‹ Configuración</button>
                         <h1>Usuarios</h1>
                         <div class="settings-group" id="usersList" role="list" aria-label="Lista de usuarios"></div>
+                        <button type="button" id="addUserButton">Agregar usuario</button>
                     </section>
+                    <dialog id="addUserDialog" aria-labelledby="addUserHeading">
+                        <form id="addUserForm">
+                            <header><button type="button" id="cancelAddUser">Cancelar</button><strong id="addUserHeading">Agregar usuario</strong><button id="saveNewUser" type="submit">Guardar</button></header>
+                            <label>Nombre completo<input name="full_name" required maxlength="100" autocomplete="name"></label>
+                            <label>Correo<input name="email" type="email" required maxlength="254" autocomplete="email"></label>
+                            <label>Teléfono<input name="phone" type="tel" required maxlength="26" value="+52" autocomplete="tel"></label>
+                            <label>Contraseña<input name="password" type="password" required minlength="12" maxlength="64" autocomplete="new-password"></label>
+                            <label>Rol<select name="role" id="newUserRole" required>
+                                <option value="admin">Usuario administrador</option>
+                                <optgroup label="Usuario estándar">
+                                    <option value="gestor">Gestor de trámites</option>
+                                    <option value="ventas">Ventas</option>
+                                    <option value="supervisor">Supervisor</option>
+                                    <option value="contador">Contador</option>
+                                    <option value="socio">Socio comercial</option>
+                                    <option value="cajero">Cajero de autolavado</option>
+                                    <option value="cliente">Cliente</option>
+                                </optgroup>
+                            </select></label>
+                            <label id="newUserBranchRow" hidden>Sucursal<input name="partner_code" maxlength="30" placeholder="Ej. AL1" disabled></label>
+                            <label class="add-user-confirm"><input name="contacts_verified" type="checkbox" required>Verifiqué el correo y el teléfono</label>
+                            <p id="addUserError" role="alert"></p>
+                        </form>
+                    </dialog>
                     <section id="userDetailPane" hidden aria-labelledby="userDetailTitle">
                         <button type="button" id="userDetailBack">‹ Usuarios</button>
                         <h1 id="userDetailTitle">Usuario</h1>
@@ -2182,7 +2207,7 @@
             }
         })();
     </script>
-    <script src="dashboard-settings.js?v=8"></script>
+    <script src="dashboard-settings.js?v=9"></script>
     <script>
         (function () {
             const navDash = document.getElementById('navDashboard');

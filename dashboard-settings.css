@@ -9,7 +9,7 @@
     --cyan: #48e0f2;
 }
 .settings [hidden] { display: none !important }
-.settings h1 { font-size: clamp(36px, 4.1vw, 64px); line-height: 1.05; letter-spacing: -.055em; margin: 38px 0 42px }
+.settings h1 { font-size: clamp(28px, 2.5vw, 40px); line-height: 1.1; letter-spacing: -.04em; margin: 22px 0 24px }
 .settings p { color: #b2c2db; margin: 10px 4px; overflow-wrap: anywhere }
 .settings button, .settings a { color: var(--blue); border: 0; background: none; cursor: pointer; font: inherit; text-decoration: none; min-height: 44px }
 .settings :focus-visible { outline: 2px solid #69b5ff; outline-offset: 3px }
@@ -25,7 +25,7 @@
 #settingsBack, #financesBack, #userDetailBack {
     min-height: 46px;
     color: var(--cyan);
-    font-size: clamp(18px, 2vw, 30px);
+    font-size: 17px;
     font-weight: 500;
     text-align: left;
 }
@@ -72,29 +72,71 @@
     align-items: center;
     justify-content: space-between;
     gap: 20px;
-    min-height: 96px;
-    padding: 18px 40px;
+    min-height: 72px;
+    padding: 14px 24px;
 }
-.user-row + .user-row::before { content: ""; position: absolute; top: 0; left: 40px; right: 40px; border-top: var(--line) }
+.user-row + .user-row::before { content: ""; position: absolute; top: 0; left: 24px; right: 24px; border-top: var(--line) }
 .user-row-protected { opacity: .43 }
 .user-identity { display: grid; gap: 3px; min-width: 0 }
-.user-identity b { overflow-wrap: anywhere; font-size: 24px; font-weight: 600; letter-spacing: -.02em }
-.user-identity small { color: #a8b7d0; font-size: 17px }
+.user-identity b { overflow-wrap: anywhere; font-size: 18px; font-weight: 600; letter-spacing: -.01em }
+.user-identity small { color: #a8b7d0; font-size: 14px }
 .user-info {
     display: grid;
     place-items: center;
     flex: none;
-    width: 44px;
-    height: 44px;
-    min-height: 44px !important;
+    width: 38px;
+    height: 38px;
+    min-height: 38px !important;
     border: 1px solid #aabbd344 !important;
     border-radius: 50%;
     color: #c1d4ee !important;
-    font-size: 22px !important;
+    font-size: 19px !important;
     font-weight: 500 !important;
 }
 .user-info:hover { background: #ffffff12 }
-.users-empty { padding: 24px 40px; color: #9baac1 }
+.users-empty { padding: 20px 24px; color: #9baac1 }
+#addUserButton {
+    min-height: 44px;
+    margin-top: 16px;
+    padding: 0 18px;
+    border: 1px solid #ffffff24;
+    border-radius: 11px;
+    color: var(--cyan);
+    background: #142744;
+    font-size: 15px;
+}
+#addUserButton:hover { background: #1a3458 }
+#addUserDialog {
+    width: min(520px, calc(100vw - 28px));
+    max-height: 92dvh;
+    overflow: auto;
+    margin: auto;
+    padding: 18px 22px 22px;
+    border: 1px solid #ffffff25;
+    border-radius: 22px;
+    color: #f5f7ff;
+    background: #0d1c35;
+    box-shadow: 0 32px 96px #0008;
+}
+#addUserDialog::backdrop { background: #010713aa; backdrop-filter: blur(6px) }
+#addUserForm { display: grid; gap: 12px }
+#addUserForm header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px }
+#addUserForm header strong { font-size: 18px }
+#addUserForm label:not(.add-user-confirm) { display: grid; gap: 5px; color: #bac8dc; font-size: 14px }
+#addUserForm input:not([type=checkbox]), #addUserForm select {
+    width: 100%;
+    min-height: 42px;
+    padding: 8px 10px;
+    border: 1px solid #ffffff28;
+    border-radius: 9px;
+    color: #f5f7ff;
+    background: #071326;
+    font: inherit;
+}
+#addUserForm option, #addUserForm optgroup { color: #fff; background: #142847 }
+#addUserForm .add-user-confirm { display: flex; align-items: center; gap: 10px; color: #bac8dc; font-size: 14px }
+#addUserForm .add-user-confirm input { width: 18px; height: 18px; accent-color: #48e0f2 }
+#addUserError { color: #ff969b; font-size: 14px; min-height: 1.4em }
 .user-detail-card { padding: 24px 40px 30px }
 #userAttributes { margin: 0 }
 .user-attribute { display: grid; grid-template-columns: minmax(140px, .75fr) 1.25fr; gap: 20px; padding: 16px 0; border-bottom: var(--line) }
@@ -124,15 +166,18 @@
 #rootLogin { display: inline-flex; align-items: center; margin: 12px 4px; color: var(--cyan) }
 @media(max-width:700px) {
     .settings { margin-top: 4px; font-size: 14px }
-    .settings h1 { font-size: clamp(36px, 10vw, 48px); margin: 24px 0 26px }
-    #settingsBack, #financesBack, #userDetailBack { font-size: 19px }
+    .settings h1 { font-size: 28px; margin: 18px 0 20px }
+    #settingsBack, #financesBack, #userDetailBack { font-size: 16px }
     .settings-group { border-radius: 22px }
-    .user-row { min-height: 76px; padding: 14px 18px; gap: 12px }
-    .user-row + .user-row::before { left: 18px; right: 18px }
-    .user-identity b { font-size: 18px }
-    .user-identity small { font-size: 14px }
-    .user-info { width: 40px; height: 40px; min-height: 40px !important }
-    .users-empty { padding: 20px 18px }
+    .user-row { min-height: 64px; padding: 12px 16px; gap: 12px }
+    .user-row + .user-row::before { left: 16px; right: 16px }
+    .user-identity b { font-size: 16px }
+    .user-identity small { font-size: 13px }
+    .user-info { width: 36px; height: 36px; min-height: 36px !important }
+    .users-empty { padding: 18px 16px }
+    #addUserButton { margin-top: 12px }
+    #addUserDialog { border-radius: 18px; padding: 14px 16px 18px }
+    #addUserForm { gap: 10px }
     .user-detail-card { padding: 12px 20px 22px }
     .user-attribute { grid-template-columns: 1fr; gap: 4px; padding: 12px 0 }
     .user-password { padding: 8px 20px 20px }
