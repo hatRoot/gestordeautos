@@ -32,7 +32,10 @@ export function createHandler(env: (key:string)=>string|undefined, send=fetch) {
                 headers:{apikey:key,...(keyIsOpaque ? {} : {Authorization:'Bearer '+key}),'Content-Type':'application/json'},
                 body:JSON.stringify(body)
             });
-            if (!response.ok) throw new Error();
+            if (!response.ok) {
+                console.error('root-login upstream rejected', path, response.status);
+                throw new Error('upstream rejected');
+            }
             return response.json();
         }
         try {
@@ -58,7 +61,12 @@ export function createHandler(env: (key:string)=>string|undefined, send=fetch) {
             if (active.role !== 'authenticated' || active.sub !== pending.sub ||
                 active.session_id !== pending.session_id || !tokens.refresh_token) return deny();
             return Response.json({ok:true, access_token:tokens.access_token, refresh_token:tokens.refresh_token},{headers});
-        } catch { return deny(); }
+        } catch (error) {
+            if (!(error instanceof Error) || error.message !== 'upstream rejected') {
+                console.error('root-login internal failure', error instanceof Error ? error.message : 'unknown');
+            }
+            return deny();
+        }
     };
 }
 if (typeof Deno !== 'undefined') Deno.serve(createHandler(name=>Deno.env.get(name)));
