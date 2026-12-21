@@ -13,7 +13,7 @@
     const list = el('usersList');
     const key = 'gestoery.localProfiles.v1';
     const descriptions = {
-        owner: 'Superusuario protegido con control total del sistema.',
+        owner: 'Control total del sistema.',
         localOwner: 'Administra los perfiles guardados en este navegador.',
         admin: 'Administra usuarios, socios, operaciones y trámites.',
         supervisor: 'Asigna prospectos y supervisa resultados del equipo.',
@@ -26,7 +26,7 @@
         cliente: 'Consulta sus trámites y beneficios.'
     };
     const features = {
-        owner: ['Control total del sistema','Cuenta protegida; solo lectura en esta pantalla.'],
+        owner: ['Control total del sistema'],
         localOwner: ['Gestión local de perfiles','No concede acceso al sistema Supabase.'],
         admin: ['Administración de operaciones','Gestión de socios y empleados','Acceso a trámites y prospectos'],
         supervisor: ['Asignación de prospectos','Supervisión de resultados'],
@@ -146,7 +146,6 @@
         el('userNewPassword').minLength = options.mode === 'local' ? 4 : 12;
         el('userNewPassword').autocomplete = 'new-password';
         el('userPasswordNotice').textContent = '';
-        el('rootLogin').hidden = !(protectedRoot && options.localRoot);
         el('userDetailBack').focus();
         if (options.mode !== 'local' && user.user_id && window.gaSupabase?.client) {
             const id = user.user_id;
