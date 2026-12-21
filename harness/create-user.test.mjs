@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHandler } from '../supabase/functions/create-user/index.ts';
 
-const valid = {phone:'+525500000001',contacts_verified:true,full_name:'Test User', email:'test@example.org', password:'test-pass-123', role:'cajero', partner_code:'al1'};
+const valid = {phone:'+525500000001',contacts_verified:true,full_name:'Test User', email:'test@example.org', password:'test-pass-123', role:'standard', partner_code:''};
 async function run({body=valid, role='owner', status='active', reject=false, invalid=false, branch=true}={}) {
     const calls = [];
     const handle = createHandler(name => name === 'SUPABASE_URL' ? 'https://test.invalid' : 'server-key', async (url, init) => {
@@ -24,8 +24,9 @@ async function run({body=valid, role='owner', status='active', reject=false, inv
 }
 
 test('JWT inválido, admin, propietario suspendido y entradas inválidas no crean cuentas',async () => {
-    for (const args of [{body:{...valid,phone:''}},{body:{...valid,contacts_verified:false}},{invalid:true},{role:'admin'},{status:'suspended'},{branch:false},
-        {body:{...valid,role:'owner',partner_code:''}},{body:{...valid,partner_code:''}},{body:{...valid,password:'a'.repeat(11)}},{body:{...valid,password:'a'.repeat(65)}}]) {
+    for (const args of [{body:{...valid,phone:''}},{body:{...valid,contacts_verified:false}},{invalid:true},{role:'admin'},{status:'suspended'},
+        {body:{...valid,role:'cajero',partner_code:'al1'}},
+        {body:{...valid,role:'owner',partner_code:''}},{body:{...valid,password:'a'.repeat(11)}},{body:{...valid,password:'a'.repeat(65)}}]) {
         const {calls,result} = await run(args);
         assert.equal(result.ok,false);
         assert.ok(calls.every(call => call.method === 'GET'));
@@ -36,14 +37,14 @@ test('alta sin invitación, perfil con JWT original y auditoría sin contraseña
     const {calls,result} = await run();
     assert.deepEqual(result,{ok:true});
     assert.equal(calls[0].auth,'Bearer actor-jwt');
-    assert.equal(calls[3].path,'/auth/v1/admin/users');
-    assert.equal(calls[3].auth,'Bearer server-key');
-    assert.equal(calls[3].body.email_confirm,true);
-    assert.equal(calls[3].body.phone,valid.phone);
-    assert.equal(calls[3].body.phone_confirm,true);
-    assert.equal(calls[4].auth,'Bearer actor-jwt');
-    assert.equal(calls[4].body.partner_id,'branch');
-    assert.equal(calls[5].path,'/rest/v1/audit_logs');
+    assert.equal(calls[2].path,'/auth/v1/admin/users');
+    assert.equal(calls[2].auth,'Bearer server-key');
+    assert.equal(calls[2].body.email_confirm,true);
+    assert.equal(calls[2].body.phone,valid.phone);
+    assert.equal(calls[2].body.phone_confirm,true);
+    assert.equal(calls[3].auth,'Bearer actor-jwt');
+    assert.equal(calls[3].body.partner_id,null);
+    assert.equal(calls[4].path,'/rest/v1/audit_logs');
     assert.ok(!JSON.stringify(calls.slice(4)).includes(valid.password));
 });
 

@@ -1,4 +1,4 @@
-const roles = new Set(['admin', 'supervisor', 'ventas', 'gestor', 'contador', 'socio', 'cajero', 'cliente']);
+const roles = new Set(['admin', 'standard']);
 const headers = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',

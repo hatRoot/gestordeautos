@@ -1601,15 +1601,7 @@
                             <label>Contraseña<input name="password" type="password" required minlength="12" maxlength="64" autocomplete="new-password"></label>
                             <label>Rol<select name="role" id="newUserRole" required>
                                 <option value="admin">Usuario administrador</option>
-                                <optgroup label="Usuario estándar">
-                                    <option value="gestor">Gestor de trámites</option>
-                                    <option value="ventas">Ventas</option>
-                                    <option value="supervisor">Supervisor</option>
-                                    <option value="contador">Contador</option>
-                                    <option value="socio">Socio comercial</option>
-                                    <option value="cajero">Cajero de autolavado</option>
-                                    <option value="cliente">Cliente</option>
-                                </optgroup>
+                                <option value="standard">Usuario estándar</option>
                             </select></label>
                             <label id="newUserBranchRow" hidden>Sucursal<input name="partner_code" maxlength="30" placeholder="Ej. AL1" disabled></label>
                             <label class="add-user-confirm"><input name="contacts_verified" type="checkbox" required>Verifiqué el correo y el teléfono</label>
@@ -2175,7 +2167,7 @@
             try {
                 for (const src of ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
                     'supabase-client.js?v=auth-3', 'partners-service.js',
-                    'dashboard-access.js?v=access-14', 'dashboard-folios.js?v=7']) {
+                    'dashboard-access.js?v=access-15', 'dashboard-folios.js?v=7']) {
                     await new Promise((resolve, reject) => {
                         const script = document.createElement('script');
                         script.src = src;
@@ -2207,6 +2199,9 @@
             const viewCfg = document.getElementById('configView');
 
             function switchView(target) {
+                const role = window.dashboardProfile?.role;
+                if (role === 'standard' && target !== 'dashboard') target = 'dashboard';
+                if (role === 'admin' && target === 'config') target = 'dashboard';
                 const wash = target === 'autolavado';
                 document.querySelector('.topbar').hidden = false;
                 document.querySelector('.topbar').classList.toggle('wash-view', wash);
@@ -2247,6 +2242,14 @@
                 }
                 searchBox.querySelector('input').dispatchEvent(new Event('input', {bubbles:true}));
             }
+            window.dashboardReady?.then(() => {
+                const role = window.dashboardProfile?.role;
+                if (role === 'standard') {
+                    [navCot, navRem, navAuto, navCfg].forEach(item => { if (item) item.closest('li').hidden = true; });
+                } else if (role === 'admin' && navCfg) {
+                    navCfg.closest('li').hidden = true;
+                }
+            });
             if (documentsOnly) {
                 if (!localAllowed) return;
                 if (publicAutoLavado) {

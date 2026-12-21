@@ -208,8 +208,9 @@
                 return false;
             }
             const profile = await api.getProfile();
+            const allowedDashboardRoles = new Set(['owner', 'admin', 'standard']);
             if (profile?.user_id !== session.user.id || profile.status !== 'active' ||
-                profile.role !== 'owner') {
+                !allowedDashboardRoles.has(profile.role)) {
                 if (!profile?.error) await client.auth.signOut({ scope: 'local' });
                 return deny('No se pudo verificar el acceso administrativo.');
             }

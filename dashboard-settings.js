@@ -36,7 +36,7 @@
     let selectedButton = null;
 
     const cleanRole = role => role === 'owner' ? 'Superusuario' : role === 'admin' ? 'Usuario administrador' : 'Usuario estándar';
-    const humanRole = role => ({owner:'Superusuario',admin:'Administrador',supervisor:'Supervisor',ventas:'Ventas',gestor:'Gestor de trámites',contador:'Contador',socio:'Socio comercial',partner:'Socio comercial',cajero:'Cajero',cliente:'Cliente'})[role] || 'Estándar';
+    const humanRole = role => ({owner:'Superusuario',admin:'Administrador',standard:'Estándar'})[role] || 'Estándar';
     const globalSearchInput = document.querySelector('.search-box input');
     function filterUsers(value = globalSearchInput?.value || '') {
         const query = String(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es-MX').trim();

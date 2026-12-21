@@ -22,7 +22,8 @@ INSERT INTO public.roles (id, level, name, description, permissions) VALUES
 ('contador', 5, 'Contador', 'Consulta ingresos, gastos, comisiones y pagos.', '{"view_commissions": true, "view_finances": true}'::jsonb),
 ('socio', 6, 'Socio Comercial', 'Consulta únicamente los resultados y comisiones de su establecimiento.', '{"view_own_partner": true, "view_own_commissions": true, "redeem_wash": true}'::jsonb),
 ('cajero', 7, 'Cajero de Autolavado', 'Valida folios y canjea lavados gratuitos en su sucursal.', '{"redeem_wash": true}'::jsonb),
-('cliente', 8, 'Cliente', 'Consulta exclusivamente su trámite y beneficios.', '{"view_own_ticket": true}'::jsonb)
+('cliente', 8, 'Cliente', 'Consulta exclusivamente su trámite y beneficios.', '{"view_own_ticket": true}'::jsonb),
+('standard', 9, 'Usuario estándar', 'Acceso base; los permisos de módulos se asignan por separado.', '{"view_dashboard": true}'::jsonb)
 ON CONFLICT (id) DO UPDATE SET
     level = EXCLUDED.level,
     name = EXCLUDED.name,
@@ -41,7 +42,7 @@ BEGIN
     ALTER TABLE public.profiles DROP CONSTRAINT IF EXISTS profiles_role_check;
     ALTER TABLE public.profiles
         ADD CONSTRAINT profiles_role_check
-        CHECK (role IN ('owner', 'admin', 'supervisor', 'ventas', 'gestor', 'contador', 'socio', 'cajero', 'cliente', 'partner'));
+        CHECK (role IN ('owner', 'admin', 'standard', 'supervisor', 'ventas', 'gestor', 'contador', 'socio', 'cajero', 'cliente', 'partner'));
 EXCEPTION WHEN OTHERS THEN
     NULL;
 END $$;
