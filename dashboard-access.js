@@ -17,7 +17,7 @@
             return;
         }
         const cell = body.insertRow().insertCell();
-        cell.colSpan = body === users ? 5 : 8;
+        cell.colSpan = body === users ? 5 : 9;
         cell.textContent = text;
     }
 
@@ -34,6 +34,7 @@
     let loading = false;
     let editingProspect = null;
     let washProspects = [];
+    const selectedWashLeadIds = new Set();
 
     async function updateProspect(r, fields) {
         const {error} = await client.rpc('admin_update_qr_prospect', {
@@ -88,11 +89,12 @@
         });
         const queue = matches.filter(r => !r.redeemed_at);
         const closed = matches.filter(r => r.redeemed_at).reverse();
+        const visible = [...queue,...closed];
         leads.replaceChildren();
         if (!matches.length) {
             message(leads,query ? 'Sin coincidencias en el registro.' : 'Todavía no hay prospectos registrados.');
         }
-        for (const r of [...queue,...closed]) {
+        for (const r of visible) {
             const phase = r.status === 'concluido' ? (r.redeemed_at ? 'Cliente · Pase canjeado' : 'Cliente') :
                 r.status === 'contactado' ? 'Contactado' :
                 r.status === 'en_proceso' ? 'En trámite' :
@@ -101,12 +103,14 @@
             const clientFolio = r.folio !== pro ? r.folio : '—';
             const row = addRow(leads,[pro,clientFolio,stamp(r.created_at),r.client_name,r.client_phone,r.service_interest,phase]);
             const actions = row.insertCell();
+            actions.className = 'wash-row-actions';
             const edit = document.createElement('button');
             edit.type = 'button';
-            edit.className = 'act-btn act-blue';
-            edit.textContent = 'Editar';
+            edit.className = 'wash-icon-button wash-edit-button';
+            edit.innerHTML = '<i class="fas fa-pen" aria-hidden="true"></i>';
+            edit.setAttribute('aria-label',`Editar folio ${pro}`);
             edit.disabled = r.status === 'concluido' || Boolean(r.redeemed_at);
-            edit.title = edit.disabled ? 'Los registros concluidos o canjeados se conservan.' : '';
+            edit.title = edit.disabled ? 'Los registros concluidos o canjeados se conservan.' : 'Editar';
             edit.onclick = () => {
                 editingProspect = r;
                 const form = byId('washLeadEditForm');
@@ -118,11 +122,11 @@
             };
             const remove = document.createElement('button');
             remove.type = 'button';
-            remove.className = 'act-btn';
-            remove.textContent = 'Eliminar';
-            remove.style.cssText = 'margin-left:6px;background:#fee2e2;color:#b91c1c';
+            remove.className = 'wash-icon-button wash-delete-button';
+            remove.innerHTML = '<i class="fas fa-trash-alt" aria-hidden="true"></i>';
+            remove.setAttribute('aria-label',`Eliminar folio ${pro}`);
             remove.disabled = Boolean(r.status === 'concluido' || r.commission_paid || r.concluded_at || r.redeemed_at);
-            remove.title = remove.disabled ? 'Los clientes concluidos, con comisión pagada o canje no se pueden borrar.' : '';
+            remove.title = remove.disabled ? 'Los clientes concluidos, con comisión pagada o canje no se pueden borrar.' : 'Eliminar';
             remove.onclick = async () => {
                 if (!confirm(`¿Eliminar el prospecto ${r.folio}? Esta acción no se puede deshacer.`)) return;
                 const {data,error} = await client.rpc('admin_delete_qr_prospects',{p_ids:[r.id]});
@@ -130,6 +134,21 @@
                 if (Number(data) !== 1) return alert('Se conservó porque está concluido, tiene comisión pagada o fue canjeado.');
                 await window.loadAutoLavadoLeads();
             };
+            const selectionCell = row.insertCell();
+            selectionCell.className = 'wash-row-select';
+            const select = document.createElement('input');
+            select.type = 'checkbox';
+            select.className = 'wash-row-checkbox';
+            select.dataset.folioId = r.id;
+            select.checked = selectedWashLeadIds.has(r.id);
+            select.disabled = remove.disabled;
+            select.title = select.disabled ? 'Este registro está protegido y no se puede eliminar.' : `Seleccionar folio ${pro}`;
+            select.setAttribute('aria-label',`Seleccionar folio ${pro}`);
+            select.addEventListener('change', () => {
+                if (select.checked) selectedWashLeadIds.add(r.id);
+                else selectedWashLeadIds.delete(r.id);
+                syncWashSelection(visible);
+            });
             actions.append(edit);
             if (!['concluido','no_concretado'].includes(r.status) && !r.redeemed_at && /^PRO[0-9]{8}$/.test(pro)) {
                 const finish = document.createElement('a');
@@ -140,7 +159,9 @@
                 actions.append(finish);
             }
             actions.append(remove);
+            selectionCell.append(select);
         }
+        syncWashSelection(visible);
         const active = washProspects.filter(r => r.status !== 'concluido').length;
         const completed = washProspects.filter(r => r.status === 'concluido').length;
         const redeemed = washProspects.filter(r => r.redeemed_at).length;
@@ -148,7 +169,53 @@
         byId('queueNotice').textContent = prefix + active + ' prospectos · ' + completed + ' clientes · ' + redeemed + (redeemed === 1 ? ' canjeado · ' : ' canjeados · ') + stamp(Date.now()) + ' CDMX';
     }
 
-    prospectSearch.addEventListener('input',renderProspects);
+    function syncWashSelection(visible) {
+        const eligibleVisible = visible.filter(r => !r.redeemed_at && r.status !== 'concluido' && !r.commission_paid && !r.concluded_at);
+        const selectedVisible = eligibleVisible.filter(r => selectedWashLeadIds.has(r.id)).length;
+        const selectAll = byId('selectAllWashLeads');
+        selectAll.checked = eligibleVisible.length > 0 && selectedVisible === eligibleVisible.length;
+        selectAll.indeterminate = selectedVisible > 0 && selectedVisible < eligibleVisible.length;
+        selectAll.disabled = eligibleVisible.length === 0;
+        const bulkDelete = byId('deleteSelectedWashLeads');
+        bulkDelete.disabled = selectedWashLeadIds.size === 0;
+        bulkDelete.querySelector('span').textContent = selectedWashLeadIds.size
+            ? `Eliminar seleccionados (${selectedWashLeadIds.size})` : 'Eliminar seleccionados';
+    }
+
+    byId('selectAllWashLeads').addEventListener('change', () => {
+        const visibleRows = [...leads.querySelectorAll('tr')];
+        for (const row of visibleRows) {
+            const checkbox = row.querySelector('.wash-row-checkbox');
+            if (!checkbox || checkbox.disabled) continue;
+            checkbox.checked = byId('selectAllWashLeads').checked;
+            if (checkbox.checked) selectedWashLeadIds.add(checkbox.dataset.folioId);
+            else selectedWashLeadIds.delete(checkbox.dataset.folioId);
+        }
+        const visible = [...leads.querySelectorAll('.wash-row-checkbox:not(:disabled)')].map(checkbox =>
+            washProspects.find(r => r.id === checkbox.dataset.folioId)).filter(Boolean);
+        syncWashSelection(visible);
+    });
+
+    byId('deleteSelectedWashLeads').addEventListener('click', async event => {
+        const selected = washProspects.filter(r => selectedWashLeadIds.has(r.id) && r.status !== 'concluido' &&
+            !r.commission_paid && !r.concluded_at && !r.redeemed_at);
+        if (!selected.length) return;
+        if (!confirm(`¿Eliminar ${selected.length} prospecto${selected.length === 1 ? '' : 's'} seleccionado${selected.length === 1 ? '' : 's'}? Esta acción no se puede deshacer.`)) return;
+        const button = event.currentTarget;
+        button.disabled = true;
+        try {
+            const {data,error} = await client.rpc('admin_delete_qr_prospects',{p_ids:selected.map(r => r.id)});
+            if (error) throw error;
+            if (Number(data) !== selected.length) alert(`Se eliminaron ${Number(data) || 0} de ${selected.length}. Los registros protegidos se conservaron.`);
+            selectedWashLeadIds.clear();
+            await window.loadAutoLavadoLeads();
+        } catch {
+            alert('No se pudieron eliminar los folios seleccionados. Revisa los permisos o el estado de los prospectos.');
+            button.disabled = false;
+        }
+    });
+
+    prospectSearch.addEventListener('input',() => { selectedWashLeadIds.clear(); renderProspects(); });
     window.loadAutoLavadoLeads = async function () {
         if (!await window.dashboardReady || loading) return;
         loading = true;
@@ -164,6 +231,9 @@
                 if (data.length < 500) break;
             }
             washProspects = rows.filter(r => r.partner_code === 'AL1');
+            for (const id of selectedWashLeadIds) {
+                if (!washProspects.some(r => r.id === id)) selectedWashLeadIds.delete(id);
+            }
             renderProspects();
         } catch {
             byId('queueNotice').textContent = 'No se pudo actualizar el registro. Revisa la conexión.';

@@ -211,10 +211,34 @@ body {
 #washLeadEditDialog label { color: var(--muted); display: grid; gap: 6px; }
 #washLeadEditDialog h2 { color: var(--text); letter-spacing: -.03em; }
 
+#autoLavadoView .table-head { gap: 14px; }
+#autoLavadoView .wash-table-tools { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; }
+#autoLavadoView #queueNotice { color: var(--muted); font-size: 12px; text-align: right; }
+#autoLavadoView .wash-row-actions { white-space: nowrap; }
+#autoLavadoView .wash-icon-button {
+    display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0;
+    border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,.045);
+    color: #a5f3fc; cursor: pointer; transition: background .16s ease, border-color .16s ease, opacity .16s ease;
+}
+#autoLavadoView .wash-icon-button:hover:not(:disabled) { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.2); }
+#autoLavadoView .wash-icon-button:focus-visible, #autoLavadoView input[type="checkbox"]:focus-visible { outline: 2px solid #67e8f9; outline-offset: 2px; }
+#autoLavadoView .wash-icon-button:disabled { opacity: .38; cursor: not-allowed; }
+#autoLavadoView .wash-delete-button, #autoLavadoView .wash-delete-selected { color: #fca5a5; }
+#autoLavadoView .wash-delete-selected { display: inline-flex; align-items: center; gap: 8px; width: auto; padding: 0 11px; font-size: 12px; }
+#autoLavadoView .wash-row-select, #autoLavadoView .wash-select-heading { width: 52px; text-align: center; }
+#autoLavadoView .wash-row-checkbox, #autoLavadoView #selectAllWashLeads {
+    width: 17px; height: 17px; margin: 0; accent-color: #06b6d4; vertical-align: middle; cursor: pointer;
+}
+#autoLavadoView .wash-row-checkbox:disabled { cursor: not-allowed; opacity: .4; }
+
 @media (max-width: 760px) {
     .kpi-card { min-height: 96px; }
     .chart-card, .table-card { border-radius: 13px !important; }
     .page-head h1 { font-size: 22px !important; }
+    #autoLavadoView .table-head { align-items: flex-start; flex-direction: column; }
+    #autoLavadoView .wash-table-tools { width: 100%; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; }
+    #autoLavadoView #queueNotice { text-align: left; }
+    #autoLavadoView .wash-delete-selected { min-height: 38px; }
 }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
