@@ -11,6 +11,7 @@
     const descriptions = {
         localOwner: 'Administra los perfiles guardados en este navegador.',
         admin: 'Administra usuarios, socios, operaciones y trámites.',
+        standard: 'Opera Autolavado y finaliza trámites para emitir la tarjeta QR del cliente.',
         supervisor: 'Asigna prospectos y supervisa resultados del equipo.',
         ventas: 'Atiende prospectos asignados y da seguimiento.',
         gestor: 'Procesa trámites y actualiza expedientes asignados.',
@@ -23,6 +24,7 @@
     const features = {
         localOwner: ['Gestión local de perfiles','No concede acceso al sistema Supabase.'],
         admin: ['Administración de operaciones','Gestión de socios y empleados','Acceso a trámites y prospectos'],
+        standard: ['Acceso al módulo de autolavado','Seleccionar y finalizar trámites','Emitir tarjeta QR de cliente','Sin permisos para editar o eliminar expedientes'],
         supervisor: ['Asignación de prospectos','Supervisión de resultados'],
         ventas: ['Atención de prospectos asignados','Seguimiento comercial'],
         gestor: ['Procesamiento de trámites','Actualización de expedientes'],

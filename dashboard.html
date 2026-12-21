@@ -2204,7 +2204,7 @@
 
             function switchView(target) {
                 const role = window.dashboardProfile?.role;
-                if (role === 'standard' && target !== 'dashboard') target = 'dashboard';
+                if (role === 'standard' && target !== 'autolavado') target = 'autolavado';
                 if (role === 'admin' && target === 'config') target = 'dashboard';
                 const wash = target === 'autolavado';
                 document.querySelector('.topbar').hidden = false;
@@ -2249,7 +2249,7 @@
             window.dashboardReady?.then(() => {
                 const role = window.dashboardProfile?.role;
                 if (role === 'standard') {
-                    [navCot, navRem, navAuto, navCfg].forEach(item => { if (item) item.closest('li').hidden = true; });
+                    [navDash, navCot, navRem, navCfg].forEach(item => { if (item) item.closest('li').hidden = true; });
                 } else if (role === 'admin' && navCfg) {
                     navCfg.closest('li').hidden = true;
                 }
@@ -2327,7 +2327,8 @@
                 const privateQueueCell = document.getElementById('autoLavadoBody').rows[0].cells[0];
                 privateQueueCell.colSpan = 7;
                 privateQueueCell.textContent = 'Cargando prospectos…';
-                switchView(publicAutoLavado ? 'autolavado' : window.settingsStartView);
+                const role = window.dashboardProfile?.role;
+                switchView(publicAutoLavado || role === 'standard' ? 'autolavado' : window.settingsStartView);
                 if (publicAutoLavado) renderPublicProspects();
                 document.documentElement.classList.add('access-ready');
             }

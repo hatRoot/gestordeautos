@@ -35,6 +35,7 @@
     let editingProspect = null;
     let washProspects = [];
     const selectedWashLeadIds = new Set();
+    const isStandard = () => window.dashboardProfile?.role === 'standard';
 
     async function updateProspect(r, fields) {
         const {error} = await client.rpc('admin_update_qr_prospect', {
@@ -141,15 +142,15 @@
             select.className = 'wash-row-checkbox';
             select.dataset.folioId = r.id;
             select.checked = selectedWashLeadIds.has(r.id);
-            select.disabled = remove.disabled;
-            select.title = select.disabled ? 'Este registro está protegido y no se puede eliminar.' : `Seleccionar folio ${pro}`;
+            select.disabled = isStandard() ? r.status === 'concluido' || Boolean(r.redeemed_at) : remove.disabled;
+            select.title = select.disabled ? 'Este registro ya está finalizado.' : `Seleccionar folio ${pro}`;
             select.setAttribute('aria-label',`Seleccionar folio ${pro}`);
             select.addEventListener('change', () => {
                 if (select.checked) selectedWashLeadIds.add(r.id);
                 else selectedWashLeadIds.delete(r.id);
                 syncWashSelection(visible);
             });
-            actions.append(edit);
+            if (!isStandard()) actions.append(edit);
             if (!['concluido','no_concretado'].includes(r.status) && !r.redeemed_at && /^PRO[0-9]{8}$/.test(pro)) {
                 const finish = document.createElement('a');
                 finish.className = 'act-btn act-finish-tramite';
@@ -158,7 +159,7 @@
                 finish.title = 'Abrir Spotlight para cerrar y emitir el pase';
                 actions.append(finish);
             }
-            actions.append(remove);
+            if (!isStandard()) actions.append(remove);
             selectionCell.append(select);
         }
         syncWashSelection(visible);
@@ -178,8 +179,9 @@
         selectAll.disabled = eligibleVisible.length === 0;
         const bulkDelete = byId('deleteSelectedWashLeads');
         bulkDelete.disabled = selectedWashLeadIds.size === 0;
-        bulkDelete.querySelector('span').textContent = selectedWashLeadIds.size
-            ? `Eliminar seleccionados (${selectedWashLeadIds.size})` : 'Eliminar seleccionados';
+        bulkDelete.querySelector('span').textContent = isStandard()
+            ? (selectedWashLeadIds.size ? `Finalizar seleccionado (${selectedWashLeadIds.size})` : 'Finalizar seleccionado')
+            : (selectedWashLeadIds.size ? `Eliminar seleccionados (${selectedWashLeadIds.size})` : 'Eliminar seleccionados');
     }
 
     byId('selectAllWashLeads').addEventListener('change', () => {
@@ -197,6 +199,13 @@
     });
 
     byId('deleteSelectedWashLeads').addEventListener('click', async event => {
+        if (isStandard()) {
+            const selected = washProspects.filter(r => selectedWashLeadIds.has(r.id) &&
+                r.folio === (r.prefolio || r.folio) && !['concluido','no_concretado'].includes(r.status) && !r.redeemed_at);
+            if (selected.length !== 1) return alert('Selecciona un solo prefólio disponible para finalizar.');
+            location.assign('gestoery-finalizar.html?folio=' + encodeURIComponent(selected[0].prefolio || selected[0].folio));
+            return;
+        }
         const selected = washProspects.filter(r => selectedWashLeadIds.has(r.id) && r.status !== 'concluido' &&
             !r.commission_paid && !r.concluded_at && !r.redeemed_at);
         if (!selected.length) return;
@@ -285,6 +294,14 @@
                 return deny('No se pudo verificar el acceso administrativo.');
             }
             window.dashboardProfile = profile;
+            if (profile.role === 'standard') {
+                const action = byId('deleteSelectedWashLeads');
+                action.hidden = false;
+                action.querySelector('i').className = 'fas fa-check';
+                action.querySelector('span').textContent = 'Finalizar seleccionado';
+                action.title = 'Abrir el cierre del folio seleccionado';
+                action.setAttribute('aria-label', 'Finalizar folio seleccionado');
+            }
             const refreshVisibleLeads = () => {
                 if (!document.hidden && byId('autoLavadoView').getClientRects().length) window.loadAutoLavadoLeads();
             };

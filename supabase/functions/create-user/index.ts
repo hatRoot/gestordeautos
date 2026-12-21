@@ -69,7 +69,9 @@ export function createHandler(env: (key: string) => string | undefined, send = f
             try {
                 // Use the owner's JWT so profile RLS rechecks authorization at insertion.
                 const saved = await api('/rest/v1/profiles', 'POST', {
-                    user_id:id, email, username, full_name, role, status:'active', partner_id, created_by:actor.id
+                    // Auth's unique synthetic email is the canonical username;
+                    // keep profiles compatible with projects before migration rollout.
+                    user_id:id, email, full_name, role, status:'active', partner_id, created_by:actor.id
                 }, auth);
                 if (!saved.ok) throw new Error();
             } catch {

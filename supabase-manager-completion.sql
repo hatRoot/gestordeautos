@@ -41,7 +41,7 @@ SET search_path = pg_catalog, pg_temp AS $$
     SELECT EXISTS (
         SELECT FROM public.profiles
         WHERE user_id = auth.uid() AND status = 'active'
-          AND role IN ('owner', 'admin', 'gestor')
+          AND role IN ('owner', 'admin', 'gestor', 'standard')
     );
 $$;
 REVOKE ALL ON FUNCTION private.can_finalize_wash() FROM PUBLIC, anon, authenticated, service_role;

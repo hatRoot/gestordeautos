@@ -371,12 +371,12 @@
             }
             currentUserId = session.user.id;
             const profile = await api.getProfile();
-            if (profile?.user_id !== session.user.id || profile.status !== 'active' || !['owner','admin','gestor'].includes(profile.role)) {
+            if (profile?.user_id !== session.user.id || profile.status !== 'active' || !['owner','admin','gestor','standard'].includes(profile.role)) {
                 await client.auth.signOut({scope: 'local'});
                 document.body.replaceChildren('Acceso administrativo requerido.');
                 return;
             }
-            if (profile.role === 'gestor') el('recovery').hidden = true;
+            if (['gestor','standard'].includes(profile.role)) el('recovery').hidden = true;
             client.auth.onAuthStateChange?.((event, sessionNow) => {
                 if (event === 'SIGNED_OUT' || (sessionNow && sessionNow.user.id !== currentUserId)) redirectToSignIn();
             });
