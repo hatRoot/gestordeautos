@@ -283,6 +283,47 @@
         }
         #autoLavadoView .table-card { overflow-x: auto; }
         #autoLavadoView table { min-width: 1080px; }
+        #autoLavadoView .prospect-spotlight {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: min(calc(100% - 32px), 680px);
+            min-height: 54px;
+            margin: 14px 16px;
+            padding: 0 15px;
+            border: 1px solid rgba(148,163,184,.23);
+            border-radius: 15px;
+            color: #67e8f9;
+            background: rgba(2,6,15,.58);
+            box-shadow: inset 0 1px rgba(255,255,255,.05), 0 9px 26px rgba(0,0,0,.16);
+            transition: border-color .16s ease, box-shadow .16s ease;
+        }
+        #autoLavadoView .prospect-spotlight:focus-within {
+            border-color: rgba(103,232,249,.65);
+            box-shadow: 0 0 0 3px rgba(34,211,238,.1), inset 0 1px rgba(255,255,255,.06);
+        }
+        #autoLavadoView .prospect-spotlight svg {
+            flex: none;
+            width: 21px;
+            height: 21px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.8;
+            stroke-linecap: round;
+        }
+        #autoLavadoView .prospect-spotlight input {
+            flex: 1;
+            width: 100%;
+            min-width: 0;
+            height: 50px;
+            border: 0;
+            outline: 0;
+            color: #f8fafc;
+            background: transparent;
+            font: inherit;
+            font-size: 16px;
+        }
+        #autoLavadoView .prospect-spotlight input::placeholder { color: #8392a8; }
         .table-head {
             padding: 14px 18px;
             display: flex;
@@ -291,6 +332,10 @@
             border-bottom: 1px solid rgba(255, 255, 255, 0.08);
         }
         .table-head h3 { font-size: 15px; font-weight: 700; color: #ffffff; }
+        @media (max-width: 760px) {
+            #autoLavadoView .prospect-spotlight { width: auto; min-height: 48px; margin: 10px; }
+            #autoLavadoView .prospect-spotlight input { height: 44px; font-size: 15px; }
+        }
         .filter-pills { display: flex; gap: 8px; }
         .f-pill {
             padding: 5px 12px;
@@ -1668,8 +1713,13 @@
 
                 <div class="table-card">
                     <div class="table-head">
-                        <h3>Fila de WhatsApp</h3><span id="queueNotice" role="status"></span>
+                        <h3>Registro de prospectos</h3><span id="queueNotice" role="status"></span>
                     </div>
+                    <label class="prospect-spotlight" for="prospectSearch">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 5 5"/></svg>
+                        <span class="sr-only">Buscar prospectos por folio, nombre o celular</span>
+                        <input id="prospectSearch" type="search" autocomplete="off" placeholder="Folio, nombre o celular">
+                    </label>
                     <table>
                         <thead>
                             <tr>
@@ -2190,7 +2240,7 @@
             try {
                 for (const src of ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
                     'supabase-client.js?v=auth-3', 'partners-service.js',
-                    'dashboard-access.js?v=access-10', 'dashboard-folios.js?v=3']) {
+                    'dashboard-access.js?v=access-11', 'dashboard-folios.js?v=3']) {
                     await new Promise((resolve, reject) => {
                         const script = document.createElement('script');
                         script.src = src;
@@ -2263,35 +2313,62 @@
                 viewAuto.querySelector('thead th:last-child').remove();
                 viewAuto.querySelector('.page-head a').remove();
                 viewAuto.querySelector('.page-head p').textContent = 'Registro de prospectos';
-                const renderPublicProspects = async () => {
+                let publicProspects = [];
+                const publicProspectDate = new Intl.DateTimeFormat('es-MX', {
+                    timeZone: 'America/Mexico_City', dateStyle: 'short', timeStyle: 'short'
+                });
+                const renderPublicRows = () => {
                     const body = document.getElementById('autoLavadoBody');
+                    const notice = document.getElementById('queueNotice');
+                    const input = document.getElementById('prospectSearch');
+                    const raw = input.value.trim();
+                    const query = raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es-MX');
+                    const digits = raw.replace(/\D/g, '');
+                    const phoneQueries = [digits];
+                    if (digits.startsWith('52') && digits.length > 10) phoneQueries.push(digits.slice(2));
+                    if (digits.length === 10) phoneQueries.push('52' + digits);
+                    const matches = publicProspects.filter(prospect => {
+                        if (!query) return true;
+                        const fields = [prospect.prefolio,prospect.client_folio,prospect.client_name,prospect.client_phone];
+                        const contains = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es-MX').includes(query);
+                        const phone = String(prospect.client_phone || '').replace(/\D/g,'');
+                        return fields.some(contains) || (/^[+\d\s().-]+$/.test(raw) && phoneQueries.some(value => value.length >= 3 && phone.includes(value)));
+                    });
+                    body.replaceChildren();
+                    for (const prospect of matches) {
+                        const row = body.insertRow();
+                        const publicStatus = {generado:'Prospecto',contactado:'Contactado',en_proceso:'En trámite',concluido:'Cliente',no_concretado:'No concretado'};
+                        const values = [prospect.prefolio || prospect.folio,prospect.client_folio || '—',publicProspectDate.format(new Date(prospect.created_at)),prospect.client_name,prospect.client_phone,prospect.service_interest,
+                            publicStatus[prospect.status] || prospect.status];
+                        values.forEach(value => { row.insertCell().textContent = value || '—'; });
+                    }
+                    if (!matches.length) {
+                        const row = body.insertRow();
+                        const cell = row.insertCell();
+                        cell.colSpan = 7;
+                        cell.textContent = query ? 'Sin coincidencias en el registro.' : 'No hay prospectos registrados.';
+                    }
+                    notice.textContent = query ? `${matches.length} coincidencias de ${publicProspects.length} registros` : `${publicProspects.length} registros`;
+                };
+                const renderPublicProspects = async () => {
                     const notice = document.getElementById('queueNotice');
                     try {
                         await window.documentsReady;
                         const {data, error} = await window.gaSupabase.client.rpc('list_public_wash_prospects');
                         if (error) throw error;
-                        body.replaceChildren();
-                        for (const prospect of data || []) {
-                            const row = body.insertRow();
-                            const publicStatus = {generado: 'Prospecto', contactado: 'Contactado',
-                                en_proceso: 'En trámite', concluido: 'Cliente', no_concretado: 'No concretado'};
-                            const values = [prospect.prefolio || prospect.folio, prospect.client_folio || '—', new Intl.DateTimeFormat('es-MX', {
-                                timeZone: 'America/Mexico_City', dateStyle: 'short', timeStyle: 'short'
-                            }).format(new Date(prospect.created_at)), prospect.client_name, prospect.client_phone,
-                                prospect.service_interest,
-                                publicStatus[prospect.status] || prospect.status];
-                            values.forEach(value => {
-                                const cell = row.insertCell();
-                                cell.textContent = value || '—';
-                            });
-                        }
-                        if (!body.rows.length) body.innerHTML = '<tr><td colspan="7">No hay prospectos registrados.</td></tr>';
-                        notice.textContent = `${data?.length ?? 0} registros`;
+                        publicProspects = data || [];
+                        renderPublicRows();
                     } catch {
                         notice.textContent = 'No se pudo cargar la lista. Revisa la conexión con Supabase.';
-                        body.innerHTML = '<tr><td colspan="7">No se pudo cargar la lista.</td></tr>';
+                        const body = document.getElementById('autoLavadoBody');
+                        body.replaceChildren();
+                        const row = body.insertRow();
+                        const cell = row.insertCell();
+                        cell.colSpan = 7;
+                        cell.textContent = 'No se pudo cargar la lista.';
                     }
                 };
+                document.getElementById('prospectSearch').addEventListener('input',renderPublicRows);
                 window.loadPublicWashProspects = renderPublicProspects;
                 document.querySelector('.folio-range').style.display = 'none';
                 document.getElementById('openProfile').onclick = () => navCfg.click();

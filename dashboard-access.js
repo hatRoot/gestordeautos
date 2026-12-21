@@ -5,6 +5,7 @@
     const client = api?.client;
     const users = byId('usersList');
     const leads = byId('autoLavadoBody');
+    const prospectSearch = byId('prospectSearch');
 
     function message(body, text) {
         body.replaceChildren();
@@ -32,6 +33,7 @@
     const stamp = iso => iso ? dateTime.format(new Date(iso)) : 'Pendiente';
     let loading = false;
     let editingProspect = null;
+    let washProspects = [];
 
     async function updateProspect(r, fields) {
         const {error} = await client.rpc('admin_update_qr_prospect', {
@@ -68,10 +70,88 @@
         }
     });
 
+    const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es-MX').trim();
+    const phoneDigits = value => String(value || '').replace(/\D/g,'');
+
+    function renderProspects() {
+        const raw = prospectSearch.value.trim();
+        const query = normalize(raw);
+        const phoneQuery = /^[+\d\s().-]+$/.test(raw) ? phoneDigits(raw) : '';
+        const phoneQueries = [phoneQuery];
+        if (phoneQuery.startsWith('52') && phoneQuery.length > 10) phoneQueries.push(phoneQuery.slice(2));
+        if (phoneQuery.length === 10) phoneQueries.push('52' + phoneQuery);
+        const matches = washProspects.filter(r => {
+            if (!query) return true;
+            const values = [r.prefolio,r.folio,r.client_name,r.client_phone];
+            return values.some(value => normalize(value).includes(query)) ||
+                phoneQueries.some(value => value.length >= 3 && phoneDigits(r.client_phone).includes(value));
+        });
+        const queue = matches.filter(r => !r.redeemed_at);
+        const closed = matches.filter(r => r.redeemed_at).reverse();
+        leads.replaceChildren();
+        if (!matches.length) {
+            message(leads,query ? 'Sin coincidencias en el registro.' : 'Todavía no hay prospectos registrados.');
+        }
+        for (const r of [...queue,...closed]) {
+            const phase = r.status === 'concluido' ? (r.redeemed_at ? 'Cliente · Pase canjeado' : 'Cliente') :
+                r.status === 'contactado' ? 'Contactado' :
+                r.status === 'en_proceso' ? 'En trámite' :
+                r.status === 'no_concretado' ? 'No concretado' : 'Prospecto';
+            const pro = r.prefolio || r.folio;
+            const clientFolio = r.folio !== pro ? r.folio : '—';
+            const row = addRow(leads,[pro,clientFolio,stamp(r.created_at),r.client_name,r.client_phone,r.service_interest,phase]);
+            const actions = row.insertCell();
+            const edit = document.createElement('button');
+            edit.type = 'button';
+            edit.className = 'act-btn act-blue';
+            edit.textContent = 'Editar';
+            edit.disabled = r.status === 'concluido' || Boolean(r.redeemed_at);
+            edit.title = edit.disabled ? 'Los registros concluidos o canjeados se conservan.' : '';
+            edit.onclick = () => {
+                editingProspect = r;
+                const form = byId('washLeadEditForm');
+                form.elements.client_name.value = r.client_name || '';
+                form.elements.client_phone.value = r.client_phone || '';
+                form.elements.service_interest.value = r.service_interest || '';
+                form.elements.status.value = r.status || 'generado';
+                byId('washLeadEditDialog').showModal();
+            };
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'act-btn';
+            remove.textContent = 'Eliminar';
+            remove.style.cssText = 'margin-left:6px;background:#fee2e2;color:#b91c1c';
+            remove.disabled = Boolean(r.status === 'concluido' || r.commission_paid || r.concluded_at || r.redeemed_at);
+            remove.title = remove.disabled ? 'Los clientes concluidos, con comisión pagada o canje no se pueden borrar.' : '';
+            remove.onclick = async () => {
+                if (!confirm(`¿Eliminar el prospecto ${r.folio}? Esta acción no se puede deshacer.`)) return;
+                const {data,error} = await client.rpc('admin_delete_qr_prospects',{p_ids:[r.id]});
+                if (error) return alert('No se pudo eliminar. Revisa los permisos o el estado del prospecto.');
+                if (Number(data) !== 1) return alert('Se conservó porque está concluido, tiene comisión pagada o fue canjeado.');
+                await window.loadAutoLavadoLeads();
+            };
+            actions.append(edit);
+            if (!['concluido','no_concretado'].includes(r.status) && !r.redeemed_at && /^PRO[0-9]{8}$/.test(pro)) {
+                const finish = document.createElement('a');
+                finish.className = 'act-btn act-finish-tramite';
+                finish.href = 'gestoery-finalizar.html?folio=' + encodeURIComponent(pro);
+                finish.textContent = 'Finalizar trámite';
+                finish.title = 'Abrir Spotlight para cerrar y emitir el pase';
+                actions.append(finish);
+            }
+            actions.append(remove);
+        }
+        const active = washProspects.filter(r => r.status !== 'concluido').length;
+        const completed = washProspects.filter(r => r.status === 'concluido').length;
+        const redeemed = washProspects.filter(r => r.redeemed_at).length;
+        const prefix = query ? `${matches.length} coincidencias de ${washProspects.length} · ` : '';
+        byId('queueNotice').textContent = prefix + active + ' prospectos · ' + completed + ' clientes · ' + redeemed + (redeemed === 1 ? ' canjeado · ' : ' canjeados · ') + stamp(Date.now()) + ' CDMX';
+    }
+
+    prospectSearch.addEventListener('input',renderProspects);
     window.loadAutoLavadoLeads = async function () {
         if (!await window.dashboardReady || loading) return;
         loading = true;
-        const notice = byId('queueNotice');
         try {
             const rows = [];
             for (;;) {
@@ -83,63 +163,10 @@
                 rows.push(...data);
                 if (data.length < 500) break;
             }
-            const prospects = rows.filter(r => r.partner_code === 'AL1');
-            const queue = prospects.filter(r => !r.redeemed_at);
-            const closed = prospects.filter(r => r.redeemed_at).reverse();
-            leads.replaceChildren();
-            if (!queue.length && !closed.length) message(leads,'Todavía no hay prospectos QR para mostrar.');
-            for (const r of [...queue,...closed]) {
-                const phase = r.status === 'concluido' ? (r.redeemed_at ? 'Cliente · Pase canjeado' : 'Cliente') :
-                    r.status === 'contactado' ? 'Contactado' :
-                    r.status === 'en_proceso' ? 'En trámite' :
-                    r.status === 'no_concretado' ? 'No concretado' : 'Prospecto';
-                const pro = r.prefolio || r.folio;
-                const clientFolio = r.folio !== pro ? r.folio : '—';
-                const row = addRow(leads,[pro,clientFolio,stamp(r.created_at),r.client_name,r.client_phone,r.service_interest,phase]);
-                const actions = row.insertCell();
-                const edit = document.createElement('button');
-                edit.type = 'button';
-                edit.className = 'act-btn act-blue';
-                edit.textContent = 'Editar';
-                edit.disabled = r.status === 'concluido' || Boolean(r.redeemed_at);
-                edit.title = edit.disabled ? 'Los registros concluidos o canjeados se conservan.' : '';
-                edit.onclick = () => {
-                    editingProspect = r;
-                    const form = byId('washLeadEditForm');
-                    form.elements.client_name.value = r.client_name || '';
-                    form.elements.client_phone.value = r.client_phone || '';
-                    form.elements.service_interest.value = r.service_interest || '';
-                    form.elements.status.value = r.status || 'generado';
-                    byId('washLeadEditDialog').showModal();
-                };
-                const remove = document.createElement('button');
-                remove.type = 'button';
-                remove.className = 'act-btn';
-                remove.textContent = 'Eliminar';
-                remove.style.cssText = 'margin-left:6px;background:#fee2e2;color:#b91c1c';
-                remove.disabled = Boolean(r.status === 'concluido' || r.commission_paid || r.concluded_at || r.redeemed_at);
-                remove.title = remove.disabled ? 'Los clientes concluidos, con comisión pagada o canje no se pueden borrar.' : '';
-                remove.onclick = async () => {
-                    if (!confirm(`¿Eliminar el prospecto ${r.folio}? Esta acción no se puede deshacer.`)) return;
-                    const {data,error} = await client.rpc('admin_delete_qr_prospects',{p_ids:[r.id]});
-                    if (error) return alert('No se pudo eliminar. Revisa los permisos o el estado del prospecto.');
-                    if (Number(data) !== 1) return alert('Se conservó porque está concluido, tiene comisión pagada o fue canjeado.');
-                    await window.loadAutoLavadoLeads();
-                };
-                actions.append(edit);
-                if (!['concluido','no_concretado'].includes(r.status) && !r.redeemed_at && /^PRO[0-9]{8}$/.test(pro)) {
-                    const finish = document.createElement('a');
-                    finish.className = 'act-btn act-finish-tramite';
-                    finish.href = 'gestoery-finalizar.html?folio=' + encodeURIComponent(pro);
-                    finish.textContent = 'Finalizar trámite';
-                    finish.title = 'Abrir Spotlight para cerrar y emitir el pase';
-                    actions.append(finish);
-                }
-                actions.append(remove);
-            }
-            notice.textContent = prospects.filter(r => r.status !== 'concluido').length + ' prospectos · ' + prospects.filter(r => r.status === 'concluido').length + ' clientes · ' + closed.length + (closed.length === 1 ? ' canjeado · ' : ' canjeados · ') + stamp(Date.now()) + ' CDMX';
+            washProspects = rows.filter(r => r.partner_code === 'AL1');
+            renderProspects();
         } catch {
-            notice.textContent = 'No se pudo actualizar la fila de WhatsApp. Revisa la conexión.';
+            byId('queueNotice').textContent = 'No se pudo actualizar el registro. Revisa la conexión.';
             if (!leads.querySelector('details')) message(leads,'Consulta no disponible.');
         } finally {
             loading = false;
