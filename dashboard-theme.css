@@ -315,6 +315,72 @@ body {
     width: fit-content;
     max-width: 100%;
 }
+
+/* Colored glass surfaces are shared across dashboard modules. */
+#dashboardView .table-card,
+#autoLavadoView .table-card {
+    background-image: linear-gradient(135deg, rgba(30,64,175,.38), rgba(3,105,161,.24) 52%, rgba(79,70,229,.25)) !important;
+    border-color: rgba(103,184,255,.28) !important;
+}
+
+#cotizadorView .cot-card,
+#cotizadorView .cot-section-card,
+#cotizadorView .cot-iva-box,
+#cotizadorView .cot-iva-toggle-card,
+#cotizadorView .cot-summary-grid,
+#cotizadorView .cot-options-col,
+#cotizadorView .cot-table-wrapper,
+#cotizadorView .cot-actions-bar {
+    background-image: linear-gradient(135deg, rgba(37,99,235,.3), rgba(6,182,212,.14) 52%, rgba(79,70,229,.2)) !important;
+    border-color: rgba(103,184,255,.24) !important;
+}
+#cotizadorView .cot-totals-box {
+    background-image: linear-gradient(135deg, rgba(8,145,178,.38), rgba(37,99,235,.2) 58%, rgba(16,185,129,.16)) !important;
+    border-color: rgba(103,232,249,.28) !important;
+}
+
+#remisionesView .cot-card,
+#remisionesView .rem-historial-container,
+#remisionesView .mac-table-container {
+    background-color: var(--surface) !important;
+    background-image: linear-gradient(135deg, rgba(37,99,235,.3), rgba(3,105,161,.16) 52%, rgba(79,70,229,.24)) !important;
+    border-color: rgba(103,184,255,.24) !important;
+}
+#remisionesView .rem-import-banner {
+    background-image: linear-gradient(135deg, rgba(8,145,178,.35), rgba(37,99,235,.18) 56%, rgba(6,182,212,.16)) !important;
+    border-color: rgba(103,232,249,.3) !important;
+}
+#remisionesView .rem-financial-box,
+#remisionesView .rem-payment-mode-box {
+    background-image: linear-gradient(135deg, rgba(79,70,229,.28), rgba(37,99,235,.18) 58%, rgba(6,182,212,.12)) !important;
+    border-color: rgba(129,140,248,.28) !important;
+}
+#remisionesView .rem-stat-card:nth-child(1) {
+    background-image: linear-gradient(135deg, rgba(37,99,235,.34), rgba(6,182,212,.16)) !important;
+}
+#remisionesView .rem-stat-card:nth-child(2) {
+    background-image: linear-gradient(135deg, rgba(8,145,178,.32), rgba(59,130,246,.16)) !important;
+}
+#remisionesView .rem-stat-card:nth-child(3) {
+    background-image: linear-gradient(135deg, rgba(16,185,129,.3), rgba(6,182,212,.14)) !important;
+}
+#remisionesView .rem-stat-card:nth-child(4) {
+    background-image: linear-gradient(135deg, rgba(79,70,229,.34), rgba(37,99,235,.16)) !important;
+}
+
+#configView .settings-group,
+#configView .settings-category {
+    background-image: linear-gradient(135deg, rgba(37,99,235,.28), rgba(6,182,212,.12) 54%, rgba(79,70,229,.22)) !important;
+    border-color: rgba(103,184,255,.23) !important;
+}
+#configView .settings-app {
+    background-image: linear-gradient(135deg, rgba(37,99,235,.5), rgba(6,182,212,.22) 58%, rgba(79,70,229,.34)) !important;
+    border-color: rgba(129,140,248,.35) !important;
+}
+#configView .settings-app:nth-of-type(2) {
+    background-image: linear-gradient(135deg, rgba(8,145,178,.44), rgba(37,99,235,.26) 58%, rgba(16,185,129,.2)) !important;
+}
+
 .range-glass {
     position: absolute;
     inset: 4px auto 4px 0;
