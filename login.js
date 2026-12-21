@@ -8,7 +8,7 @@
     const remember = byId('rememberMe');
     const submit = byId('btnSubmit');
     const recover = byId('recoverPassword');
-    const local = new URLSearchParams(location.search).get('local') === '1';
+    const local = false;
 
     window.showAlert = (message, type = '') => {
         const box = byId('alertBox');
@@ -39,6 +39,10 @@
         event.preventDefault();
         const username = user.value.trim();
         if (submit.disabled || (!local && username.toLowerCase() === 'root')) return;
+        if (!local) {
+            window.showAlert('El acceso está limitado a root.', 'error');
+            return;
+        }
         submit.disabled = recover.disabled = true;
         let signedIn = false;
         const api = window.gaSupabase;

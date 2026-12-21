@@ -11,7 +11,8 @@ function setupRootLogin(form, notify, destination) {
     let expiry;
 
     user.type = 'text';
-    user.pattern = '[Rr][Oo][Oo][Tt]|[^@\\s]+@[^@\\s]+';
+    user.pattern = '[Rr][Oo][Oo][Tt]';
+    user.title = 'Escribe root para continuar.';
     function updateFields() {
         secret.minLength = isRoot() ? 12 : 6;
     }
@@ -44,7 +45,8 @@ function setupRootLogin(form, notify, destination) {
         password = secret.value;
         secret.value = '';
         try {
-            await window.gaSupabase.setRemember(document.getElementById('rememberMe').checked);
+            // Root keeps an account session across dashboard modules and tabs.
+            await window.gaSupabase.setRemember(true);
             await invoke({action: 'start', password});
             if (!password) return;
             form.hidden = true;

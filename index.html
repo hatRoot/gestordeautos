@@ -2090,6 +2090,7 @@
             </div>
             <div class="copyright">
                 <p>&copy; 2026 Gestor de Autos. Todos los derechos reservados. | Sitio desarrollado e impulsado por <a href="https://intersite.netlify.app" target="_blank" rel="noopener" style="color: #60a5fa; text-decoration: none;">InterSite</a></p>
+                <button id="adminAccessTrigger" type="button" aria-label="Abrir acceso administrativo" title="Acceso administrativo">Acceso</button>
             </div>
         </div>
 
@@ -2181,6 +2182,11 @@
 
     <!-- Fox Bubble Logic moved to script.js -->
     <script src="script.js" defer></script>
+    <script>
+        document.getElementById('adminAccessTrigger')?.addEventListener('dblclick', () => {
+            window.location.assign('login.html?admin=1');
+        });
+    </script>
 </body>
 
 </html>
