@@ -98,7 +98,7 @@
             const phase = r.status === 'concluido' ? (r.redeemed_at ? 'Cliente · Pase canjeado' : 'Cliente') :
                 r.status === 'contactado' ? 'Contactado' :
                 r.status === 'en_proceso' ? 'En trámite' :
-                r.status === 'no_concretado' ? 'No concretado' : 'Prospecto';
+                r.status === 'no_concretado' ? 'No concretado' : 'No contactado';
             const pro = r.prefolio || r.folio;
             const clientFolio = r.folio !== pro ? r.folio : '—';
             const row = addRow(leads,[pro,clientFolio,stamp(r.created_at),r.client_name,r.client_phone,r.service_interest,phase]);
