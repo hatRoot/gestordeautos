@@ -5,7 +5,7 @@
     const client = api?.client;
     const users = byId('usersList');
     const leads = byId('autoLavadoBody');
-    const prospectSearch = byId('prospectSearch');
+    const prospectSearch = document.querySelector('.search-box input');
 
     function message(body, text) {
         body.replaceChildren();

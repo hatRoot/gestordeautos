@@ -283,47 +283,6 @@
         }
         #autoLavadoView .table-card { overflow-x: auto; }
         #autoLavadoView table { min-width: 1080px; }
-        #autoLavadoView .prospect-spotlight {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            width: min(calc(100% - 32px), 680px);
-            min-height: 54px;
-            margin: 14px 16px;
-            padding: 0 15px;
-            border: 1px solid rgba(148,163,184,.23);
-            border-radius: 15px;
-            color: #67e8f9;
-            background: rgba(2,6,15,.58);
-            box-shadow: inset 0 1px rgba(255,255,255,.05), 0 9px 26px rgba(0,0,0,.16);
-            transition: border-color .16s ease, box-shadow .16s ease;
-        }
-        #autoLavadoView .prospect-spotlight:focus-within {
-            border-color: rgba(103,232,249,.65);
-            box-shadow: 0 0 0 3px rgba(34,211,238,.1), inset 0 1px rgba(255,255,255,.06);
-        }
-        #autoLavadoView .prospect-spotlight svg {
-            flex: none;
-            width: 21px;
-            height: 21px;
-            fill: none;
-            stroke: currentColor;
-            stroke-width: 1.8;
-            stroke-linecap: round;
-        }
-        #autoLavadoView .prospect-spotlight input {
-            flex: 1;
-            width: 100%;
-            min-width: 0;
-            height: 50px;
-            border: 0;
-            outline: 0;
-            color: #f8fafc;
-            background: transparent;
-            font: inherit;
-            font-size: 16px;
-        }
-        #autoLavadoView .prospect-spotlight input::placeholder { color: #8392a8; }
         .table-head {
             padding: 14px 18px;
             display: flex;
@@ -332,10 +291,6 @@
             border-bottom: 1px solid rgba(255, 255, 255, 0.08);
         }
         .table-head h3 { font-size: 15px; font-weight: 700; color: #ffffff; }
-        @media (max-width: 760px) {
-            #autoLavadoView .prospect-spotlight { width: auto; min-height: 48px; margin: 10px; }
-            #autoLavadoView .prospect-spotlight input { height: 44px; font-size: 15px; }
-        }
         .filter-pills { display: flex; gap: 8px; }
         .f-pill {
             padding: 5px 12px;
@@ -1715,11 +1670,6 @@
                     <div class="table-head">
                         <h3>Registro de prospectos</h3><span id="queueNotice" role="status"></span>
                     </div>
-                    <label class="prospect-spotlight" for="prospectSearch">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 5 5"/></svg>
-                        <span class="sr-only">Buscar prospectos por folio, nombre o celular</span>
-                        <input id="prospectSearch" type="search" autocomplete="off" placeholder="Folio, nombre o celular">
-                    </label>
                     <table>
                         <thead>
                             <tr>
@@ -2240,7 +2190,7 @@
             try {
                 for (const src of ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
                     'supabase-client.js?v=auth-3', 'partners-service.js',
-                    'dashboard-access.js?v=access-11', 'dashboard-folios.js?v=3']) {
+                    'dashboard-access.js?v=access-12', 'dashboard-folios.js?v=3']) {
                     await new Promise((resolve, reject) => {
                         const script = document.createElement('script');
                         script.src = src;
@@ -2276,8 +2226,11 @@
                 document.querySelector('.topbar').hidden = target === 'config';
                 document.querySelector('.topbar').classList.toggle('wash-view', wash);
                 const searchBox = document.querySelector('.search-box');
-                searchBox.inert = wash || target === 'config' || documentsOnly;
+                searchBox.inert = target === 'config' || (documentsOnly && !wash);
                 searchBox.querySelector('input').disabled = searchBox.inert;
+                searchBox.querySelector('input').placeholder = wash
+                    ? 'Buscar folio, nombre o celular…'
+                    : 'Buscar prefolio, folio o cliente…';
                 document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
                 viewDash.style.display = 'none';
                 viewCot.style.display = 'none';
@@ -2320,7 +2273,7 @@
                 const renderPublicRows = () => {
                     const body = document.getElementById('autoLavadoBody');
                     const notice = document.getElementById('queueNotice');
-                    const input = document.getElementById('prospectSearch');
+                    const input = document.querySelector('.search-box input');
                     const raw = input.value.trim();
                     const query = raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es-MX');
                     const digits = raw.replace(/\D/g, '');
@@ -2368,7 +2321,7 @@
                         cell.textContent = 'No se pudo cargar la lista.';
                     }
                 };
-                document.getElementById('prospectSearch').addEventListener('input',renderPublicRows);
+                document.querySelector('.search-box input').addEventListener('input',renderPublicRows);
                 window.loadPublicWashProspects = renderPublicProspects;
                 document.querySelector('.folio-range').style.display = 'none';
                 document.getElementById('openProfile').onclick = () => navCfg.click();
