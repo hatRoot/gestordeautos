@@ -29,7 +29,7 @@
 }
 @media screen and (max-width: 760px) {
     .topbar { flex-wrap: wrap; gap: 8px; }
-    .search-box { flex: 1; min-width: 120px; }
+    .topbar .search-box { flex: 0 0 310px; min-width: 310px; }
     .search-box input { min-width: 0; }
     .search-box kbd { display: none; }
     .charts-grid, .cot-form-grid, .actions-row, .rem-stats-grid { grid-template-columns: minmax(0, 1fr); }

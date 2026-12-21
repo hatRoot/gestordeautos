@@ -368,7 +368,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
-    // 10. Buscador en vivo
+    // 10. Buscador compartido
     searchInput?.addEventListener('input', (e) => {
         searchQuery = e.target.value;
         renderTable();
@@ -756,7 +756,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         cotFechaInput.value = fechaLocal();
     }
 
-    // Escuchar cambios en campos de texto para actualizar la vista previa en vivo
+    // Escuchar cambios en campos de texto para actualizar la vista previa
     ['cotCliente', 'cotSerie', 'cotMarca', 'cotModelo', 'cotAnio', 'cotGestor', 'cotFecha', 'cotTiempoEntrega', 'cotModalidad'].forEach(id => {
         const el = document.getElementById(id);
         if (el) {
@@ -2038,7 +2038,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    // Listeners de actualización en vivo para todos los inputs
+    // Listeners de actualización para todos los inputs
     const remInputsToWatch = [
         remFolioInput, remCotOrigenInput, remFechaInput, remEstatusSelect,
         remClienteInput, remTelefonoInput, remGestorInput, remDireccionEntregaInput,
@@ -2067,7 +2067,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    // Actualizar Vista Previa en Vivo Carta (1/3) y QR
+    // Actualizar vista previa de carta (1/3) y QR
     function actualizarVistaPreviaRemision(forceNewHash = false) {
         if (forceNewHash || !currentRemSecurityHash) {
             currentRemSecurityHash = generarTokenSeguridadRem();
