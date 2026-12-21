@@ -319,8 +319,8 @@ body {
 /* Colored glass surfaces are shared across dashboard modules. */
 #dashboardView .table-card,
 #autoLavadoView .table-card {
-    background-image: linear-gradient(135deg, rgba(30,64,175,.38), rgba(3,105,161,.24) 52%, rgba(79,70,229,.25)) !important;
-    border-color: rgba(103,184,255,.28) !important;
+    background-image: linear-gradient(135deg, rgba(30,64,175,.5), rgba(3,105,161,.34) 52%, rgba(79,70,229,.32)) !important;
+    border-color: rgba(103,184,255,.4) !important;
 }
 
 #cotizadorView .cot-card,
@@ -331,56 +331,63 @@ body {
 #cotizadorView .cot-options-col,
 #cotizadorView .cot-table-wrapper,
 #cotizadorView .cot-actions-bar {
-    background-image: linear-gradient(135deg, rgba(37,99,235,.3), rgba(6,182,212,.14) 52%, rgba(79,70,229,.2)) !important;
-    border-color: rgba(103,184,255,.24) !important;
+    background-image: linear-gradient(135deg, rgba(37,99,235,.48), rgba(6,182,212,.26) 52%, rgba(79,70,229,.34)) !important;
+    border-color: rgba(103,184,255,.38) !important;
 }
 #cotizadorView .cot-totals-box {
-    background-image: linear-gradient(135deg, rgba(8,145,178,.38), rgba(37,99,235,.2) 58%, rgba(16,185,129,.16)) !important;
-    border-color: rgba(103,232,249,.28) !important;
+    background-image: linear-gradient(135deg, rgba(8,145,178,.54), rgba(37,99,235,.34) 58%, rgba(16,185,129,.27)) !important;
+    border-color: rgba(103,232,249,.4) !important;
 }
 
 #remisionesView .cot-card,
 #remisionesView .rem-historial-container,
 #remisionesView .mac-table-container {
     background-color: var(--surface) !important;
-    background-image: linear-gradient(135deg, rgba(37,99,235,.3), rgba(3,105,161,.16) 52%, rgba(79,70,229,.24)) !important;
-    border-color: rgba(103,184,255,.24) !important;
+    background-image: linear-gradient(135deg, rgba(37,99,235,.5), rgba(3,105,161,.3) 52%, rgba(79,70,229,.36)) !important;
+    border-color: rgba(103,184,255,.38) !important;
 }
 #remisionesView .rem-import-banner {
-    background-image: linear-gradient(135deg, rgba(8,145,178,.35), rgba(37,99,235,.18) 56%, rgba(6,182,212,.16)) !important;
-    border-color: rgba(103,232,249,.3) !important;
+    background-image: linear-gradient(135deg, rgba(8,145,178,.5), rgba(37,99,235,.3) 56%, rgba(6,182,212,.26)) !important;
+    border-color: rgba(103,232,249,.42) !important;
 }
 #remisionesView .rem-financial-box,
 #remisionesView .rem-payment-mode-box {
-    background-image: linear-gradient(135deg, rgba(79,70,229,.28), rgba(37,99,235,.18) 58%, rgba(6,182,212,.12)) !important;
-    border-color: rgba(129,140,248,.28) !important;
+    background-image: linear-gradient(135deg, rgba(79,70,229,.44), rgba(37,99,235,.3) 58%, rgba(6,182,212,.2)) !important;
+    border-color: rgba(129,140,248,.4) !important;
 }
 #remisionesView .rem-stat-card:nth-child(1) {
-    background-image: linear-gradient(135deg, rgba(37,99,235,.34), rgba(6,182,212,.16)) !important;
+    background-image: linear-gradient(135deg, rgba(37,99,235,.5), rgba(6,182,212,.25)) !important;
 }
 #remisionesView .rem-stat-card:nth-child(2) {
-    background-image: linear-gradient(135deg, rgba(8,145,178,.32), rgba(59,130,246,.16)) !important;
+    background-image: linear-gradient(135deg, rgba(8,145,178,.5), rgba(59,130,246,.26)) !important;
 }
 #remisionesView .rem-stat-card:nth-child(3) {
-    background-image: linear-gradient(135deg, rgba(16,185,129,.3), rgba(6,182,212,.14)) !important;
+    background-image: linear-gradient(135deg, rgba(16,185,129,.46), rgba(6,182,212,.24)) !important;
 }
 #remisionesView .rem-stat-card:nth-child(4) {
-    background-image: linear-gradient(135deg, rgba(79,70,229,.34), rgba(37,99,235,.16)) !important;
+    background-image: linear-gradient(135deg, rgba(79,70,229,.5), rgba(37,99,235,.26)) !important;
 }
 
-#configView .settings-group,
-#configView .settings-category {
-    background-image: linear-gradient(135deg, rgba(37,99,235,.28), rgba(6,182,212,.12) 54%, rgba(79,70,229,.22)) !important;
-    border-color: rgba(103,184,255,.23) !important;
+#configView .settings-group {
+    background-image: linear-gradient(135deg, rgba(37,99,235,.44), rgba(6,182,212,.24) 54%, rgba(79,70,229,.34)) !important;
+    border-color: rgba(103,184,255,.36) !important;
 }
-#configView .settings-app {
-    background-image: linear-gradient(135deg, rgba(37,99,235,.5), rgba(6,182,212,.22) 58%, rgba(79,70,229,.34)) !important;
-    border-color: rgba(129,140,248,.35) !important;
+#configView #settingsHome .settings-category {
+    padding: 14px;
+    border: 1px solid rgba(103,184,255,.34);
+    border-radius: 24px;
+    background-image: linear-gradient(135deg, rgba(37,99,235,.44), rgba(6,182,212,.24) 54%, rgba(79,70,229,.4)) !important;
 }
-#configView .settings-app:nth-of-type(2) {
-    background-image: linear-gradient(135deg, rgba(8,145,178,.44), rgba(37,99,235,.26) 58%, rgba(16,185,129,.2)) !important;
+#configView #settingsHome #showUsers {
+    background-image: linear-gradient(135deg, #0891b2, #2563eb 58%, #4f46e5) !important;
+    border: 1px solid rgba(147,197,253,.68) !important;
+    box-shadow: inset 0 1px 2px rgba(255,255,255,.58), 0 14px 34px rgba(37,99,235,.32) !important;
 }
-
+#configView #settingsHome #showFinances {
+    background-image: linear-gradient(135deg, #0f766e, #0284c7 55%, #4f46e5) !important;
+    border: 1px solid rgba(103,232,249,.58) !important;
+    box-shadow: inset 0 1px 2px rgba(255,255,255,.5), 0 14px 34px rgba(8,145,178,.3) !important;
+}
 .range-glass {
     position: absolute;
     inset: 4px auto 4px 0;
