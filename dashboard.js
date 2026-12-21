@@ -1346,15 +1346,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     };
 
-    // Activar pestaña por parámetro de URL (?tab=cotizador)
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('tab') === 'cotizador') {
-        const cotItem = document.getElementById('navCotizador');
-        if (cotItem) {
-            cotItem.click();
-        }
-    }
-
     // 13. Papelera de Reciclaje Persistente (Recuperar incluso tras recargar)
     const btnOpenTrash = document.getElementById('btnOpenTrash');
     const trashSheetOverlay = document.getElementById('trashSheetOverlay');

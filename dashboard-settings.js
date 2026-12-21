@@ -4,11 +4,7 @@
     const local = documentsOnly;
     if (local && !localAllowed) return;
 
-    const sections = ['dashboard','cotizador','remisiones','autolavado','config'];
-    const params = new URLSearchParams(location.search);
-    let saved;
-    try { saved = localStorage.getItem('gestoery.startView'); } catch {}
-    window.settingsStartView = [params.get('tab'),saved].find(value => sections.includes(value)) || 'dashboard';
+    window.settingsStartView = 'dashboard';
 
     const list = el('usersList');
     const key = 'gestoery.localProfiles.v1';

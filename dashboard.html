@@ -2192,7 +2192,7 @@
             }
         })();
     </script>
-    <script src="dashboard-settings.js?v=10"></script>
+    <script src="dashboard-settings.js?v=11"></script>
     <script>
         (function () {
             const navDash = document.getElementById('navDashboard');
@@ -2321,7 +2321,7 @@
                 privateQueueCell.colSpan = 7;
                 privateQueueCell.textContent = 'Cargando prospectos…';
                 switchView(publicAutoLavado ? 'autolavado' : window.settingsStartView);
-                if (publicAutoLavado || window.settingsStartView === 'autolavado') renderPublicProspects();
+                if (publicAutoLavado) renderPublicProspects();
                 document.documentElement.classList.add('access-ready');
             }
             navDash.addEventListener('click', (e) => { e.preventDefault(); switchView('dashboard'); });
@@ -2336,6 +2336,6 @@
 
         })();
     </script>
-    <script src="dashboard.js?v=documents-3"></script>
+    <script src="dashboard.js?v=documents-4"></script>
 </body>
 </html>
