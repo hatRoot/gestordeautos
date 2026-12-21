@@ -503,7 +503,6 @@
         #newFolioDialog::backdrop { background:#030917bb }
         #newFolioDialog label { display:grid; gap:5px; margin:14px 0 }
         #newFolioDialog input { padding:10px; border-radius:8px; border:none }
-        #folioMessage { color:#facc15 }
     </style>
 </head>
 <body>
@@ -629,17 +628,6 @@
                 </div>
             </section>
 
-            <section class="actions-row">
-                <a href="https://wa.me/525535757364?text=Hola%2C%20quiero%20consultar%20un%20folio" target="_blank" class="act-btn act-wa">
-                    <i class="fab fa-whatsapp"></i>
-                    <span>Abrir WhatsApp</span>
-                </a>
-                <button type="button" class="act-btn act-blue"><i class="fas fa-plus"></i> Nuevo prefolio</button>
-                <a href="qr.html" class="act-btn"><i class="fas fa-qrcode"></i> Abrir formulario QR</a>
-                <button type="button" class="act-btn" id="exportFolios"><i class="fas fa-download"></i> Exportar</button>
-            </section>
-
-            <p role="status" id="folioMessage"></p>
             <section class="table-card">
                 <div class="table-head">
                     <h3>Prospectos y clientes</h3>
@@ -2183,7 +2171,7 @@
             try {
                 for (const src of ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
                     'supabase-client.js?v=auth-3', 'partners-service.js',
-                    'dashboard-access.js?v=access-12', 'dashboard-folios.js?v=4']) {
+                    'dashboard-access.js?v=access-12', 'dashboard-folios.js?v=5']) {
                     await new Promise((resolve, reject) => {
                         const script = document.createElement('script');
                         script.src = src;
@@ -2325,9 +2313,6 @@
                 });
                 window.loadPublicWashProspects = renderPublicProspects;
                 document.querySelector('.folio-range').style.display = 'none';
-                document.querySelectorAll('#exportFolios, .actions-row .act-blue, #dashboardView .f-pill')
-                    .forEach(button => button.disabled = true);
-                document.getElementById('folioMessage').textContent = 'Estadísticas no disponibles en esta vista.';
                 const privateQueueCell = document.getElementById('autoLavadoBody').rows[0].cells[0];
                 privateQueueCell.colSpan = 7;
                 privateQueueCell.textContent = 'Cargando prospectos…';

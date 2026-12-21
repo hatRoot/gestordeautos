@@ -6,6 +6,9 @@
     const all = selector => [...document.querySelectorAll(selector)];
     const body = $('#dashboardView tbody');
     const message = $('#folioMessage');
+    const exportButton = $('#exportFolios');
+    const setExportDisabled = value => { if (exportButton) exportButton.disabled = value; };
+    const setMessage = value => { if (message) message.textContent = value; };
     const search = $('.search-box input');
     const dialog = $('#newFolioDialog');
     const form = $('#newFolioForm');
@@ -152,7 +155,7 @@
             button.textContent = labels[i] + ' (' + groups[i].length + ')';
         });
         visible = groups[filter];
-        $('#exportFolios').disabled = range !== loadedRange || !visible.length;
+        setExportDisabled(range !== loadedRange || !visible.length);
         body.replaceChildren();
         if (!visible.length) {
             const cell = body.insertRow().insertCell();
@@ -185,8 +188,8 @@
 
     async function refresh() {
         const request = ++revision;
-        $('#exportFolios').disabled = true;
-        message.textContent = 'Consultando folios…';
+        setExportDisabled(true);
+        setMessage('Consultando folios…');
         try {
             const windowPeriod = period(new Date());
             const {start} = windowPeriod;
@@ -215,12 +218,12 @@
             animateMetrics(windowPeriod);
             $('.charts-grid').style.display = '';
             render();
-            message.textContent = '';
+            setMessage('');
         } catch {
             if (request !== revision) return;
             selectRange(loadedRange);
-            $('#exportFolios').disabled = !visible.length;
-            message.textContent = 'No se pudieron actualizar los folios. Vuelve a abrir Dashboard para reintentar.';
+            setExportDisabled(!visible.length);
+            setMessage('No se pudieron actualizar los folios. Vuelve a abrir Dashboard para reintentar.');
         }
     }
 
@@ -237,7 +240,7 @@
             search.focus();
         }
     });
-    $('#exportFolios').onclick = () => {
+    if (exportButton) exportButton.onclick = () => {
         const rows = all('#dashboardView table tr').map(row => [...row.cells].slice(0,7).map(cell => {
             const value = cell.textContent.replace(/^\s*[=+@-]/, match => "'" + match);
             return '"' + value.replaceAll('"','""') + '"';
@@ -248,7 +251,7 @@
         link.click();
         setTimeout(() => URL.revokeObjectURL(link.href),1000);
     };
-    $('.actions-row .act-blue').onclick = () => dialog.showModal();
+    $('.actions-row .act-blue')?.addEventListener('click', () => dialog.showModal());
     form.querySelector('[type=button]').onclick = () => dialog.close();
     let pending;
     form.onsubmit = async event => {
