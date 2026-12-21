@@ -14,8 +14,8 @@ def main():
     uid = UUID(input("UUID verificado en Auth: ").strip())
     email = input("Correo confirmado: ").strip().lower()
     password = getpass.getpass("Nueva contraseña de root: ")
-    if len(password.strip()) < 12 or len(password.encode()) > 72:
-        sys.exit("Usa al menos 12 caracteres y hasta 72 bytes.")
+    if len(password.strip()) < 4 or len(password.encode()) > 72:
+        sys.exit("Usa al menos 4 caracteres y hasta 72 bytes.")
     if password != getpass.getpass("Repite la contraseña: "):
         sys.exit("Las contraseñas no coinciden.")
     if input("Si validaste el hook root_token_hook en este proyecto escribe ACTIVAR: ") != "ACTIVAR":

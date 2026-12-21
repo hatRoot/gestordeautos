@@ -14,7 +14,7 @@ function setupRootLogin(form, notify, destination) {
     user.pattern = '[Rr][Oo][Oo][Tt]';
     user.title = 'Escribe root para continuar.';
     function updateFields() {
-        secret.minLength = isRoot() ? 12 : 6;
+        secret.minLength = isRoot() ? 4 : 6;
     }
     user.addEventListener('input', updateFields);
     updateFields();
@@ -37,8 +37,8 @@ function setupRootLogin(form, notify, destination) {
         if (!isRoot()) return;
         event.preventDefault();
         if (submit.disabled || form.hidden) return;
-        if (secret.value.length < 12) {
-            notify('Usa al menos 12 caracteres para root.', 'error');
+        if (secret.value.length < 4) {
+            notify('Escribe la contraseña de root.', 'error');
             return;
         }
         submit.disabled = recover.disabled = user.readOnly = secret.readOnly = true;

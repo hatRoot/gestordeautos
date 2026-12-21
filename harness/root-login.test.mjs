@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHandler} from '../supabase/functions/root-login/index.ts';
 
 const token = role => 'mock.'+btoa(JSON.stringify({role,session_id:'test',sub:'user'}))+'.mock';
-async function attempt(action, failure='') {
+async function attempt(action, failure='', password=crypto.randomUUID()) {
     const calls=[], email='test@example.org';
     const handle=createHandler(key=>key==='SUPABASE_URL'?'https://test.invalid':key,async (url,init)=>{
         const {pathname}=new URL(url);
@@ -25,12 +25,14 @@ async function attempt(action, failure='') {
         return Response.json({access_token:token('authenticated'),refresh_token:'two'});
     });
     const response=await handle(new Request('https://example.org',{method:'POST',
-        body:JSON.stringify({action,password:crypto.randomUUID(),code:'123456'})}));
+        body:JSON.stringify({action,password,code:'123456'})}));
     return {calls,data:await response.json()};
 }
 test('Solo una contraseña válida inicia el correo',async()=>{
     assert.equal((await attempt('start','password')).calls.length,1);
     assert.equal((await attempt('start')).data.ok,true);
+    assert.equal((await attempt('start','', '2468')).data.ok,true);
+    assert.deepEqual((await attempt('start','', '123')).data,{ok:false});
 });
 test('No devuelve tokens sin código, hook y aprobación de la sesión',async()=>{
     for(const failure of ['password','code','hook','approval']) {

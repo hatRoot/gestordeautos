@@ -70,7 +70,7 @@ begin
            and policyname='profiles_guard_delete' and permissive='RESTRICTIVE') then
         raise exception 'Verifica cuenta, sesiones y políticas antes de activar root';
     end if;
-    if p_password is null or length(btrim(p_password))<12 or octet_length(p_password)>72 then
+    if p_password is null or length(btrim(p_password))<4 or octet_length(p_password)>72 then
         raise exception 'Contraseña no válida';
     end if;
     perform private.bootstrap_owner(p_uid);
@@ -113,7 +113,7 @@ begin
     elsif r.attempts >= 10 then return null;
     end if;
     update private.root_account set attempts=attempts+1;
-    if p_password is null or length(btrim(p_password))<12 or octet_length(p_password)>72 then return null; end if;
+    if p_password is null or length(btrim(p_password))<4 or octet_length(p_password)>72 then return null; end if;
     if not r.awaiting_activation then
         if crypt(p_password,r.password_hash) is distinct from r.password_hash then return null; end if;
     end if;
@@ -136,7 +136,7 @@ grant execute on function public.check_root_login(text,uuid) to service_role;
 create or replace function public.change_root_password(p_password text)
 returns boolean language plpgsql security definer set search_path=pg_catalog,extensions as $$
 begin
-    if p_password is null or length(btrim(p_password))<12 or octet_length(p_password)>72 then return false; end if;
+    if p_password is null or length(btrim(p_password))<4 or octet_length(p_password)>72 then return false; end if;
     update private.root_account set password_hash=crypt(p_password,gen_salt('bf',12)), attempts=0
     where uid=auth.uid() and approved_session::text=auth.jwt()->>'session_id'
       and exists(select from auth.sessions s where s.id=approved_session and s.user_id=root_account.uid);

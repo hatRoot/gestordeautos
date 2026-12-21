@@ -29,7 +29,7 @@ export function createHandler(env: (key:string)=>string|undefined, send=fetch) {
         try {
             const {action,password,code} = await req.json();
             if (!['start','verify'].includes(action) || typeof password !== 'string' ||
-                password.length < 12 || new TextEncoder().encode(password).length > 72 ||
+                password.length < 4 || new TextEncoder().encode(password).length > 72 ||
                 (action === 'verify' && (typeof code !== 'string' || !/^\d{6,10}$/.test(code)))) return deny();
             const path = '/rest/v1/rpc/check_root_login';
             const email = await post(path,{p_password:password},service);

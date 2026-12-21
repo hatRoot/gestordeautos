@@ -28,13 +28,13 @@ async function test(){
     await run("set test.uid='"+uid+"'; set test.jwt='"+JSON.stringify({session_id:sid})+"'; set role authenticated");
     await assert.rejects(run('select * from private.root_account'));
     await assert.rejects(run("select check_root_login('invalid')"));
-    const change=()=>scalar('select change_root_password($1)',[crypto.randomUUID()]);
+    const change=()=>scalar('select change_root_password($1)',['2468']);
     assert.equal(await change(),false);
     await run('reset role');
     await db.query('insert into auth.sessions(id,user_id) values ($1,$2)',[sid,uid]);
     await run('set role service_role');
     const check=p=>scalar('select check_root_login($1,$2)',[p,sid]);
-    assert.equal(await check('invalid'),null);
+    assert.equal(await check('bad'),null);
     assert.equal(await check(password),email);
     await run('reset role');
     assert.equal(await hook(),'authenticated');
@@ -47,6 +47,7 @@ async function test(){
     assert.equal(await change(),true);
     await run('set role service_role');
     assert.equal(await check(password),null);
+    assert.equal(await check('2468'),email);
     console.log('Root SQL OK');
 }
-test().catch(e=>{console.error(e.message,e.where);process.exitCode=1}).finally(()=>db.close());
+test().catch(e=>{console.error(e.stack||e.message,e.where);process.exitCode=1}).finally(()=>db.close());

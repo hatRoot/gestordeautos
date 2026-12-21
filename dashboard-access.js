@@ -209,14 +209,11 @@
             }
             const profile = await api.getProfile();
             if (profile?.user_id !== session.user.id || profile.status !== 'active' ||
-                !['owner', 'admin'].includes(profile.role)) {
+                profile.role !== 'owner') {
                 if (!profile?.error) await client.auth.signOut({ scope: 'local' });
                 return deny('No se pudo verificar el acceso administrativo.');
             }
             window.dashboardProfile = profile;
-            if (profile.role !== 'owner') {
-                byId('showUsers').hidden = true;
-            }
             const refreshVisibleLeads = () => {
                 if (!document.hidden && byId('autoLavadoView').getClientRects().length) window.loadAutoLavadoLeads();
             };
