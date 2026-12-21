@@ -255,6 +255,22 @@ body {
     backdrop-filter: blur(24px) saturate(150%);
     -webkit-backdrop-filter: blur(24px) saturate(150%);
 }
+#dashboardView .kpi-card.kpi-blue {
+    background-image: linear-gradient(135deg, rgba(37,99,235,.76), rgba(14,116,205,.48) 58%, rgba(6,182,212,.24)) !important;
+}
+#dashboardView .kpi-card.kpi-amber {
+    background-image: linear-gradient(135deg, rgba(8,145,178,.64), rgba(37,99,235,.46) 58%, rgba(99,102,241,.3)) !important;
+}
+#dashboardView .kpi-card.kpi-green {
+    background-image: linear-gradient(135deg, rgba(16,185,129,.48), rgba(8,145,178,.4) 55%, rgba(59,130,246,.34)) !important;
+}
+#dashboardView .kpi-card.kpi-purple {
+    background-image: linear-gradient(135deg, rgba(79,70,229,.62), rgba(99,102,241,.42) 55%, rgba(6,182,212,.25)) !important;
+}
+#dashboardView .charts-grid .chart-card {
+    background-image: linear-gradient(135deg, rgba(30,64,175,.62), rgba(3,105,161,.4) 52%, rgba(79,70,229,.36)) !important;
+    border-color: rgba(129,140,248,.32) !important;
+}
 .kpi-card {
     background-color: rgba(18,25,43,.42) !important;
     border-radius: 19px !important;

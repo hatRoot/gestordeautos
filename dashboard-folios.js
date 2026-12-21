@@ -86,7 +86,7 @@
         return Array.from({length:count}, (_,i) => i/(count-1));
     }))].sort((a,b) => a-b);
     let frame, current = {values:Array(13).fill(0), line:positions.map(() => 110)};
-    function animateMetrics({dates, format, unit}) {
+    function animateMetrics({dates, format, unit}, redeemedCount) {
         const done = records.filter(r => r.status === 'concluido');
         const totals = [0,0,0,0], bins = dates.map(() => 0);
         for (const item of records) {
@@ -98,7 +98,7 @@
         }
         const percentages = totals.map(n => n*100/(records.length || 1));
         const target = [records.length, records.filter(r => r.status === 'en_proceso').length,
-            done.length, done.length, done.reduce((sum,r) => sum+Number(r.commission_mxn),0),
+            done.length, redeemedCount, done.reduce((sum,r) => sum+Number(r.commission_mxn),0),
             ...totals, ...percentages];
         const peak = Math.max(1,...bins);
         const line = positions.map(position => {
@@ -204,6 +204,10 @@
                 rows.push(...data);
                 if (data.length < 500) break;
             }
+            const {count:redeemedCount,error:redeemedError} = await client.from('referral_folios')
+                .select('id',{count:'exact',head:true})
+                .gte('redeemed_at',start.toISOString()).lt('redeemed_at',new Date().toISOString());
+            if (redeemedError) throw redeemedError;
             const ids = rows.filter(r => r.completed_at && r.status === 'concluido').map(r => r.id);
             const deliveries = new Map();
             for (let i=0; i<ids.length; i+=50) {
@@ -215,7 +219,7 @@
             }
             records = rows.map(r => ({...r,delivery_status:deliveries.get(r.id)}));
             loadedRange = range;
-            animateMetrics(windowPeriod);
+            animateMetrics(windowPeriod,redeemedCount || 0);
             $('.charts-grid').style.display = '';
             render();
             setMessage('');
