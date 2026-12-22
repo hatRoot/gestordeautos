@@ -7,7 +7,7 @@
     <title>GESTOERY · Panel de Control</title>
     <link rel="icon" type="image/png" href="assets/images/favicon.png">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="dashboard.css?v=7">
+    <link rel="stylesheet" href="dashboard.css?v=8">
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         html, body {
@@ -61,6 +61,15 @@
         }
         .nav-left { display: flex; align-items: center; gap: 11px; }
         .nav-left i { width: 18px; text-align: center; font-size: 14px; }
+        .sidebar-logout {
+            width: 100%;
+            margin-top: 18px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: rgba(255, 255, 255, 0.035);
+            text-align: left;
+        }
+        .sidebar-logout:hover { background: rgba(239, 68, 68, 0.13); color: #fecaca; }
+        .sidebar-logout:focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
         .nav-badge {
             background: rgba(255, 255, 255, 0.14);
             color: #e2e8f0;
@@ -528,6 +537,9 @@
                     <li><a href="#" id="navConfig" class="nav-item"><span class="nav-left"><i class="fas fa-cog"></i> Configuración</span></a></li>
                 </ul>
             </div>
+            <button type="button" class="nav-item sidebar-logout" id="navLogout">
+                <span class="nav-left"><i class="fas fa-arrow-right-from-bracket"></i> Cerrar sesión</span>
+            </button>
 
         </aside>
 
@@ -2196,6 +2208,7 @@
             const navRem = document.getElementById('navRemisiones');
             const navAuto = document.getElementById('navAutoLavado');
             const navCfg = document.getElementById('navConfig');
+            const navLogout = document.getElementById('navLogout');
             const viewDash = document.getElementById('dashboardView');
             const viewCot = document.getElementById('cotizadorView');
             const viewRem = document.getElementById('remisionesView');
@@ -2341,6 +2354,14 @@
                 if (documentsOnly) window.loadPublicWashProspects?.();
             });
             if (navCfg) navCfg.addEventListener('click', (e) => { e.preventDefault(); switchView('config'); });
+            navLogout.addEventListener('click', async () => {
+                if (!confirm('¿Cerrar sesión?')) return;
+                navLogout.disabled = true;
+                try { await window.gaSupabase?.logout(); } catch { /* Clear the local session below. */ }
+                localStorage.removeItem('ga_active_session');
+                sessionStorage.removeItem('ga_active_session');
+                window.location.replace('login.html');
+            });
 
         })();
     </script>
