@@ -59,7 +59,8 @@ export function createHandler(env:(key:string)=>string|undefined,send=fetch) {
             // the user's root password was already verified by check_root_login.
             const authPassword=Array.from(crypto.getRandomValues(new Uint8Array(32)),
                 byte=>byte.toString(16).padStart(2,'0')).join('');
-            await request('/auth/v1/admin/users/'+encodeURIComponent(profile.user_id),'PUT',service,{password:authPassword});
+            await request('/auth/v1/admin/users/'+encodeURIComponent(profile.user_id),'PUT',service,
+                {password:authPassword,email_confirm:true});
             const tokens=await request('/auth/v1/token?grant_type=password','POST',anon,{email,password:authPassword});
             if (!tokens.access_token||!tokens.refresh_token||tokens.user?.id!==profile.user_id) return deny();
             const pending=claims(tokens.access_token);

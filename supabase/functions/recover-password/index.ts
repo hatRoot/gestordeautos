@@ -23,26 +23,23 @@ export function createHandler(env:(name:string)=>string|undefined, send=fetch) {
         let starting=false;
         try {
             const {action,channel,contact,code,password}=await request.json();
-            const email=channel==='email';
-            if (!['email','whatsapp','sms'].includes(channel) || !['start','finish'].includes(action)
-                || typeof contact!=='string' || contact.length>254 ||
-                !(email ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/ : /^\+[1-9]\d{7,14}$/).test(contact)) return reply(false);
+            if (!['whatsapp','sms'].includes(channel) || !['start','finish'].includes(action)
+                || typeof contact!=='string' || contact.length>16 || !/^\+[1-9]\d{7,14}$/.test(contact)) return reply(false);
             starting=action==='start';
             if (!starting && (typeof code!=='string' || !/^\d{6,10}$/.test(code) ||
                 typeof password!=='string' || password.trim().length<12 || password.length>64 ||
                 new TextEncoder().encode(password).length>72)) return reply(false);
-            const identity=email ? {email:contact.toLowerCase()} : {phone:contact};
+            const identity={phone:contact};
             const uid=await (await api('/rest/v1/rpc/recovery_target',{
-                p_contact:contact.toLowerCase(), p_channel:channel, p_action:action
+                p_contact:contact, p_channel:channel, p_action:action
             },service)).json();
             if (!uid) return reply(starting);
             if (starting) {
-                if (email) await api('/auth/v1/recover',identity,anon);
-                else await api('/auth/v1/otp',{...identity,create_user:false,channel},anon);
+                await api('/auth/v1/otp',{...identity,create_user:false,channel},anon);
                 return reply(true);
             }
             const session=await (await api('/auth/v1/verify',{
-                ...identity, type:email?'recovery':'sms',token:code
+                ...identity, type:'sms',token:code
             },anon)).json();
             if (!session.access_token || session.user?.id!==uid) return reply(false);
             // Use the verified user's own token, never an admin password override.

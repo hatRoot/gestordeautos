@@ -11,7 +11,6 @@
         <form id="recoveryStart">
             <label for="recoveryChannel">Recibir código por</label>
             <select id="recoveryChannel">
-                <option value="email">Correo electrónico</option>
                 <option value="whatsapp">WhatsApp</option>
                 <option value="sms">SMS</option>
             </select>
@@ -39,10 +38,9 @@
     let generation = 0;
 
     function configureContact() {
-        const email = channel.value === 'email';
-        byId('contactLabel').textContent = email ? 'Correo electrónico' : 'Teléfono con indicativo de país';
-        contact.type = contact.autocomplete = email ? 'email' : 'tel';
-        contact.value = email ? '' : '+52';
+        byId('contactLabel').textContent = 'Teléfono con indicativo de país';
+        contact.type = contact.autocomplete = 'tel';
+        contact.value = '+52';
     }
     channel.onchange = configureContact;
 
@@ -72,7 +70,6 @@
         login.hidden = true;
         pane.hidden = false;
         configureContact();
-        if (user.includes('@')) contact.value = user;
         channel.focus();
     };
 
@@ -108,9 +105,8 @@
 
     start.onsubmit = event => {
         event.preventDefault();
-        const email = channel.value === 'email';
-        const value = email ? contact.value.trim() : contact.value.replace(/[\s().-]/g, '');
-        if (!email && !/^\+[1-9]\d{7,14}$/.test(value)) {
+        const value = contact.value.replace(/[\s().-]/g, '');
+        if (!/^\+[1-9]\d{7,14}$/.test(value)) {
             window.showAlert('Escribe el número completo con el indicativo de país, por ejemplo +52 seguido de 10 dígitos.', 'error');
             contact.focus();
             return;
