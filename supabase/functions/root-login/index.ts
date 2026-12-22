@@ -54,10 +54,13 @@ export function createHandler(env:(key:string)=>string|undefined,send=fetch) {
             const profile=Array.isArray(profileRows)?profileRows[0]:null;
             if (!profile?.user_id||profile.email?.toLowerCase()!==email.toLowerCase()) return deny();
 
-            // Keep Auth's password aligned with the separately verified root
-            // password so Supabase can issue a normal session without email OTP.
-            await request('/auth/v1/admin/users/'+encodeURIComponent(profile.user_id),'PUT',service,{password});
-            const tokens=await request('/auth/v1/token?grant_type=password','POST',anon,{email,password});
+            // Auth can enforce a stricter password policy than the root account.
+            // Use an internal random password for the short-lived sign-in step;
+            // the user's root password was already verified by check_root_login.
+            const authPassword=Array.from(crypto.getRandomValues(new Uint8Array(32)),
+                byte=>byte.toString(16).padStart(2,'0')).join('');
+            await request('/auth/v1/admin/users/'+encodeURIComponent(profile.user_id),'PUT',service,{password:authPassword});
+            const tokens=await request('/auth/v1/token?grant_type=password','POST',anon,{email,password:authPassword});
             if (!tokens.access_token||!tokens.refresh_token||tokens.user?.id!==profile.user_id) return deny();
             const pending=claims(tokens.access_token);
             if (pending.role!=='root_pending'||pending.sub!==profile.user_id||!pending.session_id) return deny();
