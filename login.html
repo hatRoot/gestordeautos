@@ -55,8 +55,8 @@
     <script defer src="local-owner.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script defer src="supabase-client.js?v=auth-4"></script>
-    <script defer src="root-login.js?v=4"></script>
-    <script defer src="login.js?v=3"></script>
+    <script defer src="root-login.js?v=5"></script>
+    <script defer src="login.js?v=4"></script>
     <script defer src="recovery.js?v=2"></script>
 </head>
 <body>
@@ -74,11 +74,6 @@
                     <button type="button" id="recoverPassword">Restablecer contraseña</button>
                 </div>
                 <button type="submit" id="btnSubmit">Iniciar sesión</button>
-            </form>
-            <form id="rootVerify" hidden>
-                <label for="rootCode">Código del correo</label>
-                <input id="rootCode" inputmode="numeric" autocomplete="one-time-code" required pattern="[0-9]{6,10}" maxlength="10">
-                <button type="submit">Verificar código</button>
             </form>
         </div>
         <section id="recoveryPane" hidden></section>

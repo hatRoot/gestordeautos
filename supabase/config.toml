@@ -3,7 +3,7 @@
 verify_jwt = false
 
 [functions.root-login]
-# Login público, validación de contraseña y OTP en el servidor.
+# Login público de root; valida la contraseña y crea la sesión en el servidor.
 verify_jwt = false
 
 [functions.recover-password]
