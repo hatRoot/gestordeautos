@@ -6,11 +6,11 @@ const token = role => 'mock.'+btoa(JSON.stringify({role,session_id:'test',sub:'u
 async function attempt(password,valid=true) {
     const calls=[];
     const handle=createHandler(key=>key==='SUPABASE_URL'?'https://test.invalid':key,async (url,init)=>{
-        const {pathname}=new URL(url);
+        const {pathname,search}=new URL(url);
         const body=init.body?JSON.parse(init.body):null;
         calls.push({pathname,body});
         if(pathname.endsWith('/check_root_login')) return Response.json(valid?'root@example.org':null);
-        if(pathname.includes('/profiles?')) return Response.json([{user_id:'user',email:'root@example.org',role:'owner',status:'active'}]);
+        if(pathname.endsWith('/profiles')) return Response.json([{user_id:'user',email:'root@example.org',role:'owner',status:'active'}]);
         if(pathname.includes('/admin/users/')) {
             assert.equal(init.method,'PUT');
             assert.equal(typeof body.password,'string');
@@ -18,10 +18,10 @@ async function attempt(password,valid=true) {
             assert.equal(body.email_confirm,true);
             return Response.json({});
         }
-        if(pathname.includes('grant_type=password')) return Response.json({
+        if(search.includes('grant_type=password')) return Response.json({
             user:{id:'user'},access_token:token('root_pending'),refresh_token:'one'
         });
-        if(pathname.includes('grant_type=refresh_token')) return Response.json({
+        if(search.includes('grant_type=refresh_token')) return Response.json({
             access_token:token('authenticated'),refresh_token:'two'
         });
         throw new Error('Unexpected request '+pathname);
@@ -36,7 +36,7 @@ test('Root inicia con contraseña de cuatro caracteres sin pedir código de corr
     assert.equal(status,200);
     assert.equal(data.ok,true);
     assert.equal(data.refresh_token,'two');
-    assert.ok(calls.some(call=>call.pathname.includes('grant_type=password')));
+    assert.ok(calls.some(call=>call.pathname==='/auth/v1/token'));
     assert.ok(!calls.some(call=>call.pathname.includes('/otp')||call.pathname.includes('/verify')));
 });
 
