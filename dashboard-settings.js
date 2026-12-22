@@ -317,8 +317,10 @@
             }
             addDialog.close();
             window.loadManagedUsers?.();
-        } catch {
-            el('addUserError').textContent = 'No se pudo agregar el usuario.';
+        } catch (error) {
+            el('addUserError').textContent = error instanceof Error && error.message
+                ? `Falló la solicitud de alta: ${error.message}`
+                : 'Falló la solicitud de alta. Revisa la conexión y vuelve a intentarlo.';
         } finally {
             save.disabled = false;
         }
