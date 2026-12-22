@@ -307,8 +307,7 @@
                 full_name:username,
                 password,
                 role:values.role.value,
-                partner_code:values.partner_code.disabled ? '' : values.partner_code.value.trim().toUpperCase(),
-                contacts_verified:values.contacts_verified.checked
+                partner_code:values.partner_code.disabled ? '' : values.partner_code.value.trim().toUpperCase()
             }});
             if (error || data?.ok !== true) {
                 const details = await error?.context?.clone?.().json?.().catch(() => null);
