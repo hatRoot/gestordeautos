@@ -40,6 +40,13 @@
             border-radius: 9px;
             font-size: 16px;
         }
+        .password-field { position: relative }
+        .password-field input { padding-right: 52px !important }
+        #togglePassword { position: absolute; top: 7px; right: 3px; width: 44px; min-height: 44px; color: #566173 }
+        #togglePassword svg { width: 22px; height: 22px; vertical-align: middle }
+        #togglePassword .eye-slash { display: none }
+        #togglePassword[aria-pressed="true"] .eye-slash { display: block }
+        #togglePassword[aria-pressed="true"] .eye-open { display: none }
         :focus-visible { outline: 2px solid #165cc5; outline-offset: 3px }
         .options, .options label { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 14px }
         .options { justify-content: space-between; margin: -6px 0 16px }
@@ -56,7 +63,7 @@
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script defer src="supabase-client.js?v=auth-4"></script>
     <script defer src="root-login.js?v=8"></script>
-    <script defer src="login.js?v=6"></script>
+    <script defer src="login.js?v=7"></script>
     <script defer src="recovery.js?v=3"></script>
 </head>
 <body>
@@ -68,7 +75,7 @@
                 <label for="username">Usuario</label>
                 <input id="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
                 <label for="password">Contraseña</label>
-                <input id="password" type="password" autocomplete="current-password" minlength="4" required>
+                <div class="password-field"><input id="password" type="password" autocomplete="current-password" minlength="4" required><button type="button" id="togglePassword" aria-label="Mostrar contraseña" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="eye-open"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.7"/></g><path class="eye-slash" d="m3 3 18 18M10.6 6.2A10 10 0 0 1 12 6c6.1 0 9.5 6 9.5 6a15 15 0 0 1-3 3.5M6.1 6.5C3.8 8.1 2.5 12 2.5 12s3.4 6 9.5 6c1.3 0 2.5-.3 3.5-.8"/></svg></button></div>
                 <div class="options">
                     <label><input type="checkbox" id="rememberMe" checked>Mantener sesión iniciada</label>
                     <button type="button" id="recoverPassword">Restablecer contraseña</button>

@@ -8,7 +8,15 @@
     const remember = byId('rememberMe');
     const submit = byId('btnSubmit');
     const recover = byId('recoverPassword');
+    const togglePassword = byId('togglePassword');
     const local = false;
+
+    togglePassword.addEventListener('click', () => {
+        const visible = secret.type === 'password';
+        secret.type = visible ? 'text' : 'password';
+        togglePassword.setAttribute('aria-pressed', String(visible));
+        togglePassword.setAttribute('aria-label', visible ? 'Ocultar contraseña' : 'Mostrar contraseña');
+    });
 
     window.showAlert = (message, type = '') => {
         const box = byId('alertBox');
