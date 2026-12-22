@@ -13,7 +13,7 @@ function claims(token:string) {
 export function createHandler(env:(key:string)=>string|undefined,send=fetch) {
     return async (req:Request) => {
         if (req.method==='OPTIONS') return new Response(null,{status:204,headers});
-        const deny=()=>Response.json({ok:false},{status:403,headers});
+        const deny=(status=403)=>Response.json({ok:false},{status,headers});
         function defaultKey(name:string) {
             try {
                 const keys=JSON.parse(env(name)||'{}');
@@ -46,7 +46,7 @@ export function createHandler(env:(key:string)=>string|undefined,send=fetch) {
 
             const rpc='/rest/v1/rpc/check_root_login';
             const email=await request(rpc,'POST',service,{p_password:password});
-            if (typeof email!=='string'||!email) return deny();
+            if (typeof email!=='string'||!email) return deny(401);
 
             const query='/rest/v1/profiles?select=user_id,email,role,status&email=eq.'+
                 encodeURIComponent(email)+'&role=eq.owner&status=eq.active';
@@ -72,10 +72,13 @@ export function createHandler(env:(key:string)=>string|undefined,send=fetch) {
             return Response.json({ok:true,access_token:refreshed.access_token,
                 refresh_token:refreshed.refresh_token},{headers});
         } catch (error) {
+            if (error instanceof Error&&error.message==='upstream rejected') {
+                return Response.json({ok:false},{status:503,headers});
+            }
             if (!(error instanceof Error)||error.message!=='upstream rejected') {
                 console.error('root-login internal failure',error instanceof Error?error.message:'unknown');
             }
-            return deny();
+            return Response.json({ok:false},{status:503,headers});
         }
     };
 }
