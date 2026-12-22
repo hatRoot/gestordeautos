@@ -25,13 +25,12 @@
     };
 
     function destination(profile) {
-        if (profile.role === 'cajero' && profile.partner_id) return 'canje.html';
         if (profile.role === 'standard') return 'gestoery-finalizar.html';
-        if (!['owner', 'admin', 'gestor'].includes(profile.role)) return null;
+        if (!['owner', 'admin'].includes(profile.role)) return null;
         const target = new URLSearchParams(location.search).get('redirect') || '';
         if (profile.role === 'owner' && /^dashboard\.html\?admin=1&tab=users(?:&add=1)?$/.test(target)) return target;
         const match = /^\/?gestoery-finalizar\.html(?:\?folio=(PRO[0-9]{8}))?$/.exec(target);
-        if (match || profile.role === 'gestor') {
+        if (match) {
             return 'gestoery-finalizar.html' + (match?.[1] ? '?folio=' + match[1] : '');
         }
         return 'dashboard.html?admin=1';

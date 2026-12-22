@@ -82,6 +82,7 @@ export function createHandler(env: (key: string) => string | undefined, send = f
             }
             const {id} = await created.json();
             if (!id) return fail(502, 'Verifica la cuenta en Auth antes de reintentar.');
+            let profileFailure = '';
             try {
                 const authUpdated = await api('/auth/v1/admin/users/' + encodeURIComponent(id), 'PUT', {
                     password: await authPassword(id, password), email_confirm: true
@@ -93,10 +94,17 @@ export function createHandler(env: (key: string) => string | undefined, send = f
                     // keep profiles compatible with projects before migration rollout.
                     user_id:id, email, full_name, role, status:'active', partner_id, created_by:actor.id
                 }, auth);
-                if (!saved.ok) throw new Error();
+                if (!saved.ok) {
+                    const details = await saved.json().catch(() => null);
+                    profileFailure = String(details?.message || '');
+                    throw new Error();
+                }
             } catch {
                 const removed = await api('/auth/v1/admin/users/' + encodeURIComponent(id), 'DELETE').catch(() => null);
                 if (!removed?.ok) return fail(500, 'Alta incompleta. Revisa la cuenta en Auth antes de reintentar.');
+                if (profileFailure.includes('límite de 6 usuarios')) {
+                    return fail(409, 'Se alcanzó el máximo de 6 usuarios, incluido root.');
+                }
                 return fail(500, 'No se pudo guardar el perfil. Se revirtió el alta.');
             }
             try {

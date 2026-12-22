@@ -12,7 +12,9 @@ async function run({body=valid, role='owner', status='active', reject=false, inv
         if (path === '/rest/v1/profiles' && init.method === 'GET') return Response.json([{user_id:'actor',role,status}]);
         if (path === '/rest/v1/partners') return Response.json(branch ? [{id:'branch'}] : []);
         if (path === '/auth/v1/admin/users') return Response.json({id:'new'});
-        if (path === '/rest/v1/profiles' && reject) return Response.json({}, {status:403});
+        if (path === '/rest/v1/profiles' && reject) return Response.json(
+            typeof reject === 'string' ? {message:reject} : {}, {status:403}
+        );
         return Response.json({});
     });
     const response = await handle(new Request('https://test.invalid/create-user',{
@@ -55,6 +57,14 @@ test('alta con username y rol, secreto Auth interno y auditoría sin contraseña
 test('si falla el perfil solo se revierte el identificador recién creado',async () => {
     const {calls,result} = await run({reject:true});
     assert.equal(result.ok,false);
+    assert.equal(calls.at(-1).method,'DELETE');
+    assert.equal(calls.at(-1).path,'/auth/v1/admin/users/new');
+});
+
+test('el límite de seis cuentas devuelve un mensaje claro y revierte Auth',async () => {
+    const {calls,result} = await run({reject:'límite de 6 usuarios alcanzado'});
+    assert.equal(result.ok,false);
+    assert.match(result.message,/máximo de 6 usuarios/);
     assert.equal(calls.at(-1).method,'DELETE');
     assert.equal(calls.at(-1).path,'/auth/v1/admin/users/new');
 });
