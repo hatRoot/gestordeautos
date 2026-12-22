@@ -53,16 +53,24 @@
 
             await api.setRemember(remember.checked);
             if (!api.client) throw new Error();
-            const {data, error} = await api.login(username.toLowerCase() + '@accounts.gestor-autos.invalid', secret.value);
-            if (error || !data?.session?.user?.id) {
+            const {data:loginData,error:loginError} = await api.client.functions.invoke('root-login', {
+                body:{action:'username-login',username,password:secret.value}
+            });
+            if (loginError || loginData?.ok !== true || !loginData.access_token || !loginData.refresh_token) {
                 window.showAlert('Usuario o contraseña incorrectos.', 'error');
                 return;
             }
 
+            const {data:sessionData,error:sessionError} = await api.client.auth.setSession({
+                access_token:loginData.access_token,
+                refresh_token:loginData.refresh_token
+            });
+            if (sessionError || !sessionData?.session?.user?.id) throw new Error();
+
             signedIn = true;
             const profile = await api.getProfile();
             const target = profile?.status === 'active' &&
-                profile.user_id === data.session.user.id && destination(profile);
+                profile.user_id === sessionData.session.user.id && destination(profile);
             if (!target) throw new Error();
             location.replace(target);
         } catch {

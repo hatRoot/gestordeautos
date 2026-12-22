@@ -40,7 +40,32 @@ export function createHandler(env:(key:string)=>string|undefined,send=fetch) {
             return response.json();
         }
         try {
-            const {action,password}=await req.json();
+            const {action,username,password}=await req.json();
+            if (action==='username-login') {
+                const name=typeof username==='string'?username.trim().toLowerCase():'';
+                if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(name)||typeof password!=='string'||
+                    password.length<4||new TextEncoder().encode(password).length>72) return deny(401);
+                const email=name+'@accounts.gestor-autos.invalid';
+                const query='/rest/v1/profiles?select=user_id,email,role,status&email=eq.'+encodeURIComponent(email);
+                const rows=await request(query,'GET',service);
+                const profile=Array.isArray(rows)?rows[0]:null;
+                if (!profile?.user_id||profile.status!=='active'||!['admin','standard'].includes(profile.role)) return deny(401);
+                const cryptoKey=await crypto.subtle.importKey('raw',new TextEncoder().encode(service),
+                    {name:'HMAC',hash:'SHA-256'},false,['sign']);
+                const signature=await crypto.subtle.sign('HMAC',cryptoKey,
+                    new TextEncoder().encode(profile.user_id+'\0'+password));
+                const authPassword=Array.from(new Uint8Array(signature),byte=>byte.toString(16).padStart(2,'0')).join('');
+                let tokens;
+                try {
+                    tokens=await request('/auth/v1/token?grant_type=password','POST',anon,{email,password:authPassword});
+                } catch {
+                    // Existing users keep working with their old Auth password.
+                    try { tokens=await request('/auth/v1/token?grant_type=password','POST',anon,{email,password}); }
+                    catch { return deny(401); }
+                }
+                if (tokens.user?.id!==profile.user_id||!tokens.access_token||!tokens.refresh_token) return deny(401);
+                return Response.json({ok:true,access_token:tokens.access_token,refresh_token:tokens.refresh_token},{headers});
+            }
             if (action!=='password-login'||typeof password!=='string'||password.length<4||
                 new TextEncoder().encode(password).length>72) return deny();
 

@@ -14,14 +14,27 @@ export function createHandler(env: (key: string) => string | undefined, send = f
         const auth = req.headers.get('authorization') || '';
         if (!/^Bearer \S+$/i.test(auth)) return fail(401, 'Inicia sesión.');
         const base = env('SUPABASE_URL');
-        const key = env('SUPABASE_SERVICE_ROLE_KEY');
+        let key = env('SUPABASE_SERVICE_ROLE_KEY');
+        try {
+            const keys = JSON.parse(env('SUPABASE_SECRET_KEYS') || '{}');
+            if (typeof keys.default === 'string') key = keys.default;
+        } catch { /* Use the legacy service role key. */ }
         if (!base || !key) return fail(503, 'Servicio sin configurar.');
-        function api(path: string, method = 'GET', body?: unknown, authorization = 'Bearer ' + key) {
+        function api(path: string, method = 'GET', body?: unknown, authorization?: string) {
+            const opaque = key!.startsWith('sb_secret_');
+            const bearer = authorization || (opaque ? undefined : 'Bearer ' + key);
             return send(base + path, {
                 method, redirect:'error', signal:AbortSignal.timeout(10000),
-                headers:{apikey:key!, Authorization:authorization, 'Content-Type':'application/json'},
+                headers:{apikey:key!, ...(bearer ? {Authorization:bearer} : {}), 'Content-Type':'application/json'},
                 body:body ? JSON.stringify(body) : undefined
             });
+        }
+        async function authPassword(userId: string, password: string) {
+            const cryptoKey = await crypto.subtle.importKey('raw', new TextEncoder().encode(key!),
+                {name:'HMAC', hash:'SHA-256'}, false, ['sign']);
+            const signature = await crypto.subtle.sign('HMAC', cryptoKey,
+                new TextEncoder().encode(userId + '\0' + password));
+            return Array.from(new Uint8Array(signature), byte => byte.toString(16).padStart(2, '0')).join('');
         }
         try {
             const user = await api('/auth/v1/user', 'GET', undefined, auth);
@@ -58,8 +71,11 @@ export function createHandler(env: (key: string) => string | undefined, send = f
                 partner_id = partner.id;
             } else if (code) return fail(400, 'La sucursal solo aplica a socios y cajeros.');
 
-            // Admin API creates a confirmed account without inviting it or replacing the caller session.
-            const created = await api('/auth/v1/admin/users', 'POST', {email,password,email_confirm:true});
+            // Auth requires at least six characters. Keep the user's 4+ character
+            // password out of Auth by mapping it to a server-keyed internal secret.
+            const initialPassword = Array.from(crypto.getRandomValues(new Uint8Array(32)),
+                byte => byte.toString(16).padStart(2, '0')).join('');
+            const created = await api('/auth/v1/admin/users', 'POST', {email,password:initialPassword,email_confirm:true});
             if (!created.ok) {
                 if (created.status >= 500) return fail(503, 'Auth no está disponible.');
                 return fail(400, 'Revisa si el nombre de usuario ya existe y si la contraseña cumple los requisitos.');
@@ -67,6 +83,10 @@ export function createHandler(env: (key: string) => string | undefined, send = f
             const {id} = await created.json();
             if (!id) return fail(502, 'Verifica la cuenta en Auth antes de reintentar.');
             try {
+                const authUpdated = await api('/auth/v1/admin/users/' + encodeURIComponent(id), 'PUT', {
+                    password: await authPassword(id, password), email_confirm: true
+                });
+                if (!authUpdated.ok) throw new Error();
                 // Use the owner's JWT so profile RLS rechecks authorization at insertion.
                 const saved = await api('/rest/v1/profiles', 'POST', {
                     // Auth's unique synthetic email is the canonical username;
