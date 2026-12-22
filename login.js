@@ -26,6 +26,7 @@
 
     function destination(profile) {
         if (profile.role === 'cajero' && profile.partner_id) return 'canje.html';
+        if (profile.role === 'standard') return 'gestoery-finalizar.html';
         if (!['owner', 'admin', 'gestor'].includes(profile.role)) return null;
         const target = new URLSearchParams(location.search).get('redirect') || '';
         if (profile.role === 'owner' && /^dashboard\.html\?admin=1&tab=users(?:&add=1)?$/.test(target)) return target;
