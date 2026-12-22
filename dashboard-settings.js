@@ -267,6 +267,16 @@
     };
     el('cancelAddUser').onclick = () => addDialog.close();
     addDialog.onclose = () => { addForm.reset(); el('saveNewUser').disabled = false; };
+    addForm.querySelectorAll('.toggle-password').forEach(button => {
+        button.onclick = () => {
+            const input = button.closest('.password-entry').querySelector('input');
+            const visible = input.type === 'password';
+            input.type = visible ? 'text' : 'password';
+            button.setAttribute('aria-pressed', String(visible));
+            button.setAttribute('aria-label', visible ? 'Ocultar contraseña' : 'Mostrar contraseña');
+            button.textContent = visible ? '◉' : '◎';
+        };
+    });
     addForm.onsubmit = async event => {
         event.preventDefault();
         if (el('saveNewUser').disabled || window.dashboardProfile?.role !== 'owner') return;
@@ -301,8 +311,8 @@
                 contacts_verified:values.contacts_verified.checked
             }});
             if (error || data?.ok !== true) {
-                const details = await error?.context?.json?.().catch(() => null);
-                el('addUserError').textContent = details?.message || 'No se pudo agregar el usuario.';
+                const details = await error?.context?.clone?.().json?.().catch(() => null);
+                el('addUserError').textContent = details?.message || data?.message || error?.message || 'No se pudo agregar el usuario. Revisa tu sesión e inténtalo de nuevo.';
                 return;
             }
             addDialog.close();

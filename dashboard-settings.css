@@ -133,6 +133,9 @@
     background: #071326;
     font: inherit;
 }
+#addUserForm .password-entry { display: flex; align-items: center; position: relative }
+#addUserForm .password-entry input { padding-right: 48px }
+#addUserForm .toggle-password { position: absolute; right: 4px; min-width: 40px; min-height: 38px; color: #bac8dc; font-size: 18px }
 #addUserForm option, #addUserForm optgroup { color: #fff; background: #142847 }
 #addUserForm .add-user-confirm { display: flex; align-items: center; gap: 10px; color: #bac8dc; font-size: 14px }
 #addUserForm .add-user-confirm input { width: 18px; height: 18px; accent-color: #48e0f2 }

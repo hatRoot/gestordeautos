@@ -494,7 +494,7 @@
         }
     </style>
     <link rel="stylesheet" href="dashboard-responsive.css?v=2">
-                    <link rel="stylesheet" href="dashboard-settings.css?v=8">
+                    <link rel="stylesheet" href="dashboard-settings.css?v=9">
     <link rel="stylesheet" href="dashboard-theme.css?v=13">
     <style>
         html:not(.access-ready) body { visibility:hidden }
@@ -1596,8 +1596,8 @@
                         <form id="addUserForm">
                             <header><button type="button" id="cancelAddUser">Cancelar</button><strong id="addUserHeading">Agregar usuario</strong><button id="saveNewUser" type="submit">Guardar</button></header>
                             <label>Nombre de usuario<input name="username" required minlength="3" maxlength="32" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
-                            <label>Contraseña<input name="password" type="password" required minlength="4" autocomplete="new-password"></label>
-                            <label>Repetir contraseña<input name="password_confirm" type="password" required minlength="4" autocomplete="new-password"></label>
+                            <label>Contraseña<span class="password-entry"><input name="password" type="password" required minlength="4" autocomplete="new-password"><button type="button" class="toggle-password" aria-label="Mostrar contraseña" aria-pressed="false">◉</button></span></label>
+                            <label>Repetir contraseña<span class="password-entry"><input name="password_confirm" type="password" required minlength="4" autocomplete="new-password"><button type="button" class="toggle-password" aria-label="Mostrar repetición de contraseña" aria-pressed="false">◉</button></span></label>
                             <label>Rol<select name="role" id="newUserRole" required>
                                 <option value="admin">Usuario administrador</option>
                                 <option value="standard">Usuario estándar</option>
@@ -2188,7 +2188,7 @@
             }
         })();
     </script>
-    <script src="dashboard-settings.js?v=11"></script>
+    <script src="dashboard-settings.js?v=12"></script>
     <script>
         (function () {
             const navDash = document.getElementById('navDashboard');
