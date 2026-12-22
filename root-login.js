@@ -6,8 +6,8 @@ function setupRootLogin(form, notify, destination) {
     const isRoot = () => user.value.trim().toLowerCase() === 'root';
 
     user.type = 'text';
-    user.pattern = '[Rr][Oo][Oo][Tt]';
-    user.title = 'Escribe root para continuar.';
+    user.removeAttribute('pattern');
+    user.removeAttribute('title');
 
     form.addEventListener('submit', async event => {
         if (!isRoot()) return;
