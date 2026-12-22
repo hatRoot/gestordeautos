@@ -263,7 +263,7 @@
         addRole.onchange();
         el('addUserError').textContent = '';
         addDialog.showModal();
-        addForm.elements.full_name.focus();
+        addForm.elements.username.focus();
     };
     el('cancelAddUser').onclick = () => addDialog.close();
     addDialog.onclose = () => { addForm.reset(); el('saveNewUser').disabled = false; };
