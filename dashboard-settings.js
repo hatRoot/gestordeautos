@@ -247,6 +247,16 @@
     const addDialog = el('addUserDialog');
     const addForm = el('addUserForm');
     const addRole = el('newUserRole');
+    let userCreatedToastTimer = null;
+    function showUserCreatedToast() {
+        const toast = el('remSaveToast');
+        const label = el('remSaveToastMsg');
+        if (!toast || !label) return;
+        label.textContent = '✓ Usuario agregado y guardado en Supabase';
+        toast.style.display = 'flex';
+        clearTimeout(userCreatedToastTimer);
+        userCreatedToastTimer = setTimeout(() => { toast.style.display = 'none'; }, 3200);
+    }
     addRole.onchange = () => {
         const needed = ['socio','cajero'].includes(addRole.value);
         el('newUserBranchRow').hidden = !needed;
@@ -316,6 +326,7 @@
             }
             addDialog.close();
             window.loadManagedUsers?.();
+            showUserCreatedToast();
         } catch (error) {
             el('addUserError').textContent = error instanceof Error && error.message
                 ? `Falló la solicitud de alta: ${error.message}`
