@@ -151,14 +151,6 @@
                 syncWashSelection(visible);
             });
             if (!isStandard()) actions.append(edit);
-            if (!['concluido','no_concretado'].includes(r.status) && !r.redeemed_at && /^PRO[0-9]{8}$/.test(pro)) {
-                const finish = document.createElement('a');
-                finish.className = 'act-btn act-finish-tramite';
-                finish.href = 'gestoery-finalizar.html?folio=' + encodeURIComponent(pro);
-                finish.textContent = 'Finalizar trámite';
-                finish.title = 'Abrir Spotlight para cerrar y emitir el pase';
-                actions.append(finish);
-            }
             if (!isStandard()) actions.append(remove);
             selectionCell.append(select);
         }
