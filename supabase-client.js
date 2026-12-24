@@ -27,6 +27,7 @@ try { supabaseClient = createAuthClient(); } catch { /* Access remains unavailab
 window.gaSupabase = {
     client: supabaseClient,
     url: SUPABASE_URL,
+    anonKey: SUPABASE_ANON_KEY,
     
     async setRemember(remember) {
         if (!this.client) throw new Error('Servicio no disponible');
