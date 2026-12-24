@@ -101,8 +101,8 @@
                 r.status === 'en_proceso' ? 'Cliente · En trámite' :
                 r.status === 'no_concretado' ? 'No concluido' : 'Cotización';
             const pro = r.prefolio || r.folio;
-            const clientFolio = r.folio !== pro ? r.folio : '—';
-            const row = addRow(leads,[pro,clientFolio,stamp(r.created_at),r.client_name,r.client_phone,r.service_interest,phase]);
+            const isClient = r.folio !== pro;
+            const row = addRow(leads,[isClient ? '—' : pro,isClient ? r.folio : '—',stamp(r.created_at),r.client_name,r.client_phone,r.service_interest,phase]);
             const actions = row.insertCell();
             actions.className = 'wash-row-actions';
             const edit = document.createElement('button');
