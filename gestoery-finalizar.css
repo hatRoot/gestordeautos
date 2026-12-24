@@ -23,6 +23,9 @@ button, input { font: inherit; }
 button { cursor: pointer; }
 .shell { width: min(850px, 100%); margin: 0 auto; }
 .brand { display: flex; align-items: center; gap: 11px; margin: 0 0 23px 4px; color: #f8fafc; font-weight: 760; letter-spacing: .09em; }
+.back-link { margin-left: auto; padding: 10px 16px; border: 1px solid var(--line); border-radius: 12px; color: var(--text); background: rgba(15,23,42,.72); text-decoration: none; letter-spacing: 0; }
+.back-link:hover { border-color: rgba(34,211,238,.45); background: rgba(34,211,238,.1); }
+.back-link:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
 .brand img { width: 42px; height: 42px; object-fit: contain; border-radius: 12px; }
 .brand small { margin-left: auto; color: #718096; font-size: 10px; font-weight: 650; letter-spacing: .13em; }
 .spotlight, .recovery { border: 1px solid var(--line); border-radius: 24px; background: var(--glass); box-shadow: 0 24px 70px rgba(0,0,0,.3), inset 0 1px rgba(255,255,255,.08); backdrop-filter: blur(18px); }
