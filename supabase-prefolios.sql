@@ -66,7 +66,11 @@ BEGIN
 
     -- Al iniciar el trámite el prospecto ya es cliente. Conserva el mismo
     -- consecutivo: PRO17122600 pasa a CL17122600; el PRO permanece visible.
-    IF NEW.status = 'concluido' OR (NEW.status = 'en_proceso'
+    IF NEW.status IN ('generado', 'no_concretado')
+       AND NEW.partner_code = 'AL1' AND NEW.qr_request_id IS NOT NULL
+       AND NEW.prefolio ~ '^PRO[0-9]{8}$' THEN
+        NEW.folio := NEW.prefolio;
+    ELSIF NEW.status = 'concluido' OR (NEW.status = 'en_proceso'
        AND NEW.partner_code = 'AL1' AND NEW.qr_request_id IS NOT NULL) THEN
         IF NEW.prefolio ~ '^PRO[0-9]{8}$' THEN
             IF EXISTS (SELECT FROM public.referral_folios
