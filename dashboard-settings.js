@@ -1,5 +1,6 @@
 (() => {
     'use strict';
+    const params = new URLSearchParams(location.search);
     const el = id => document.getElementById(id);
     const local = documentsOnly;
     if (local && !localAllowed) return;
