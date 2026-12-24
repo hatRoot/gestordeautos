@@ -174,7 +174,22 @@
         bulkDelete.querySelector('span').textContent = isStandard()
             ? (selectedWashLeadIds.size ? `Finalizar seleccionado (${selectedWashLeadIds.size})` : 'Finalizar seleccionado')
             : (selectedWashLeadIds.size ? `Eliminar seleccionados (${selectedWashLeadIds.size})` : 'Eliminar seleccionados');
+        const selectedFinalizable = washProspects.filter(r => selectedWashLeadIds.has(r.id) &&
+            !['concluido','no_concretado'].includes(r.status) && !r.redeemed_at);
+        const finish = byId('finishSelectedWashLead');
+        finish.disabled = selectedWashLeadIds.size !== 1 || selectedFinalizable.length !== 1;
+        finish.title = finish.disabled
+            ? (washProspects.length ? 'Selecciona un solo folio disponible para finalizar' : 'No hay folios para finalizar')
+            : 'Finalizar el folio seleccionado';
     }
+
+    byId('finishSelectedWashLead').addEventListener('click', () => {
+        if (byId('finishSelectedWashLead').disabled || selectedWashLeadIds.size !== 1) return;
+        const selected = washProspects.find(r => selectedWashLeadIds.has(r.id) &&
+            !['concluido','no_concretado'].includes(r.status) && !r.redeemed_at);
+        if (!selected) return;
+        location.assign('gestoery-finalizar.html?folio=' + encodeURIComponent(selected.prefolio || selected.folio));
+    });
 
     byId('selectAllWashLeads').addEventListener('change', () => {
         const visibleRows = [...leads.querySelectorAll('tr')];
@@ -288,11 +303,7 @@
             window.dashboardProfile = profile;
             if (profile.role === 'standard') {
                 const action = byId('deleteSelectedWashLeads');
-                action.hidden = false;
-                action.querySelector('i').className = 'fas fa-check';
-                action.querySelector('span').textContent = 'Finalizar seleccionado';
-                action.title = 'Abrir el cierre del folio seleccionado';
-                action.setAttribute('aria-label', 'Finalizar folio seleccionado');
+                action.hidden = true;
             }
             const refreshVisibleLeads = () => {
                 if (!document.hidden && byId('autoLavadoView').getClientRects().length) window.loadAutoLavadoLeads();

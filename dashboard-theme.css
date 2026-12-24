@@ -114,6 +114,7 @@ body {
 }
 .act-btn:hover, .mac-btn:hover, .f-pill:hover, .rem-tab-btn:hover { background: rgba(255,255,255,.085) !important; border-color: rgba(255,255,255,.15) !important; }
 .act-btn:active, .mac-btn:active { transform: translateY(1px); }
+.act-btn:disabled { opacity: .38 !important; filter: saturate(.4); box-shadow: none !important; cursor: not-allowed; }
 .act-btn.act-blue, .mac-btn-primary, .socios-btn-scan {
     background: linear-gradient(135deg, #0891b2, #4f46e5) !important;
     border-color: rgba(103,232,249,.28) !important;
