@@ -311,6 +311,7 @@
         }
         const save = el('saveNewUser');
         save.disabled = true;
+        save.textContent = 'Guardando…';
         try {
             const session = await window.gaSupabase.getSession();
             if (!session?.access_token) {
@@ -338,8 +339,8 @@
                 el('addUserError').textContent = data?.message || `No se pudo agregar el usuario (HTTP ${response.status}).`;
                 return;
             }
+            await window.loadManagedUsers?.();
             addDialog.close();
-            window.loadManagedUsers?.();
             showUserCreatedToast();
         } catch (error) {
             el('addUserError').textContent = error instanceof Error && error.message
@@ -347,6 +348,7 @@
                 : 'Falló la solicitud de alta. Revisa la conexión y vuelve a intentarlo.';
         } finally {
             save.disabled = false;
+            save.textContent = 'Guardar';
         }
     };
 
