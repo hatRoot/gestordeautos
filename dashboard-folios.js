@@ -165,8 +165,7 @@
         for (const r of visible) {
             const row = body.insertRow();
             const done = r.status === 'concluido';
-            const converted = r.prefolio && r.prefolio !== r.folio;
-            const reference = converted ? r.folio + ' · ' + r.prefolio : r.folio;
+            const reference = r.folio || r.prefolio;
             const values = [reference,new Date(r.created_at).toLocaleDateString('es-MX'),r.client_name,
                 r.service_interest,statuses[r.status],washStatus(r),
                 money(done ? r.commission_mxn : 0)];
