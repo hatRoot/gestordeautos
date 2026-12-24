@@ -312,13 +312,21 @@
         const save = el('saveNewUser');
         save.disabled = true;
         try {
-            const {data,error} = await window.gaSupabase.client.functions.invoke('create-user',{body:{
-                username,
-                full_name:username,
-                password,
-                role:values.role.value,
-                partner_code:values.partner_code.disabled ? '' : values.partner_code.value.trim().toUpperCase()
-            }});
+            const session = await window.gaSupabase.getSession();
+            if (!session?.access_token) {
+                el('addUserError').textContent = 'La sesión administrativa venció. Inicia sesión de nuevo.';
+                return;
+            }
+            const {data,error} = await window.gaSupabase.client.functions.invoke('create-user',{
+                headers:{Authorization:`Bearer ${session.access_token}`},
+                body:{
+                    username,
+                    full_name:username,
+                    password,
+                    role:values.role.value,
+                    partner_code:values.partner_code.disabled ? '' : values.partner_code.value.trim().toUpperCase()
+                }
+            });
             if (error || data?.ok !== true) {
                 const details = await error?.context?.clone?.().json?.().catch(() => null);
                 el('addUserError').textContent = details?.message || data?.message || error?.message || 'No se pudo agregar el usuario. Revisa tu sesión e inténtalo de nuevo.';
