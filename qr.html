@@ -206,6 +206,7 @@
         @keyframes cue-bob { 50% { transform: translateY(4px); } }
         #promo.is-peeking { scroll-snap-type: none; }
         #promo.cue-hidden .scroll-cue { opacity: 0; pointer-events: none; transition: opacity 180ms ease; }
+        #promo.services-cue-hidden #servicesCue { opacity: 0; pointer-events: none; transition: opacity 180ms ease; }
         @media (prefers-reduced-motion: no-preference) {
             #promo { scroll-behavior: smooth; }
         }
@@ -607,6 +608,10 @@
                 </ul>
             </div>
           </div>
+            <button class="scroll-cue" id="servicesCue" type="button" aria-label="Desliza hacia abajo para ver más servicios y cotizar">
+                Sigue deslizando
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15m-6-6 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
         </section>
         <section class="slide quote-slide" aria-labelledby="quoteTitle">
             <div class="quote">
@@ -715,7 +720,22 @@
         }, { passive: true });
         const scrollCue = document.getElementById('scrollCue');
         const firstSlide = promo.querySelector('.slide');
+        const servicesSlide = document.getElementById('services-title').closest('.slide');
+        const quoteSlide = servicesSlide.nextElementSibling;
+        const servicesCue = document.getElementById('servicesCue');
+        const slideTop = slide => slide.getBoundingClientRect().top - promo.getBoundingClientRect().top + promo.scrollTop;
         let cuePeeked = false;
+        let servicesPeeked = false;
+        let servicesPeekTimer;
+        promo.addEventListener('scroll', () => {
+            const servicesTop = slideTop(servicesSlide);
+            if (promo.classList.contains('is-peeking')) return;
+            if (promo.scrollTop > servicesTop + 18) promo.classList.add('services-cue-hidden');
+            if (!servicesPeeked && Math.abs(promo.scrollTop - servicesTop) < 40) {
+                clearTimeout(servicesPeekTimer);
+                servicesPeekTimer = setTimeout(peekServices, 550);
+            } else clearTimeout(servicesPeekTimer);
+        }, { passive: true });
         function peekBelowPromo() {
             if (cuePeeked || reducedMotion.matches || !promo.isConnected || promo.inert) return;
             cuePeeked = true;
@@ -726,8 +746,22 @@
                 setTimeout(() => promo.classList.remove('is-peeking'), 700);
             }, 850);
         }
+        function peekServices() {
+            if (servicesPeeked || reducedMotion.matches || promo.inert) return;
+            servicesPeeked = true;
+            promo.classList.add('is-peeking');
+            const servicesTop = slideTop(servicesSlide);
+            promo.scrollTo({ top: servicesTop + 72, behavior: 'smooth' });
+            setTimeout(() => {
+                promo.scrollTo({ top: servicesTop, behavior: 'smooth' });
+                setTimeout(() => promo.classList.remove('is-peeking'), 700);
+            }, 850);
+        }
         scrollCue.addEventListener('click', () => {
             promo.scrollTo({ top: firstSlide.offsetHeight, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+        });
+        servicesCue.addEventListener('click', () => {
+            promo.scrollTo({ top: slideTop(quoteSlide), behavior: reducedMotion.matches ? 'auto' : 'smooth' });
         });
         document.addEventListener('click', event => {
             if (!menu.contains(event.target) && !toggle.contains(event.target)) showMenu(false);
