@@ -1934,6 +1934,24 @@ ul {
     #adminSecretBtn { display: none; }
 }
 
+#mobileAdminSecretBtn {
+    display: none;
+    width: 44px;
+    height: 30px;
+    margin: 3px auto -12px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    opacity: 0;
+    cursor: default;
+    -webkit-tap-highlight-color: transparent;
+}
+#mobileAdminSecretBtn:focus-visible { outline: 1px solid rgba(148,163,184,.25); outline-offset: 1px; }
+@media (max-width: 768px) {
+    #mobileAdminSecretBtn { display: block; }
+}
+
 /* Animations */
 @keyframes fadeInUp {
     from {

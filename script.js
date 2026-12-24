@@ -14,6 +14,20 @@ function scrollReviews(direction) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    const mobileAdminSecretBtn = document.getElementById('mobileAdminSecretBtn');
+    if (mobileAdminSecretBtn) {
+        let taps = 0;
+        let tapTimeout;
+        mobileAdminSecretBtn.addEventListener('click', () => {
+            taps += 1;
+            if (taps === 2) {
+                clearTimeout(tapTimeout);
+                window.location.assign('login.html?admin=1');
+                return;
+            }
+            tapTimeout = setTimeout(() => { taps = 0; }, 650);
+        });
+    }
     // ==========================================
     // 1. Number Counter Animation
     // ==========================================
