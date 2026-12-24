@@ -18,11 +18,9 @@
         <header class="brand">
             <img src="assets/images/logo.webp" alt="GESTOERY" width="52" height="52">
             <span>GESTOERY</span>
-            <small>CIERRE DE TRÁMITE</small>
         </header>
 
         <section class="spotlight" aria-labelledby="pageTitle">
-            <div class="eyebrow"><span class="live-dot"></span> ACCIÓN DE GESTOR</div>
             <h1 id="pageTitle">Finalizar trámite</h1>
             <p class="intro">Al terminar y liquidar el trámite, busca su folio PRO para emitir la tarjeta de cliente.</p>
             <form id="lookupForm" class="lookup">
@@ -32,7 +30,6 @@
                     maxlength="11" placeholder="PRO17122600" aria-describedby="lookupHint" required>
                 <button type="submit" id="lookupButton">Buscar</button>
             </form>
-            <p id="lookupHint" class="hint">Los datos solo se muestran con una sesión activa de gestor o administrador.</p>
             <p id="lookupStatus" class="notice" role="status" aria-live="polite"></p>
 
             <article id="prospectCard" class="prospect-card" hidden>
@@ -92,8 +89,6 @@
             <p id="recoveryStatus" class="notice" role="status" aria-live="polite"></p>
             <div id="recoveryResults" class="results" aria-live="polite"></div>
         </section>
-
-        <footer>La tarjeta usa un enlace seguro; el QR no contiene nombre ni teléfono. Los datos se consultan solo desde una sesión autorizada.</footer>
     </main>
 </body>
 </html>
