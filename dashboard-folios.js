@@ -108,8 +108,8 @@
         });
         const plot = '.charts-grid .chart-card:last-child ';
         $(plot+'h3').textContent = 'Registros por ' + unit;
-        all(plot+'svg text').forEach((text,i) => {
-            text.textContent = dates[Math.round(i*(dates.length-1)/3)].toLocaleString('es-MX',format);
+        all(plot+'.chart-date-labels span').forEach((label,i) => {
+            label.textContent = dates[Math.round(i*(dates.length-1)/3)].toLocaleString('es-MX',format);
         });
         const paths = all(plot+'svg path'), dot = $(plot+'svg circle');
         const numbers = all('#dashboardView .kpi-num'), commission = $('.kpi-sub-pill');

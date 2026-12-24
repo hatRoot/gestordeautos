@@ -245,6 +245,26 @@
             padding: 16px 18px;
         }
         .chart-card h3 { font-size: 15px; font-weight: 700; color: #ffffff; margin-bottom: 14px; }
+        .chart-plot { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+        .chart-plot svg { display: block; width: 100%; height: 112px; }
+        .chart-date-labels {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            align-items: center;
+            color: #aebbd0;
+            font: 600 10px/1.2 "Avenir Next", Inter, system-ui, sans-serif;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: .015em;
+        }
+        .chart-date-labels span {
+            justify-self: center;
+            max-width: 100%;
+            padding: 4px 7px;
+            border: 1px solid rgba(148, 163, 184, .13);
+            border-radius: 999px;
+            background: rgba(148, 163, 184, .07);
+            white-space: nowrap;
+        }
         .donut-wrap { display: flex; align-items: center; justify-content: space-around; gap: 16px; }
         .legend-list { display: flex; flex-direction: column; gap: 10px; min-width: 175px; }
         .legend-row { display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #e2e8f0; }
@@ -622,6 +642,7 @@
 
                 <div class="chart-card">
                     <h3>Registros por día</h3>
+                    <div class="chart-plot">
                     <svg width="100%" height="136" viewBox="0 0 420 130" preserveAspectRatio="none">
                         <defs>
                             <linearGradient id="areaBlue" x1="0" y1="0" x2="0" y2="1">
@@ -636,11 +657,11 @@
                         <path d="M20 110" fill="url(#areaBlue)"/>
                         <path d="M20 110" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
                         <circle cx="398" cy="110" r="5" fill="#071633" stroke="#67e8f9" stroke-width="2.5"/>
-                        <text x="20" y="126" fill="#94a3b8" font-size="10"></text>
-                        <text x="145" y="126" fill="#94a3b8" font-size="10"></text>
-                        <text x="270" y="126" fill="#94a3b8" font-size="10"></text>
-                        <text x="378" y="126" fill="#94a3b8" font-size="10"></text>
                     </svg>
+                    <div class="chart-date-labels" aria-label="Fechas del gráfico">
+                        <span></span><span></span><span></span><span></span>
+                    </div>
+                    </div>
                 </div>
             </section>
 
