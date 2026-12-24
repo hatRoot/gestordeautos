@@ -180,6 +180,32 @@
         }
         #promo::-webkit-scrollbar { display: none; }
         #promo[inert] { overflow: hidden; }
+        .scroll-cue {
+            position: absolute;
+            z-index: 2;
+            left: 50%;
+            bottom: calc(max(18px, env(safe-area-inset-bottom)) + 15%);
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            min-height: 44px;
+            padding: 0 16px;
+            border: 1px solid rgba(255,255,255,.72);
+            border-radius: 999px;
+            color: #fff;
+            background: rgba(2, 14, 35, .84);
+            box-shadow: 0 8px 24px rgba(0,0,0,.28), inset 0 1px rgba(255,255,255,.18);
+            font: 700 13px/1 system-ui, sans-serif;
+            letter-spacing: .015em;
+            transform: translateX(-50%);
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        .scroll-cue svg { width: 18px; height: 18px; flex: none; animation: cue-bob 1.25s ease-in-out infinite; }
+        @keyframes cue-bob { 50% { transform: translateY(4px); } }
+        #promo.is-peeking { scroll-snap-type: none; }
+        #promo.cue-hidden .scroll-cue { opacity: 0; pointer-events: none; transition: opacity 180ms ease; }
         @media (prefers-reduced-motion: no-preference) {
             #promo { scroll-behavior: smooth; }
         }
@@ -501,6 +527,9 @@
         @media (prefers-reduced-motion: reduce) {
             .menu-toggle, .qr-screen, .splash-spinner, .splash-loading-text { transition: none; }
             .splash-spinner { animation: none; }
+            .scroll-cue svg { animation: none; }
+            #promo { scroll-behavior: auto; }
+            #promo.cue-hidden .scroll-cue { transition: none; }
         }
     </style>
 </head>
@@ -548,6 +577,10 @@
                      alt="¡Realiza tu trámite y llévate un lavado básico gratis aquí en el autolavado!">
                 <button id="contact" disabled aria-label="Solicitar trámite por WhatsApp"></button>
             </div>
+            <button class="scroll-cue" id="scrollCue" type="button" aria-label="Desliza hacia abajo para descubrir los servicios">
+                Sigue deslizando
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15m-6-6 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
         </section>
         <section class="slide" aria-labelledby="services-title">
           <div class="services">
@@ -678,7 +711,24 @@
         toggle.addEventListener('click', () => showMenu(menu.hidden));
         promo.addEventListener('scroll', () => {
             if (!menu.hidden) showMenu(false);
+            if (!promo.classList.contains('is-peeking') && promo.scrollTop > 18) promo.classList.add('cue-hidden');
         }, { passive: true });
+        const scrollCue = document.getElementById('scrollCue');
+        const firstSlide = promo.querySelector('.slide');
+        let cuePeeked = false;
+        function peekBelowPromo() {
+            if (cuePeeked || reducedMotion.matches || !promo.isConnected || promo.inert) return;
+            cuePeeked = true;
+            promo.classList.add('is-peeking');
+            promo.scrollTo({ top: 72, behavior: 'smooth' });
+            setTimeout(() => {
+                promo.scrollTo({ top: 0, behavior: 'smooth' });
+                setTimeout(() => promo.classList.remove('is-peeking'), 700);
+            }, 850);
+        }
+        scrollCue.addEventListener('click', () => {
+            promo.scrollTo({ top: firstSlide.offsetHeight, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+        });
         document.addEventListener('click', event => {
             if (!menu.contains(event.target) && !toggle.contains(event.target)) showMenu(false);
         });
@@ -733,6 +783,7 @@
                 clearTimeout(timeout);
                 video.pause();
                 showScreen(promo);
+                setTimeout(peekBelowPromo, 550);
                 // Dejar el último cuadro visible durante el fundido.
                 setTimeout(() => {
                     video.querySelectorAll('source').forEach(source => source.remove());
