@@ -98,7 +98,7 @@
         for (const r of visible) {
             const phase = r.status === 'concluido' ? (r.redeemed_at ? 'Finalizado · Pase canjeado' : 'Finalizado') :
                 r.status === 'contactado' ? 'Concretado' :
-                r.status === 'en_proceso' ? 'En trámite' :
+                r.status === 'en_proceso' ? 'Cliente · En trámite' :
                 r.status === 'no_concretado' ? 'No concluido' : 'Cotización';
             const pro = r.prefolio || r.folio;
             const clientFolio = r.folio !== pro ? r.folio : '—';
@@ -155,11 +155,11 @@
             selectionCell.append(select);
         }
         syncWashSelection(visible);
-        const active = washProspects.filter(r => r.status !== 'concluido').length;
-        const completed = washProspects.filter(r => r.status === 'concluido').length;
+        const clients = washProspects.filter(r => r.folio !== (r.prefolio || r.folio)).length;
+        const prospects = washProspects.length - clients;
         const redeemed = washProspects.filter(r => r.redeemed_at).length;
         const prefix = query ? `${matches.length} coincidencias de ${washProspects.length} · ` : '';
-        byId('queueNotice').textContent = prefix + active + ' prospectos · ' + completed + ' clientes · ' + redeemed + (redeemed === 1 ? ' canjeado · ' : ' canjeados · ') + stamp(Date.now()) + ' CDMX';
+        byId('queueNotice').textContent = prefix + prospects + ' prospectos · ' + clients + ' clientes · ' + redeemed + (redeemed === 1 ? ' canjeado · ' : ' canjeados · ') + stamp(Date.now()) + ' CDMX';
     }
 
     function syncWashSelection(visible) {
@@ -193,7 +193,7 @@
     byId('deleteSelectedWashLeads').addEventListener('click', async event => {
         if (isStandard()) {
             const selected = washProspects.filter(r => selectedWashLeadIds.has(r.id) &&
-                r.folio === (r.prefolio || r.folio) && !['concluido','no_concretado'].includes(r.status) && !r.redeemed_at);
+                !['concluido','no_concretado'].includes(r.status) && !r.redeemed_at);
             if (selected.length !== 1) return alert('Selecciona un solo prefólio disponible para finalizar.');
             location.assign('gestoery-finalizar.html?folio=' + encodeURIComponent(selected[0].prefolio || selected[0].folio));
             return;

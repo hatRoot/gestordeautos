@@ -57,15 +57,17 @@ BEGIN
         NEW.prefolio := OLD.prefolio;
         NEW.folio := OLD.folio;
         IF OLD.prefolio IS NULL AND OLD.status IN ('generado', 'contactado', 'en_proceso')
-           AND NEW.status = 'concluido'
+           AND (NEW.status = 'concluido' OR (NEW.status = 'en_proceso'
+               AND NEW.partner_code = 'AL1' AND NEW.qr_request_id IS NOT NULL))
            AND NOT OLD.folio_historico_fijo THEN
             NEW.prefolio := OLD.folio;
         END IF;
     END IF;
 
-    -- El folio de cliente se asigna al cerrar el trámite. Para PRO se conserva
-    -- exactamente el consecutivo: PRO17122600 pasa a CL17122600.
-    IF NEW.status = 'concluido' AND (TG_OP = 'INSERT' OR OLD.status <> 'concluido') THEN
+    -- Al iniciar el trámite el prospecto ya es cliente. Conserva el mismo
+    -- consecutivo: PRO17122600 pasa a CL17122600; el PRO permanece visible.
+    IF NEW.status = 'concluido' OR (NEW.status = 'en_proceso'
+       AND NEW.partner_code = 'AL1' AND NEW.qr_request_id IS NOT NULL) THEN
         IF NEW.prefolio ~ '^PRO[0-9]{8}$' THEN
             IF EXISTS (SELECT FROM public.referral_folios
                 WHERE folio = 'CL' || SUBSTRING(NEW.prefolio FROM 4) AND id <> NEW.id) THEN
@@ -81,10 +83,6 @@ BEGIN
             END LOOP;
             NEW.folio := 'CL' || candidate;
         END IF;
-    ELSIF NEW.status <> 'concluido' AND (TG_OP = 'INSERT' OR OLD.status <> 'concluido')
-       AND NEW.prefolio ~ '^PRO[0-9]{8}$' THEN
-        -- Revierte los CL prematuros de la versión anterior mientras siga abierto.
-        NEW.folio := NEW.prefolio;
     END IF;
     RETURN NEW;
 END;
