@@ -19,7 +19,10 @@
     }
 
     function authorized(p) {
-        return p?.role === 'cajero' && p.status === 'active' && !!p.partner_id;
+        return p?.status === 'active' && (
+            p.role === 'owner' || p.role === 'admin' || p.role === 'standard' ||
+            (p.role === 'cajero' && !!p.partner_id)
+        );
     }
 
     // Nunca usar la URL de la pestaña como autorización de canje.
@@ -178,9 +181,9 @@
         logout.hidden = false;
         profile = await window.gaSupabase.getProfile();
         if (!authorized(profile)) {
-            return show('danger', 'Caja restringida', 'Se requiere una cuenta de cajero activa con sucursal asignada.');
+            return show('danger', 'Caja restringida', 'Se requiere una cuenta activa autorizada para Autolavado.');
         }
-        byId('branch').textContent = profile.partner?.name || 'Sucursal asignada';
+        byId('branch').textContent = profile.partner?.name || 'Autolavado GESTOERY';
         byId('branch').hidden = false;
         ready();
     } catch {

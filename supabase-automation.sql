@@ -298,9 +298,11 @@ DECLARE
     ts timestamptz;
 BEGIN
     SELECT * INTO cashier FROM public.profiles WHERE user_id=auth.uid()
-        AND status='active' AND role='cajero' AND partner_id IS NOT NULL FOR SHARE;
+        AND status='active' AND (
+            role='standard' OR role IN ('owner','admin') OR (role='cajero' AND partner_id IS NOT NULL)
+        ) FOR SHARE;
     IF NOT FOUND THEN
-        RETURN jsonb_build_object('ok',false,'code','UNAUTHORIZED','message','Se requiere un cajero activo');
+        RETURN jsonb_build_object('ok',false,'code','UNAUTHORIZED','message','Se requiere una cuenta activa autorizada para Autolavado');
     END IF;
     IF (NOT starting AND (p_challenge IS NULL OR p_challenge !~ '^[0-9a-f]{64}$'))
        OR p_token IS NULL OR p_token !~ '^[0-9a-f]{64}$' THEN
@@ -310,10 +312,13 @@ BEGIN
     SELECT r.* INTO f FROM public.referral_folios r JOIN private.wash_qr w ON w.folio_id=r.id
        WHERE w.qr_token=fingerprint FOR UPDATE OF r;
     IF NOT FOUND THEN RETURN jsonb_build_object('ok',false,'code','NOT_FOUND','message','QR no válido'); END IF;
-    IF cashier.partner_id IS DISTINCT FROM f.partner_id THEN
+    IF (cashier.role='cajero' AND cashier.partner_id IS DISTINCT FROM f.partner_id)
+       OR (cashier.role='standard' AND f.partner_code IS DISTINCT FROM 'AL1') THEN
         RETURN jsonb_build_object('ok',false,'code','WRONG_PARTNER','message','Otra sucursal');
     END IF;
-    SELECT name INTO partner_name FROM public.partners WHERE id=cashier.partner_id AND active FOR SHARE;
+    SELECT name INTO partner_name FROM public.partners
+    WHERE id=CASE WHEN cashier.role='standard' THEN f.partner_id ELSE COALESCE(cashier.partner_id,f.partner_id) END
+      AND active FOR SHARE;
     IF NOT FOUND THEN RETURN jsonb_build_object('ok',false,'code','INACTIVE_PARTNER'); END IF;
     IF f.redeemed_at IS NOT NULL THEN
         RETURN jsonb_build_object('ok',false,'code','ALREADY_REDEEMED','message','Pase ya canjeado',
