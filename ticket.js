@@ -39,6 +39,9 @@
         const date = used ? Date.parse(pass.redeemed_at) : expiry;
         el('name').textContent = pass.client_name || '—';
         el('folio').textContent = pass.folio || '—';
+        const concludedYear = Date.parse(pass.concluded_at);
+        el('memberSince').textContent = Number.isFinite(concludedYear)
+            ? String(new Date(concludedYear).getFullYear()) : '2026';
         el('branch').textContent = [pass.partner_name, pass.partner_code].filter(Boolean).join(' · ');
         el('service').textContent = pass.service_interest || '—';
         el('dateLabel').textContent = used ? 'Canjeado' : 'Vence';

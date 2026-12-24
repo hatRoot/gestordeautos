@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 304" fill="none">
+  <defs>
+    <pattern id="moire" width="42" height="22" patternUnits="userSpaceOnUse">
+      <path d="M-21 11C-11-3 0-3 10 11S31 25 42 11M-21 11C-11 25 0 25 10 11S31-3 42 11" stroke="#F1F2EE" stroke-width=".7" stroke-opacity=".42"/>
+      <path d="M-21 11C-11 4 0 4 10 11S31 18 42 11" stroke="#AEB4B1" stroke-width=".55" stroke-opacity=".48"/>
+    </pattern>
+    <pattern id="lace" width="28" height="18" patternUnits="userSpaceOnUse">
+      <path d="M0 9C4 1 9 1 14 9S24 17 28 9M0 9C4 17 9 17 14 9S24 1 28 9" stroke="#F1F2EE" stroke-width="1" stroke-opacity=".86"/>
+      <path d="M4 9h20M14 2v14" stroke="#CED2CF" stroke-width=".55" stroke-opacity=".72"/>
+    </pattern>
+  </defs>
+  <rect x="4" y="4" width="472" height="296" rx="23" stroke="#E9EBE7" stroke-width="2" stroke-opacity=".88"/>
+  <rect x="10" y="10" width="460" height="284" rx="19" stroke="#AEB4B1" stroke-width=".8" stroke-opacity=".78"/>
+  <rect x="15" y="15" width="450" height="274" rx="15" fill="url(#moire)" opacity=".28"/>
+  <rect x="17" y="16" width="446" height="22" rx="8" fill="url(#lace)" opacity=".82"/>
+  <rect x="17" y="266" width="446" height="22" rx="8" fill="url(#lace)" opacity=".82"/>
+  <path d="M18 58C8 52 8 35 17 25C28 13 45 17 49 29C53 40 46 49 38 47C31 45 30 35 36 31M18 246C8 252 8 269 17 279C28 291 45 287 49 275C53 264 46 255 38 257C31 259 30 269 36 273M462 58C472 52 472 35 463 25C452 13 435 17 431 29C427 40 434 49 442 47C449 45 450 35 444 31M462 246C472 252 472 269 463 279C452 291 435 287 431 275C427 264 434 255 442 257C449 259 450 269 444 273" stroke="#E6E8E3" stroke-width="1.1" stroke-opacity=".86"/>
+  <g stroke="#E7E9E5" stroke-opacity=".24" stroke-width=".8">
+    <ellipse cx="240" cy="152" rx="88" ry="58"/>
+    <ellipse cx="240" cy="152" rx="80" ry="52"/>
+    <ellipse cx="240" cy="152" rx="72" ry="46"/>
+    <ellipse cx="240" cy="152" rx="64" ry="40"/>
+  </g>
+</svg>

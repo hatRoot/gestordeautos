@@ -121,6 +121,7 @@
         });
         el('cardName').textContent = data.client_name || 'CLIENTE GESTOERY';
         el('cardFolio').textContent = data.client_folio || 'CL';
+        el('cardSince').textContent = String(new Date().getFullYear());
         currentCardData = data;
         el('expiryLine').textContent = data.expires_at
             ? 'Vigencia hasta ' + byDate.format(new Date(data.expires_at)) + ' · Consulta mecánica y términos en la tarjeta.'
@@ -178,58 +179,65 @@
         if (!qr) return;
         const canvas = document.createElement('canvas');
         canvas.width = 1200;
-        canvas.height = 750;
+        canvas.height = 760;
         const ctx = canvas.getContext('2d');
-        const gradient = ctx.createLinearGradient(0, 0, 1200, 750);
-        gradient.addColorStop(0, '#292920');
-        gradient.addColorStop(.46, '#090b0c');
-        gradient.addColorStop(1, '#191b1e');
+        const gradient = ctx.createLinearGradient(0, 0, 1200, 760);
+        gradient.addColorStop(0, '#555b57');
+        gradient.addColorStop(.48, '#343a37');
+        gradient.addColorStop(1, '#252b29');
         ctx.fillStyle = gradient;
-        ctx.beginPath();
-        ctx.roundRect(0, 0, 1200, 750, 46);
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(231,211,162,.7)';
-        ctx.lineWidth = 3;
-        ctx.stroke();
-        ctx.fillStyle = '#e6d7aa';
-        ctx.font = '700 38px -apple-system, BlinkMacSystemFont, sans-serif';
-        ctx.letterSpacing = '8px';
-        ctx.fillText('GESTOERY', 72, 106);
-        ctx.fillStyle = '#a99c7e';
-        ctx.font = '600 16px -apple-system, BlinkMacSystemFont, sans-serif';
-        ctx.letterSpacing = '4px';
-        ctx.fillText('MEMBRESÍA DE CLIENTE', 74, 138);
-        ctx.fillStyle = '#e5d5a6';
-        ctx.beginPath();
-        ctx.roundRect(80, 205, 102, 78, 14);
-        ctx.fill();
-        ctx.strokeStyle = '#51452a';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(82, 244); ctx.lineTo(180, 244);
-        ctx.moveTo(130, 207); ctx.lineTo(130, 281);
-        ctx.stroke();
-        ctx.fillStyle = '#f1efe8';
-        ctx.font = '650 28px -apple-system, BlinkMacSystemFont, sans-serif';
-        const name = String(el('cardName').textContent || '').toUpperCase();
-        ctx.letterSpacing = '0px';
-        for (let i = 0; i < Math.min(3, Math.ceil(name.length / 40)); i++) {
-            ctx.fillText(name.slice(i * 40, (i + 1) * 40), 78, 548 + i * 38, 680);
+        ctx.beginPath(); ctx.roundRect(0, 0, 1200, 760, 56); ctx.fill();
+        ctx.strokeStyle = 'rgba(235,238,233,.92)'; ctx.lineWidth = 4; ctx.stroke();
+        ctx.strokeStyle = 'rgba(206,211,207,.8)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(18, 18, 1164, 724, 43); ctx.stroke();
+        ctx.save();
+        ctx.beginPath(); ctx.roundRect(24, 24, 1152, 712, 38); ctx.clip();
+        for (let y = 29; y < 731; y += 8) {
+            ctx.beginPath();
+            for (let x = 24; x <= 1176; x += 4) {
+                const py = y + Math.sin(x / 18 + y / 14) * 4 + Math.sin(x / 41 - y / 17) * 2;
+                if (x === 24) ctx.moveTo(x, py); else ctx.lineTo(x, py);
+            }
+            ctx.strokeStyle = 'rgba(235,238,233,.095)'; ctx.lineWidth = 1; ctx.stroke();
         }
-        ctx.fillStyle = '#d8cba8';
-        ctx.font = '600 22px -apple-system, BlinkMacSystemFont, sans-serif';
-        ctx.letterSpacing = '5px';
-        ctx.fillText(el('cardFolio').textContent, 80, 675);
-        ctx.fillStyle = '#fff';
-        ctx.beginPath();
-        ctx.roundRect(770, 248, 360, 360, 15);
-        ctx.fill();
-        ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(qr, 800, 278, 300, 300);
-        ctx.fillStyle = '#d8cba8';
-        ctx.font = '600 12px -apple-system, BlinkMacSystemFont, sans-serif';
-        ctx.letterSpacing = '2px';
-        ctx.fillText('ABRIR PASE', 904, 643);
+        for (const y of [42, 718]) {
+            for (let x = 28; x < 1172; x += 28) {
+                ctx.beginPath(); ctx.moveTo(x, y); ctx.bezierCurveTo(x + 8, y - 15, x + 20, y - 15, x + 28, y);
+                ctx.bezierCurveTo(x + 20, y + 15, x + 8, y + 15, x, y);
+                ctx.strokeStyle = 'rgba(244,245,240,.72)'; ctx.lineWidth = 2; ctx.stroke();
+            }
+        }
+        ctx.restore();
+        ctx.fillStyle = '#f0f1ed'; ctx.font = '700 36px -apple-system, BlinkMacSystemFont, sans-serif'; ctx.letterSpacing = '6px';
+        ctx.fillText('GESTOERY', 470, 92);
+        ctx.fillStyle = '#d1d5d1'; ctx.font = '600 14px -apple-system, BlinkMacSystemFont, sans-serif'; ctx.letterSpacing = '3px';
+        ctx.fillText('MEMBRESÍA DE CLIENTE', 470, 120);
+        const chipGradient = ctx.createLinearGradient(90, 250, 195, 330);
+        chipGradient.addColorStop(0, '#c4cac6'); chipGradient.addColorStop(.5, '#727975'); chipGradient.addColorStop(1, '#b0b6b2');
+        ctx.fillStyle = chipGradient; ctx.beginPath(); ctx.roundRect(95, 276, 104, 80, 14); ctx.fill();
+        ctx.strokeStyle = 'rgba(28,34,31,.8)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(102, 283, 90, 66, 9); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(104, 316); ctx.lineTo(190, 316); ctx.moveTo(147, 285); ctx.lineTo(147, 347); ctx.stroke();
+        const medal = ctx.createRadialGradient(596, 305, 12, 600, 350, 138);
+        medal.addColorStop(0, '#9da39f'); medal.addColorStop(.65, '#444b47'); medal.addColorStop(1, '#252b29');
+        ctx.fillStyle = medal; ctx.beginPath(); ctx.arc(600, 355, 122, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#e7e9e5'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.beginPath(); ctx.arc(600, 355, 105, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#f1f2ed'; ctx.font = '700 120px Georgia, serif'; ctx.textAlign = 'center'; ctx.fillText('G', 600, 397); ctx.textAlign = 'left';
+        ctx.fillStyle = '#eaebe6'; ctx.textAlign = 'center'; ctx.font = '700 13px -apple-system, BlinkMacSystemFont, sans-serif'; ctx.letterSpacing = '2px';
+        ctx.fillText('CLIENTE DESDE', 1000, 308);
+        ctx.font = '600 36px -apple-system, BlinkMacSystemFont, sans-serif'; ctx.letterSpacing = '4px'; ctx.fillText(el('cardSince').textContent, 1000, 360); ctx.textAlign = 'left';
+        ctx.fillStyle = '#f2f2ed'; ctx.font = '650 34px -apple-system, BlinkMacSystemFont, sans-serif'; ctx.letterSpacing = '0px';
+        const name = String(el('cardName').textContent || '').toUpperCase();
+        for (let i = 0; i < Math.min(3, Math.ceil(name.length / 40)); i++) {
+            ctx.fillText(name.slice(i * 40, (i + 1) * 40), 78, 626 + i * 40, 680);
+        }
+        ctx.fillStyle = '#d6dad6'; ctx.font = '600 22px -apple-system, BlinkMacSystemFont, sans-serif'; ctx.letterSpacing = '5px';
+        ctx.fillText(el('cardFolio').textContent, 80, 692);
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(1010, 490, 125, 125, 13); ctx.fill();
+        ctx.imageSmoothingEnabled = false; ctx.drawImage(qr, 1020, 500, 105, 105);
+        ctx.fillStyle = '#e0e2de'; ctx.font = '600 12px -apple-system, BlinkMacSystemFont, sans-serif'; ctx.letterSpacing = '2px';
+        ctx.textAlign = 'center'; ctx.fillText('ABRIR PASE', 1072, 638); ctx.textAlign = 'left';
         return canvas;
     }
 

@@ -1,0 +1,63 @@
+.member-card {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    width: min(100%, 660px);
+    aspect-ratio: 480 / 304;
+    min-height: 0;
+    margin: auto;
+    border: 1px solid rgba(235, 238, 233, .68);
+    border-radius: clamp(16px, 3.6vw, 27px);
+    color: #f0f1ed;
+    background-color: #414744;
+    background-image: url("assets/images/gestoery-guilloche.svg"),
+        radial-gradient(ellipse at 52% 42%, rgba(194, 200, 195, .2), transparent 39%),
+        linear-gradient(142deg, #555b57 0%, #3d4340 35%, #282e2c 100%);
+    background-size: 100% 100%, 100% 100%, cover;
+    box-shadow: 0 19px 48px rgba(0, 0, 0, .48), inset 0 1px rgba(255, 255, 255, .35), inset 0 -2px rgba(0, 0, 0, .38);
+    text-shadow: 0 1px 1px rgba(0, 0, 0, .55);
+}
+.member-card::after {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    content: "";
+    background: linear-gradient(112deg, transparent 10%, rgba(255,255,255,.045) 35%, transparent 57%),
+        repeating-linear-gradient(0deg, rgba(255,255,255,.016) 0 1px, transparent 1px 3px);
+    pointer-events: none;
+}
+.card-top { position: absolute; z-index: 1; inset: 9% 7% auto; display: flex; justify-content: center; align-items: center; min-height: 30px; }
+.card-brand { display: flex; align-items: center; gap: 9px; color: #f2f2ed; font: 800 clamp(14px, 2.6vw, 19px)/1.1 "Avenir Next", Inter, system-ui, sans-serif; letter-spacing: .17em; }
+.card-brand small { display: block; margin-top: 4px; color: #d1d5d1; font-size: clamp(6px, 1vw, 8px); font-weight: 700; letter-spacing: .2em; }
+.brand-mark { display: grid; flex: none; width: clamp(23px, 4vw, 33px); aspect-ratio: 1; place-items: center; border: 1px solid rgba(241,242,238,.82); border-radius: 50%; color: #eff0ec; font: 700 clamp(14px, 2.4vw, 20px)/1 Georgia, serif; box-shadow: inset 0 0 0 2px rgba(226,230,225,.18), 0 0 10px rgba(255,255,255,.08); }
+.card-type { position: absolute; right: 0; color: #d9ddda; font-size: clamp(6px, 1vw, 8px); font-weight: 750; letter-spacing: .17em; }
+.sim-chip { position: absolute; z-index: 1; top: 42%; left: 8%; display: grid; grid-template-columns: 1fr 1fr; width: 13%; aspect-ratio: 1.28; overflow: hidden; border: 1px solid #c4c9c5; border-radius: 17%; background: linear-gradient(135deg, #a8aeaa 0%, #646b67 28%, #c5cac6 52%, #737a76 74%, #a7ada9 100%); box-shadow: inset 0 0 0 2px rgba(27,32,30,.58), inset 0 0 0 4px rgba(238,240,236,.25), 0 2px 7px rgba(0,0,0,.42); }
+.sim-chip i { border: 1px solid rgba(30,35,33,.65); }
+.sim-chip i:first-child { grid-column: span 2; border-top: 0; border-left: 0; border-right: 0; }
+.card-medallion { position: absolute; z-index: 1; top: 47%; left: 50%; display: grid; width: 21%; aspect-ratio: 1; place-items: center; transform: translate(-50%, -50%); border: 1px solid rgba(240,242,237,.88); border-radius: 50%; color: #f1f2ed; background: radial-gradient(circle at 38% 28%, rgba(222,225,220,.42), rgba(90,97,93,.45) 42%, rgba(30,35,33,.48) 72%); box-shadow: 0 0 0 4px rgba(229,232,227,.14), 0 0 0 7px rgba(224,227,222,.42), inset 0 0 0 2px rgba(25,29,27,.62), 0 4px 18px rgba(0,0,0,.3); }
+.card-medallion::before { position: absolute; inset: 9%; border: 1px solid rgba(235,237,232,.76); border-radius: 50%; content: ""; }
+.card-medallion span { font: 700 clamp(28px, 6vw, 48px)/1 Georgia, serif; letter-spacing: -.06em; }
+.card-since { position: absolute; z-index: 1; top: 42%; right: 7%; display: grid; gap: 4px; width: 23%; color: #eaebe6; text-align: center; }
+.card-since small { font-size: clamp(6px, 1vw, 8px); font-weight: 700; letter-spacing: .14em; }
+.card-since strong { font: 600 clamp(15px, 2.8vw, 22px)/1 "Avenir Next", Inter, system-ui, sans-serif; letter-spacing: .09em; }
+.card-bottom { position: absolute; z-index: 1; inset: auto 7% 7%; display: flex; align-items: end; justify-content: space-between; gap: 12px; }
+.card-identity { min-width: 0; width: 66%; padding-bottom: 2px; }
+.card-identity span, .card-identity strong { display: block; overflow-wrap: anywhere; }
+.card-identity span { color: #f2f2ed; font-size: clamp(12px, 2.7vw, 20px); font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+.card-identity strong { margin-top: 6px; color: #d6dad6; font-size: clamp(9px, 1.8vw, 13px); font-weight: 650; letter-spacing: .17em; }
+.card-code { flex: none; width: 22%; text-align: center; }
+.card-code small { display: block; margin-top: 4px; color: #e0e2de; font-size: clamp(6px, .95vw, 8px); font-weight: 750; letter-spacing: .15em; white-space: nowrap; }
+.card-qr { display: grid; width: 100%; aspect-ratio: 1; place-items: center; padding: clamp(4px, .9vw, 7px); border: 1px solid rgba(245,246,242,.92); border-radius: 10%; background: #fff; box-shadow: 0 2px 9px rgba(0,0,0,.3); }
+.card-qr canvas, .card-qr img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.card-qr svg { display: block; width: 100%; height: 100%; shape-rendering: crispEdges; }
+@media (max-width: 430px) {
+    .card-medallion { width: 19%; }
+    .card-since { width: 22%; }
+    .card-identity { width: 64%; }
+}
+@media (max-width: 350px) {
+    .card-type { letter-spacing: .08em; }
+    .card-bottom { gap: 7px; }
+    .card-identity { width: 62%; }
+    .card-code { width: 24%; }
+}
