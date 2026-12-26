@@ -17,4 +17,4 @@ verify_jwt = true
 
 [functions.create-user]
 # La función también valida el JWT y el rol owner antes de crear cada cuenta.
-verify_jwt = true
+verify_jwt = false
