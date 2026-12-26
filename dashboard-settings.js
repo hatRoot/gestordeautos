@@ -320,7 +320,10 @@
                 return;
             }
             const {data,error} = await window.gaSupabase.client.functions.invoke('create-user',{
-                headers:{Authorization:`Bearer ${session.access_token}`},
+                headers:{
+                    apikey:window.gaSupabase.anonKey,
+                    Authorization:`Bearer ${session.access_token}`
+                },
                 body:{
                     username,
                     full_name:username,
