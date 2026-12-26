@@ -324,6 +324,7 @@
                 headers:{
                     apikey:window.gaSupabase.anonKey,
                     Authorization:`Bearer ${session.access_token}`,
+                    'x-gestoery-authorization':`Bearer ${session.access_token}`,
                     'Content-Type':'application/json'
                 },
                 body:JSON.stringify({

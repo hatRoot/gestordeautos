@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { createHandler } from '../supabase/functions/create-user/index.ts';
 
 const valid = {username:'test-user',password:'1234',role:'standard',partner_code:''};
-async function run({body=valid, role='owner', status='active', reject=false, invalid=false, branch=true}={}) {
+async function run({body=valid, role='owner', status='active', reject=false, invalid=false, branch=true,
+    authHeader='Authorization'}={}) {
     const calls = [];
     const handle = createHandler(name => name === 'SUPABASE_URL' ? 'https://test.invalid' : 'server-key', async (url, init) => {
         const path = new URL(url).pathname;
@@ -18,7 +19,7 @@ async function run({body=valid, role='owner', status='active', reject=false, inv
         return Response.json({});
     });
     const response = await handle(new Request('https://test.invalid/create-user',{
-        method:'POST', headers:{Authorization:'Bearer actor-jwt'}, body:JSON.stringify(body)
+        method:'POST', headers:{[authHeader]:'Bearer actor-jwt'}, body:JSON.stringify(body)
     }));
     const result = await response.json();
     assert.equal(result.ok,response.ok);
@@ -52,6 +53,12 @@ test('alta con username y rol, secreto Auth interno y auditoría sin contraseña
     assert.equal(calls[4].body.partner_id,null);
     assert.equal(calls[5].path,'/rest/v1/audit_logs');
     assert.ok(!JSON.stringify(calls.slice(5)).includes(valid.password));
+});
+
+test('acepta el token en el encabezado de respaldo usado por el dashboard',async () => {
+    const {calls,result} = await run({authHeader:'x-gestoery-authorization'});
+    assert.deepEqual(result,{ok:true});
+    assert.equal(calls[0].auth,'Bearer actor-jwt');
 });
 
 test('si falla el perfil solo se revierte el identificador recién creado',async () => {

@@ -1,7 +1,7 @@
 const roles = new Set(['admin', 'standard']);
 const headers = {
     'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
+    'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info, x-gestoery-authorization',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Cache-Control': 'no-store'
 };
@@ -11,7 +11,7 @@ export function createHandler(env: (key: string) => string | undefined, send = f
         const fail = (status: number, message: string) => Response.json({ok:false, message}, {status, headers});
         if (req.method === 'OPTIONS') return new Response(null, {status:204, headers});
         if (req.method !== 'POST') return fail(405, 'Usa POST.');
-        const auth = req.headers.get('authorization') || '';
+        const auth = req.headers.get('x-gestoery-authorization') || req.headers.get('authorization') || '';
         if (!/^Bearer \S+$/i.test(auth)) return fail(401, 'Inicia sesión.');
         const base = env('SUPABASE_URL');
         let key = env('SUPABASE_SERVICE_ROLE_KEY');
