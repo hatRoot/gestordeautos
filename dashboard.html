@@ -523,7 +523,7 @@
         }
     </style>
     <link rel="stylesheet" href="dashboard-responsive.css?v=2">
-                    <link rel="stylesheet" href="dashboard-settings.css?v=9">
+                    <link rel="stylesheet" href="dashboard-settings.css?v=10">
     <link rel="stylesheet" href="dashboard-theme.css?v=13">
     <style>
         html:not(.access-ready) body { visibility:hidden }
@@ -1644,16 +1644,13 @@
                         <h1 id="userDetailTitle">Usuario</h1>
                         <div class="settings-group user-detail-card">
                             <dl id="userAttributes"></dl>
-                            <section id="userRoleSection" aria-labelledby="userRoleHeading">
-                                <h2 id="userRoleHeading">Rol y permisos</h2>
-                                <p id="userRoleDescription"></p>
-                                <ul id="userRoleFeatures"></ul>
-                            </section>
                         </div>
                         <form id="userPasswordForm" class="settings-group user-password" hidden>
                             <h2>Cambiar contraseña</h2>
                             <label for="userNewPassword">Nueva contraseña</label>
-                            <input id="userNewPassword" type="password" autocomplete="new-password" minlength="12" maxlength="64" required>
+                            <span class="password-entry"><input id="userNewPassword" type="password" autocomplete="new-password" minlength="12" maxlength="64" required><button type="button" class="toggle-password" aria-label="Mostrar nueva contraseña" aria-pressed="false">◉</button></span>
+                            <label for="userConfirmPassword">Repetir contraseña</label>
+                            <span class="password-entry"><input id="userConfirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="64" required><button type="button" class="toggle-password" aria-label="Mostrar repetición de contraseña" aria-pressed="false">◉</button></span>
                             <button id="saveUserPassword" type="submit">Guardar contraseña</button>
                             <p id="userPasswordNotice" role="status"></p>
                         </form>
@@ -2221,7 +2218,7 @@
             }
         })();
     </script>
-    <script src="dashboard-settings.js?v=26"></script>
+    <script src="dashboard-settings.js?v=27"></script>
     <script>
         (function () {
             const navDash = document.getElementById('navDashboard');

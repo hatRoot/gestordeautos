@@ -80,11 +80,16 @@ test('el límite de seis cuentas devuelve un mensaje claro y revierte Auth',asyn
 test('la ficha de usuario no expone metadatos internos ni correo sintético',async () => {
     const settings = await readFile(new URL('../dashboard-settings.js',import.meta.url),'utf8');
     const access = await readFile(new URL('../dashboard-access.js',import.meta.url),'utf8');
+    const html = await readFile(new URL('../dashboard.html',import.meta.url),'utf8');
     for (const label of ["addAttribute('Correo'", "addAttribute('Rol del sistema'", "addAttribute('Estado'",
         "addAttribute('ID'", "addAttribute('Creado'", "addAttribute('Actualizado'"]) {
         assert.equal(settings.includes(label),false,label);
     }
     assert.equal(settings.includes('admin-user-details'),false);
     assert.equal(settings.includes('user.email'),false);
+    assert.equal(settings.includes('userRoleSection'),false);
     assert.match(access,/\.select\('user_id, full_name, role, partner_id, partners\(name,code\)'\)/);
+    assert.match(html,/id="userConfirmPassword"/);
+    assert.match(settings,/password !== confirmation\.value/);
+    assert.ok((html.match(/class="toggle-password"/g) || []).length >= 4);
 });

@@ -9,32 +9,6 @@
 
     const list = el('usersList');
     const key = 'gestoery.localProfiles.v1';
-    const descriptions = {
-        localOwner: 'Administra los perfiles guardados en este navegador.',
-        admin: 'Administra usuarios, socios, operaciones y trámites.',
-        standard: 'Opera Autolavado y finaliza trámites para emitir la tarjeta QR del cliente.',
-        supervisor: 'Asigna prospectos y supervisa resultados del equipo.',
-        ventas: 'Atiende prospectos asignados y da seguimiento.',
-        gestor: 'Procesa trámites y actualiza expedientes asignados.',
-        contador: 'Consulta ingresos, gastos, comisiones y pagos.',
-        socio: 'Gestiona la operación de su sucursal y sus comisiones.',
-        partner: 'Gestiona la operación de su sucursal y sus comisiones.',
-        cajero: 'Valida y canjea folios de su sucursal.',
-        cliente: 'Consulta sus trámites y beneficios.'
-    };
-    const features = {
-        localOwner: ['Gestión local de perfiles','No concede acceso al sistema Supabase.'],
-        admin: ['Administración de operaciones','Gestión de socios y empleados','Acceso a trámites y prospectos'],
-        standard: ['Acceso al módulo de autolavado','Seleccionar y finalizar trámites','Emitir tarjeta QR de cliente','Sin permisos para editar o eliminar expedientes'],
-        supervisor: ['Asignación de prospectos','Supervisión de resultados'],
-        ventas: ['Atención de prospectos asignados','Seguimiento comercial'],
-        gestor: ['Procesamiento de trámites','Actualización de expedientes'],
-        contador: ['Consulta de ingresos y gastos','Consulta de comisiones y pagos'],
-        socio: ['Operación de sucursal','Consulta de comisiones'],
-        partner: ['Operación de sucursal','Consulta de comisiones'],
-        cajero: ['Validación de folios','Canje de lavados'],
-        cliente: ['Consulta de trámites propios','Consulta de beneficios']
-    };
     let selected = null;
     let selectedButton = null;
 
@@ -114,7 +88,6 @@
         const localOwnerRole = options.mode === 'local' && role === 'owner' && !protectedRoot;
         el('usersPane').hidden = true;
         el('userDetailPane').hidden = false;
-        el('userRoleSection').hidden = protectedRoot;
         el('userDetailTitle').textContent = protectedRoot ? 'root' : user.full_name || 'Usuario';
         const attributes = el('userAttributes');
         attributes.replaceChildren();
@@ -124,19 +97,20 @@
             addAttribute('Teléfono',user.phone);
             addAttribute('Sucursal',user.partner?.name || user.partner_code);
         }
-        el('userRoleDescription').textContent = descriptions[localOwnerRole ? 'localOwner' : role] || 'Perfil estándar con permisos asignados por el sistema.';
-        const items = el('userRoleFeatures');
-        items.replaceChildren();
-        for (const text of features[localOwnerRole ? 'localOwner' : role] || ['Acceso limitado al perfil estándar.']) {
-            const item = document.createElement('li');
-            item.textContent = text;
-            items.append(item);
-        }
         const passwordForm = el('userPasswordForm');
         passwordForm.hidden = protectedRoot;
         passwordForm.reset();
-        el('userNewPassword').minLength = options.mode === 'local' ? 4 : 12;
-        el('userNewPassword').autocomplete = 'new-password';
+        const passwordMin = options.mode === 'local' ? 4 : 12;
+        el('userNewPassword').minLength = passwordMin;
+        el('userConfirmPassword').minLength = passwordMin;
+        el('userNewPassword').autocomplete = el('userConfirmPassword').autocomplete = 'new-password';
+        passwordForm.querySelectorAll('.toggle-password').forEach(button => {
+            const input = button.closest('.password-entry').querySelector('input');
+            input.type = 'password';
+            button.setAttribute('aria-pressed','false');
+            button.setAttribute('aria-label',input.id === 'userNewPassword' ? 'Mostrar nueva contraseña' : 'Mostrar repetición de contraseña');
+            button.textContent = '◉';
+        });
         el('userPasswordNotice').textContent = '';
         el('userDetailBack').focus();
     }
@@ -152,6 +126,7 @@
         event.preventDefault();
         if (!selected || selected.options.protected) return;
         const input = el('userNewPassword');
+        const confirmation = el('userConfirmPassword');
         const button = el('saveUserPassword');
         const password = input.value;
         const min = selected.options.mode === 'local' ? 4 : 12;
@@ -159,7 +134,12 @@
             el('userPasswordNotice').textContent = `Usa entre ${min} y 64 caracteres; máximo 72 bytes.`;
             return;
         }
-        button.disabled = input.disabled = true;
+        if (password !== confirmation.value) {
+            el('userPasswordNotice').textContent = 'Las contraseñas no coinciden.';
+            confirmation.focus();
+            return;
+        }
+        button.disabled = input.disabled = confirmation.disabled = true;
         el('userPasswordNotice').textContent = 'Guardando…';
         try {
             if (selected.options.mode === 'local') {
@@ -178,12 +158,12 @@
                 });
                 if (error || data?.ok !== true) throw new Error();
             }
-            input.value = '';
+            input.value = confirmation.value = '';
             el('userPasswordNotice').textContent = 'Contraseña actualizada.';
         } catch {
             el('userPasswordNotice').textContent = 'No se pudo cambiar la contraseña.';
         } finally {
-            input.disabled = button.disabled = false;
+            input.disabled = confirmation.disabled = button.disabled = false;
         }
     };
 
@@ -250,16 +230,22 @@
     };
     el('cancelAddUser').onclick = () => addDialog.close();
     addDialog.onclose = () => { addForm.reset(); el('saveNewUser').disabled = false; };
-    addForm.querySelectorAll('.toggle-password').forEach(button => {
-        button.onclick = () => {
-            const input = button.closest('.password-entry').querySelector('input');
-            const visible = input.type === 'password';
-            input.type = visible ? 'text' : 'password';
-            button.setAttribute('aria-pressed', String(visible));
-            button.setAttribute('aria-label', visible ? 'Ocultar contraseña' : 'Mostrar contraseña');
-            button.textContent = visible ? '◉' : '◎';
-        };
-    });
+    function bindPasswordVisibility(form) {
+        form.querySelectorAll('.toggle-password').forEach(button => {
+            button.onclick = () => {
+                const input = button.closest('.password-entry').querySelector('input');
+                const visible = input.type === 'password';
+                input.type = visible ? 'text' : 'password';
+                button.setAttribute('aria-pressed',String(visible));
+                const fieldName = input.id === 'userNewPassword' ? 'nueva contraseña' :
+                    input.id === 'userConfirmPassword' ? 'repetición de contraseña' : 'contraseña';
+                button.setAttribute('aria-label',`${visible ? 'Ocultar' : 'Mostrar'} ${fieldName}`);
+                button.textContent = visible ? '◉' : '◎';
+            };
+        });
+    }
+    bindPasswordVisibility(addForm);
+    bindPasswordVisibility(el('userPasswordForm'));
     addForm.onsubmit = async event => {
         event.preventDefault();
         if (el('saveNewUser').disabled || window.dashboardProfile?.role !== 'owner') return;
