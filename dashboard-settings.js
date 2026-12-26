@@ -319,24 +319,24 @@
                 el('addUserError').textContent = 'La sesión administrativa venció. Inicia sesión de nuevo.';
                 return;
             }
-            const {data,error} = await window.gaSupabase.client.functions.invoke('create-user',{
+            const response = await fetch(`${window.gaSupabase.url}/functions/v1/create-user`,{
+                method:'POST',
                 headers:{
                     apikey:window.gaSupabase.anonKey,
-                    Authorization:`Bearer ${session.access_token}`
+                    Authorization:`Bearer ${session.access_token}`,
+                    'Content-Type':'application/json'
                 },
-                body:{
+                body:JSON.stringify({
                     username,
                     full_name:username,
                     password,
                     role:values.role.value,
                     partner_code:values.partner_code.disabled ? '' : values.partner_code.value.trim().toUpperCase()
-                }
+                })
             });
-            if (error || data?.ok !== true) {
-                const errorBody = error?.context instanceof Response
-                    ? await error.context.clone().json().catch(() => null)
-                    : null;
-                el('addUserError').textContent = errorBody?.message || data?.message || error?.message || 'No se pudo agregar el usuario. Intenta de nuevo.';
+            const data = await response.json().catch(() => null);
+            if (!response.ok || data?.ok !== true) {
+                el('addUserError').textContent = data?.message || `No se pudo agregar el usuario (HTTP ${response.status}). Intenta de nuevo.`;
                 return;
             }
             addDialog.close();
