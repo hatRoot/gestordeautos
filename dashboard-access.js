@@ -269,8 +269,8 @@
         message(users, 'Cargando usuarios…');
         try {
             const { data, error } = await client.from('profiles')
-                .select('user_id, full_name, email, role, status, partner_id, created_at, updated_at, partners(name,code)')
-                .order('email', { ascending: true });
+                .select('user_id, full_name, role, partner_id, partners(name,code)')
+                .order('full_name', { ascending: true });
             if (error) throw error;
             window.renderUserList(data || []);
         } catch {

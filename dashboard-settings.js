@@ -55,12 +55,12 @@
         const identity = document.createElement('span');
         identity.className = 'user-identity';
         const name = document.createElement('b');
-        name.textContent = options.protected ? 'root' : user.full_name || user.email || 'Usuario';
+        name.textContent = options.protected ? 'root' : user.full_name || 'Usuario';
         const role = document.createElement('small');
         role.textContent = options.protected ? 'Superusuario' :
             options.mode === 'local' && user.role === 'owner' ? 'Usuario administrador' : cleanRole(user.role);
         identity.append(name,role);
-        row.dataset.searchText = [name.textContent,role.textContent,user.email,user.phone].filter(Boolean).join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es-MX');
+        row.dataset.searchText = [name.textContent,role.textContent].filter(Boolean).join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es-MX');
         const info = document.createElement('button');
         info.type = 'button';
         info.className = 'user-info';
@@ -77,7 +77,7 @@
         list.append(userRow(root || {full_name:'root',role:'owner'}, {protected:true, localRoot:mode === 'local'}));
         const others = mode === 'local' ? [...users] : users.filter(user => user !== root);
         others.sort((a,b) => (a.role === 'admin' ? -1 : 0) - (b.role === 'admin' ? -1 : 0) ||
-            String(a.full_name || a.email).localeCompare(String(b.full_name || b.email),'es'));
+            String(a.full_name || 'Usuario').localeCompare(String(b.full_name || 'Usuario'),'es'));
         for (const user of others) list.append(userRow(user,{mode}));
         filterUsers();
     }
@@ -115,24 +115,14 @@
         el('usersPane').hidden = true;
         el('userDetailPane').hidden = false;
         el('userRoleSection').hidden = protectedRoot;
-        el('userDetailTitle').textContent = protectedRoot ? 'root' : user.full_name || user.email || 'Usuario';
+        el('userDetailTitle').textContent = protectedRoot ? 'root' : user.full_name || 'Usuario';
         const attributes = el('userAttributes');
         attributes.replaceChildren();
         addAttribute('Nombre',protectedRoot ? 'root' : user.full_name);
-        if (!options.localRoot) {
-            if (protectedRoot) addAttribute('Nombre de perfil',user.full_name);
-            addAttribute('Correo',user.email);
+        if (!protectedRoot && !options.localRoot) {
             addAttribute('Rol',localOwnerRole ? 'Propietario local' : humanRole(role));
-            if (user.role !== humanRole(role)) addAttribute('Rol del sistema',user.role);
-            addAttribute('Estado',user.enabled === false || user.status === 'suspended' ? 'Suspendido' : user.status === 'active' || user.enabled ? 'Activo' : '—');
             addAttribute('Teléfono',user.phone);
-            addAttribute('Sucursal',user.partner?.name || user.partner_code || user.partner_id);
-            addAttribute('ID',user.id || user.user_id);
-            addAttribute('Creado',user.created_at ? new Date(user.created_at).toLocaleString('es-MX') : '');
-            addAttribute('Actualizado',user.updated_at ? new Date(user.updated_at).toLocaleString('es-MX') : '');
-            addAttribute('Correo confirmado',user.email_confirmed_at ? 'Sí' : user.email_confirmed_at === null ? 'No' : '');
-            addAttribute('Teléfono confirmado',user.phone_confirmed_at ? 'Sí' : user.phone_confirmed_at === null ? 'No' : '');
-            addAttribute('Último acceso',user.last_sign_in_at ? new Date(user.last_sign_in_at).toLocaleString('es-MX') : '');
+            addAttribute('Sucursal',user.partner?.name || user.partner_code);
         }
         el('userRoleDescription').textContent = descriptions[localOwnerRole ? 'localOwner' : role] || 'Perfil estándar con permisos asignados por el sistema.';
         const items = el('userRoleFeatures');
@@ -149,24 +139,6 @@
         el('userNewPassword').autocomplete = 'new-password';
         el('userPasswordNotice').textContent = '';
         el('userDetailBack').focus();
-        if (options.mode !== 'local' && user.user_id && window.gaSupabase?.client) {
-            const id = user.user_id;
-            window.gaSupabase.client.functions.invoke('admin-user-details',{body:{user_id:id}}).then(({data,error}) => {
-                if (error || data?.ok !== true || selected?.user.user_id !== id) return;
-                selected.user = {...selected.user,...data.user};
-                const extra = data.user;
-                addAttribute('Teléfono',extra.phone);
-                addAttribute('Correo confirmado',extra.email_confirmed_at ? 'Sí' : 'No');
-                addAttribute('Teléfono confirmado',extra.phone_confirmed_at ? 'Sí' : 'No');
-                addAttribute('Cuenta Auth creada',extra.auth_created_at ? new Date(extra.auth_created_at).toLocaleString('es-MX') : '');
-                addAttribute('Último acceso',extra.last_sign_in_at ? new Date(extra.last_sign_in_at).toLocaleString('es-MX') : '');
-                const known = new Set(['user_id','full_name','email','role','status','partner_id','partners','created_at','updated_at','phone','email_confirmed_at','phone_confirmed_at','auth_created_at','last_sign_in_at']);
-                for (const [key,value] of Object.entries(extra)) {
-                    if (known.has(key) || value === null || value === '') continue;
-                    addAttribute(key.replaceAll('_',' '),typeof value === 'object' ? JSON.stringify(value) : value);
-                }
-            }).catch(() => {});
-        }
     }
 
     el('userDetailBack').onclick = () => {

@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { createHandler } from '../supabase/functions/create-user/index.ts';
 
 const valid = {username:'test-user',password:'1234',role:'standard',partner_code:''};
@@ -74,4 +75,16 @@ test('el límite de seis cuentas devuelve un mensaje claro y revierte Auth',asyn
     assert.match(result.message,/máximo de 6 usuarios/);
     assert.equal(calls.at(-1).method,'DELETE');
     assert.equal(calls.at(-1).path,'/auth/v1/admin/users/new');
+});
+
+test('la ficha de usuario no expone metadatos internos ni correo sintético',async () => {
+    const settings = await readFile(new URL('../dashboard-settings.js',import.meta.url),'utf8');
+    const access = await readFile(new URL('../dashboard-access.js',import.meta.url),'utf8');
+    for (const label of ["addAttribute('Correo'", "addAttribute('Rol del sistema'", "addAttribute('Estado'",
+        "addAttribute('ID'", "addAttribute('Creado'", "addAttribute('Actualizado'"]) {
+        assert.equal(settings.includes(label),false,label);
+    }
+    assert.equal(settings.includes('admin-user-details'),false);
+    assert.equal(settings.includes('user.email'),false);
+    assert.match(access,/\.select\('user_id, full_name, role, partner_id, partners\(name,code\)'\)/);
 });
