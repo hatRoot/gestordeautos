@@ -336,9 +336,11 @@
                 el('addUserError').textContent = errorBody?.message || data?.message || error?.message || 'No se pudo agregar el usuario. Intenta de nuevo.';
                 return;
             }
-            await window.loadManagedUsers?.();
             addDialog.close();
             showUserCreatedToast();
+            Promise.resolve().then(() => window.loadManagedUsers?.()).catch(error => {
+                console.error('El usuario se creó, pero no se pudo refrescar la lista.', error);
+            });
         } catch (error) {
             el('addUserError').textContent = error instanceof Error && error.message
                 ? `Falló la solicitud de alta: ${error.message}`
