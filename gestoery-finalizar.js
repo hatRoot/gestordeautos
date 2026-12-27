@@ -205,9 +205,15 @@
         ctx.fillStyle = '#f4f1e7';
         ctx.textAlign = 'left';
         ctx.letterSpacing = '0px';
-        let fontSize = 25;
+        ctx.fillStyle = '#e7e5dd';
+        ctx.textAlign = 'center';
+        ctx.font = '800 15px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.letterSpacing = '3px';
+        ctx.fillText('MEMBRESÍA DE CLIENTE', 600, 246);
+        ctx.textAlign = 'left';
+        let fontSize = 36;
         ctx.font = `700 ${fontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
-        while (fontSize > 16 && ctx.measureText(name).width > 330) {
+        while (fontSize > 23 && ctx.measureText(name).width > 380) {
             fontSize -= 1;
             ctx.font = `700 ${fontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
         }
@@ -216,30 +222,30 @@
         let line = '';
         for (const word of words) {
             const candidate = line ? line + ' ' + word : word;
-            if (line && ctx.measureText(candidate).width > 330 && lines.length < 1) {
+            if (line && ctx.measureText(candidate).width > 380 && lines.length < 1) {
                 lines.push(line);
                 line = word;
             } else line = candidate;
         }
         if (line) lines.push(line);
-        lines.slice(0, 2).forEach((entry, index) => ctx.fillText(entry, 795, 270 + index * (fontSize + 3), 330));
-        const folioY = 270 + Math.min(lines.length, 2) * (fontSize + 14);
-        ctx.font = '700 23px -apple-system, BlinkMacSystemFont, sans-serif';
-        ctx.fillText(el('cardFolio').textContent || '', 795, folioY, 330);
+        lines.slice(0, 2).forEach((entry, index) => ctx.fillText(entry, 755, 306 + index * (fontSize + 8), 380));
+        const folioY = 306 + Math.min(lines.length, 2) * (fontSize + 22);
+        ctx.font = '700 25px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillText(el('cardFolio').textContent || '', 755, folioY, 380);
         ctx.fillStyle = '#dedbd0';
-        ctx.font = '700 14px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.font = '700 18px -apple-system, BlinkMacSystemFont, sans-serif';
         ctx.letterSpacing = '2px';
-        ctx.fillText('CLIENTE DESDE ' + el('cardSince').textContent, 795, folioY + 34, 330);
+        ctx.fillText('CLIENTE DESDE ' + el('cardSince').textContent, 755, folioY + 52, 380);
         ctx.letterSpacing = '0px';
         ctx.imageSmoothingEnabled = false;
         ctx.fillStyle = '#fff';
-        ctx.beginPath(); ctx.roundRect(914, 436, 206, 206, 12); ctx.fill();
-        ctx.drawImage(qr, 922, 444, 190, 190);
+        ctx.beginPath(); ctx.roundRect(870, 492, 204, 204, 12); ctx.fill();
+        ctx.drawImage(qr, 878, 500, 188, 188);
         ctx.fillStyle = '#f0eee7';
         ctx.font = '800 13px -apple-system, BlinkMacSystemFont, sans-serif';
         ctx.letterSpacing = '2px';
         ctx.textAlign = 'center';
-        ctx.fillText('ESCANEAR EN CAJA', 1017, 666);
+        ctx.fillText('ESCANEAR EN CAJA', 972, 720);
         return canvas;
     }
 

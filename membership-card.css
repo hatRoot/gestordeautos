@@ -13,23 +13,37 @@
     box-shadow: 0 19px 48px rgba(0,0,0,.46), inset 0 1px rgba(255,255,255,.3), inset 0 -2px rgba(0,0,0,.4);
     text-shadow: 0 1px 2px rgba(0,0,0,.7);
 }
+.member-card::after {
+    position: absolute;
+    z-index: 1;
+    top: 25.2%;
+    left: 50%;
+    color: #e7e5dd;
+    content: "MEMBRESÍA DE CLIENTE";
+    font: 800 clamp(7px, 1.45vw, 11px)/1 "Avenir Next", Inter, system-ui, sans-serif;
+    letter-spacing: .2em;
+    text-align: center;
+    text-shadow: 0 1px 3px #000;
+    transform: translateX(-50%);
+    white-space: nowrap;
+}
 .card-bottom {
     position: absolute;
     z-index: 1;
-    inset: 29% 5.5% 7% auto;
+    inset: 29% 8.5% 8% auto;
     display: flex;
-    width: 29%;
+    width: 32%;
     min-width: 0;
     flex-direction: column;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 7px;
+    gap: 12px;
 }
 .card-identity {
     display: grid;
     width: 100%;
     min-width: 0;
-    gap: 5px;
+    gap: 11px;
     padding: 0;
     text-align: left;
 }
@@ -43,7 +57,7 @@
     display: -webkit-box;
     overflow: hidden;
     color: #f4f1e7;
-    font: 700 clamp(9px, 1.85vw, 15px)/1.15 "Avenir Next", Inter, system-ui, sans-serif;
+    font: 800 clamp(12px, 2.7vw, 19px)/1.12 "Avenir Next", Inter, system-ui, sans-serif;
     letter-spacing: .025em;
     text-transform: uppercase;
     -webkit-box-orient: vertical;
@@ -51,22 +65,22 @@
 }
 .card-identity strong {
     color: #f4f1e7;
-    font: 700 clamp(9px, 1.65vw, 13px)/1.15 "Avenir Next", Inter, system-ui, sans-serif;
-    letter-spacing: .11em;
+    font: 700 clamp(10px, 2.1vw, 15px)/1.2 "Avenir Next", Inter, system-ui, sans-serif;
+    letter-spacing: .14em;
 }
 .card-since {
     display: flex;
     align-items: baseline;
-    gap: 6px;
+    gap: 10px;
     color: #dedbd0;
-    font: 700 clamp(6px, .95vw, 8px)/1.2 "Avenir Next", Inter, system-ui, sans-serif;
+    font: 700 clamp(7px, 1.15vw, 9px)/1.2 "Avenir Next", Inter, system-ui, sans-serif;
     letter-spacing: .1em;
 }
 .card-since b { color: #f4f1e7; font-size: 1.45em; letter-spacing: .04em; }
 .card-code {
     flex: none;
     align-self: flex-end;
-    width: min(84%, 116px);
+    width: min(72%, 142px);
     text-align: center;
 }
 .card-code small {
@@ -102,15 +116,15 @@
     shape-rendering: crispEdges;
 }
 @media (max-width: 600px) {
-    .card-bottom { inset: 29% 5.5% 7% auto; width: 31%; gap: 5px; }
-    .card-identity { gap: 4px; }
-    .card-code { width: min(84%, 112px); }
+    .card-bottom { inset: 29% 8.5% 8% auto; width: 32%; gap: 9px; }
+    .card-identity { gap: 9px; }
+    .card-code { width: min(72%, 138px); }
 }
 @media (max-width: 370px) {
     .member-card { border-radius: 13px; }
-    .card-bottom { inset: 28% 4.7% 6% auto; width: 32%; gap: 4px; }
-    .card-identity span { font-size: clamp(8px, 2.4vw, 9px); }
-    .card-identity strong { font-size: clamp(8px, 2vw, 9px); }
+    .card-bottom { inset: 28% 7.8% 7% auto; width: 34%; gap: 7px; }
+    .card-identity span { font-size: clamp(10px, 2.8vw, 12px); }
+    .card-identity strong { font-size: clamp(9px, 2.3vw, 11px); }
     .card-code small { font-size: 5px; letter-spacing: .06em; }
 }
 @media (prefers-reduced-motion: reduce) {
