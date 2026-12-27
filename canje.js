@@ -36,6 +36,16 @@
         } catch { return null; }
     }
 
+    function isMembershipCardQr(text) {
+        try {
+            const url = new URL(text);
+            const token = url.searchParams.get('t');
+            return url.origin === location.origin && url.pathname.split('/').pop() === 'ticket.html' &&
+                !url.username && !url.password && url.hash === '' &&
+                url.searchParams.size === 1 && /^[a-z0-9_-]{20,80}$/i.test(token || '');
+        } catch { return false; }
+    }
+
     async function stop() {
         const session = active;
         active = null;
@@ -58,7 +68,7 @@
     }
 
     function ready() {
-        show('info', 'Caja de autolavado', 'Mantén la cámara sobre el pase para leer ambos códigos. Autoriza solo si esta caja confirma el canje.');
+        show('info', 'Caja de autolavado', 'En el celular del cliente, abre su pase y enfoca el QR temporal que aparece en pantalla. La tarjeta impresa solo abre el pase.');
         scan.hidden = false;
     }
 
@@ -86,11 +96,19 @@
         if (active !== session || session.busy) return;
         const match = tokenFromScan(text);
         const second = !!session.challenge;
+        if (!second && isMembershipCardQr(text)) {
+            if (!session.cardHelpShown) {
+                session.cardHelpShown = true;
+                show('info', 'Tarjeta reconocida', 'Este QR abre la membresía. Pídele al cliente abrir el pase en su celular y mostrar el QR temporal para canjear el lavado.');
+            }
+            return;
+        }
         if (second && (!match || match[1] !== 'r' || match[2] === session.first)) return;
         if (!second && match?.[1] !== 't') {
-            return show('warn', 'QR no reconocido', 'Enfoca el primer código del pase de lavado.');
+            return show('warn', 'QR no reconocido', 'Escanea el QR temporal del pase abierto en el celular del cliente. El QR impreso de la tarjeta solo abre la membresía.');
         }
 
+        session.cardHelpShown = false;
         session.busy = true;
         const token = match[2];
         if (!second) {
