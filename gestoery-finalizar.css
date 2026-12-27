@@ -45,6 +45,13 @@ h1 { margin: 12px 0 6px; font-size: clamp(28px, 6vw, 42px); letter-spacing: -.05
 .notice.error { color: #fda4af; }
 .notice:empty { display: none; }
 .prospect-card { margin-top: 22px; padding: 20px; border: 1px solid rgba(255,255,255,.085); border-radius: 18px; background: rgba(2,6,15,.34); }
+.standard-finish .prospect-heading,
+.standard-finish .prospect-card > .details,
+.standard-finish .completion-row { display: none; }
+.standard-finish .prospect-card { padding: 0; border: 0; background: transparent; box-shadow: none; }
+.standard-finish #completionStatus { margin-top: 0; }
+.standard-finish #completionStatus:empty { display: none; }
+.standard-finish #cardResult { margin-top: 14px; padding-top: 0; border: 0; }
 .prospect-heading { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
 .label { color: #8190a5; font-size: 9px; font-weight: 700; letter-spacing: .15em; }
 .prospect-heading h2 { margin: 5px 0 0; font-size: clamp(20px, 4vw, 25px); letter-spacing: -.035em; }

@@ -11,6 +11,7 @@
     let currentCardData = null;
     let busy = false;
     let currentUserId = null;
+    let standardFinishUser = false;
 
     function lock(value) {
         busy = value;
@@ -130,9 +131,9 @@
         el('retryCardUpload').hidden = true;
     }
 
-    async function completeCurrent() {
+    async function completeCurrent(requireConfirmation = true) {
         if (!currentProspect?.can_complete || busy) return;
-        if (!confirm('¿Confirmas que el trámite ' + currentProspect.prefolio + ' terminó y quedó liquidado? Se asignará CL con el mismo número, se emitirá el pase QR y se registrará tu usuario.')) return;
+        if (requireConfirmation && !confirm('¿Confirmas que el trámite ' + currentProspect.prefolio + ' terminó y quedó liquidado? Se asignará CL con el mismo número, se emitirá el pase QR y se registrará tu usuario.')) return;
         lock(true);
         setSwitch(false, true);
         say('completionStatus', 'Cerrando el trámite y generando la tarjeta…');
@@ -384,13 +385,22 @@
                 document.body.replaceChildren('Acceso administrativo requerido.');
                 return;
             }
+            standardFinishUser = profile.role === 'standard';
+            if (standardFinishUser) {
+                document.body.classList.add('standard-finish');
+                el('lookupButton').textContent = 'Finalizar trámite';
+                el('lookupButton').disabled = true;
+                el('folioInput').placeholder = 'Folio PRO';
+                el('pageIntro').textContent = 'Escribe el folio PRO y pulsa Finalizar trámite. Se asignará el folio CL y se generará la tarjeta de membresía con QR.';
+            }
             if (['gestor','standard'].includes(profile.role)) el('recovery').hidden = true;
             client.auth.onAuthStateChange?.((event, sessionNow) => {
                 if (event === 'SIGNED_OUT' || (sessionNow && sessionNow.user.id !== currentUserId)) redirectToSignIn();
             });
-            el('lookupForm').addEventListener('submit', event => {
+            el('lookupForm').addEventListener('submit', async event => {
                 event.preventDefault();
-                findProspect(el('folioInput').value);
+                await findProspect(el('folioInput').value);
+                if (standardFinishUser && currentProspect?.can_complete) await completeCurrent(false);
             });
             el('folioInput').addEventListener('input', event => {
                 const input = event.currentTarget;
@@ -398,7 +408,8 @@
                 currentProspect = currentCardData = null;
                 el('prospectCard').hidden = true;
                 say('lookupStatus', '');
-                if (/^PRO[0-9]{8}$/.test(input.value)) findProspect(input.value);
+                if (standardFinishUser) el('lookupButton').disabled = !/^PRO[0-9]{8}$/.test(input.value);
+                if (!standardFinishUser && /^PRO[0-9]{8}$/.test(input.value)) findProspect(input.value);
             });
             el('completeSwitch').addEventListener('click', completeCurrent);
             el('downloadCard').addEventListener('click', downloadCard);
