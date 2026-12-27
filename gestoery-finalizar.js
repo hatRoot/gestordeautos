@@ -388,10 +388,11 @@
             standardFinishUser = profile.role === 'standard';
             if (standardFinishUser) {
                 document.body.classList.add('standard-finish');
-                el('lookupButton').textContent = 'Finalizar trámite';
+                el('lookupButton').textContent = 'Procesar folio';
                 el('lookupButton').disabled = true;
-                el('folioInput').placeholder = 'Folio PRO';
-                el('pageIntro').textContent = 'Escribe el folio PRO y pulsa Finalizar trámite. Se asignará el folio CL y se generará la tarjeta de membresía con QR.';
+                el('folioInput').placeholder = 'Escribe el folio PRO';
+                el('standardWashActions').hidden = false;
+                el('pageIntro').textContent = 'Escribe el folio PRO y pulsa Procesar folio para convertirlo en cliente y emitir su tarjeta de membresía.';
             }
             if (['gestor','standard'].includes(profile.role)) el('recovery').hidden = true;
             client.auth.onAuthStateChange?.((event, sessionNow) => {

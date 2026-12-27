@@ -56,10 +56,16 @@
         button:disabled { opacity: .55; }
         #logout { background: #eef2ff; color: #1e40af; }
         #branch { font-weight: 600; }
+        .back-link { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; margin: 0 0 14px; padding: 9px 13px; border: 1px solid #cbd5e1; background: #f8fafc; color: #1e40af; font-size: .82rem; }
+        .scan-card > .back-link { width: auto; align-self: flex-start; }
+        .scan-card { display: flex; flex-direction: column; align-items: center; }
+        .scan-card > :not(.back-link) { width: 100%; }
+        .scan-card > .icon-circle { width: 76px; }
     </style>
 </head>
 <body>
     <main id="scanCard" class="scan-card info">
+        <a class="back-link" href="gestoery-finalizar.html">← Volver a Autolavado</a>
         <div class="icon-circle" aria-hidden="true"><i class="fas fa-qrcode"></i></div>
         <p id="branch" hidden></p>
         <div role="status">

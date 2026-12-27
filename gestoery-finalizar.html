@@ -31,6 +31,14 @@
                     maxlength="11" placeholder="PRO17122600" aria-describedby="lookupHint" required>
                 <button type="submit" id="lookupButton">Buscar</button>
             </form>
+            <nav id="standardWashActions" class="standard-wash-actions" aria-label="Acciones de Autolavado" hidden>
+                <span class="standard-action-label">¿Vas a canjear un lavado?</span>
+                <a class="scan-pass-link" href="canje.html">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M7 12h10M8 9h.01M16 15h.01"/><path d="M8 4h8v4H8zM8 16h8v4H8z"/></svg>
+                    Escanear QR del pase de lavado
+                </a>
+                <small>El cliente debe abrir su pase y mostrar el QR temporal en pantalla.</small>
+            </nav>
             <p id="lookupStatus" class="notice" role="status" aria-live="polite"></p>
 
             <article id="prospectCard" class="prospect-card" hidden>
