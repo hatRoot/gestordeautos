@@ -39,6 +39,10 @@
             margin-bottom: 14px;
             text-align: center;
         }
+        .sidebar-user { display: grid; gap: 4px; margin: 5px 3px 0; padding-top: 11px; border-top: 1px solid rgba(255,255,255,.08); text-align: left; }
+        .sidebar-user-name { overflow-wrap: anywhere; color: #f8fafc; font-size: 12px; font-weight: 700; line-height: 1.35; }
+        .sidebar-user-role { display: flex; align-items: center; gap: 7px; color: #aebbd0; font-size: 10px; font-weight: 600; letter-spacing: .02em; }
+        .sidebar-user-role::before { width: 6px; height: 6px; border-radius: 50%; background: #34d399; box-shadow: 0 0 9px rgba(52,211,153,.55); content: ""; }
         .nav-list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
         .nav-item {
             display: flex;
@@ -548,6 +552,10 @@
                         <text x="180" y="120" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="13.5" font-weight="700" font-style="italic" letter-spacing="3.2" fill="#f1f5f9">GESTORÍA VEHICULAR</text>
                         <line x1="294" y1="115" x2="340" y2="115" stroke="#e2e8f0" stroke-width="1.6" stroke-opacity="0.7"/>
                     </svg>
+                    <div class="sidebar-user" aria-label="Usuario actual">
+                        <strong class="sidebar-user-name" id="sidebarUserName">Usuario</strong>
+                        <span class="sidebar-user-role" id="sidebarUserRole">Verificando perfil…</span>
+                    </div>
                 </div>
                 <ul class="nav-list">
                     <li><a href="#" id="navDashboard" class="nav-item active"><span class="nav-left"><i class="fas fa-home"></i> Dashboard</span></a></li>
@@ -2279,6 +2287,12 @@
             }
             window.dashboardReady?.then(() => {
                 const role = window.dashboardProfile?.role;
+                const profile = window.dashboardProfile || {};
+                const userName = document.getElementById('sidebarUserName');
+                const userRole = document.getElementById('sidebarUserRole');
+                const roleNames = {owner:'Superadministrador',admin:'Administrador',standard:'Usuario estándar'};
+                userName.textContent = String(profile.full_name || profile.email?.split('@')[0] || (role === 'owner' ? 'root' : 'Usuario')).trim();
+                userRole.textContent = roleNames[role] || 'Usuario';
                 if (role === 'standard') {
                     [navDash, navCot, navRem, navCfg].forEach(item => { if (item) item.closest('li').hidden = true; });
                 } else if (role === 'admin' && navCfg) {
