@@ -42,7 +42,8 @@
             const queryToken = url.searchParams.get('t');
             const queryFormat = url.searchParams.size === 1 && /^[a-f0-9]{64}$/i.test(queryToken || '') && url.hash === '';
             const hashToken = /^#t=([a-f0-9]{64})$/i.exec(url.hash)?.[1];
-            const cardFormat = url.search === '' && !!hashToken;
+            const allowedCardFields = new Set(['nombre', 'folio', 'alta']);
+            const cardFormat = !!hashToken && [...url.searchParams.keys()].every(key => allowedCardFields.has(key));
             if (url.origin !== location.origin || url.pathname.split('/').pop() !== 'ticket.html' ||
                 url.username || url.password) return null;
             return cardFormat ? hashToken : queryFormat ? queryToken : null;

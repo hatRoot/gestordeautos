@@ -36,7 +36,7 @@
         @media(max-width:520px) { body { padding:16px 10px } article { padding:17px 14px } dl div { grid-template-columns:38% minmax(0,1fr) } }
         @media(prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important;transition-duration:.01ms!important } }
     </style>
-    <link rel="stylesheet" href="membership-card.css?v=1">
+    <link rel="stylesheet" href="membership-card.css?v=2">
     <script defer src="supabase-client.js"></script>
     <script defer src="qrcode.min.js"></script>
     <script defer src="ticket.js"></script>
@@ -45,19 +45,16 @@
     <main>
         <header><img src="assets/images/logo.webp" alt=""> GESTOERY</header>
         <article>
-            <div class="member-card">
-                <div class="card-top">
-                    <div class="card-brand"><span class="brand-mark">G</span><span>GESTOERY<small>MEMBRESÍA DE CLIENTE</small></span></div>
-                    <span class="card-type">CLIENTE</span>
-                </div>
-                <div class="sim-chip" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-                <div class="card-medallion" aria-hidden="true"><span>G</span></div>
-                <div class="card-since"><small>CLIENTE DESDE</small><strong id="memberSince">2026</strong></div>
+            <div class="member-card" role="group" aria-label="Tarjeta de membresía GESTOR DE AUTOS">
                 <div class="card-bottom">
-                    <div class="card-identity"><span id="name">—</span><strong id="folio">—</strong></div>
+                    <div class="card-identity">
+                        <span id="name">—</span>
+                        <strong id="folio">—</strong>
+                        <small class="card-since">CLIENTE DESDE <b id="memberSince">2026</b></small>
+                    </div>
                     <div id="code" class="card-code" hidden>
                         <div id="qr" class="card-qr" role="img" aria-label="Código QR temporal de canje"></div>
-                        <small>MOSTRAR EN CAJA</small>
+                        <small>ESCANEAR EN CAJA</small>
                     </div>
                 </div>
             </div>
