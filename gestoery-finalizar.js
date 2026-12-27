@@ -122,6 +122,23 @@
         passUrl.searchParams.set('folio', data.client_folio || '');
         passUrl.searchParams.set('alta', String(memberSince));
         passUrl.hash = 't=' + data.ticket_token;
+        const phoneDigits = String(data.client_phone || '').replace(/\D/g, '');
+        const whatsappNumber = /^52\d{10}$/.test(phoneDigits) || /^521\d{10}$/.test(phoneDigits)
+            ? phoneDigits : /^\d{10}$/.test(phoneDigits) ? '52' + phoneDigits : '';
+        const whatsappLink = el('sendCardWhatsapp');
+        if (whatsappNumber) {
+            const message = [
+                'Hola ' + (data.client_name || 'cliente') + ', te compartimos tu tarjeta de membresía GESTOR DE AUTOS.',
+                'Folio: ' + (data.client_folio || ''),
+                'Abre tu tarjeta y presenta el QR en caja para tu beneficio:',
+                passUrl.href
+            ].join('\n');
+            whatsappLink.href = 'https://wa.me/' + whatsappNumber + '?text=' + encodeURIComponent(message);
+            whatsappLink.hidden = false;
+        } else {
+            whatsappLink.removeAttribute('href');
+            whatsappLink.hidden = true;
+        }
         el('cardQr').replaceChildren();
         new QRCode(el('cardQr'), {
             text: passUrl.href, width: 300, height: 300,

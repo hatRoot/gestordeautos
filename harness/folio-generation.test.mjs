@@ -34,6 +34,9 @@ test('La membresía carga el arte optimizado y ofrece descarga 4K con confirmaci
     assert.match(page, /rel="preload" as="image"/);
     assert.match(script, /buildCardCanvas\(3840\)/);
     assert.match(script, /image\/jpeg', \.86\)/);
+    assert.match(page, /id="sendCardWhatsapp"/);
+    assert.match(script, /https:\/\/wa\.me\/.*encodeURIComponent\(message\)/);
+    assert.match(script, /data\.client_phone/);
     assert.match(css, /@keyframes switch-confirm/);
     assert.match(css, /@keyframes card-reveal/);
     assert.match(ticketScript, /classList\.add\('art-ready'\)/);

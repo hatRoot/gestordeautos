@@ -8,12 +8,12 @@
     <title>Finalizar trámite | GESTOERY</title>
     <link rel="icon" href="assets/images/favicon.png">
     <link rel="preload" as="image" href="assets/images/membership-spartan-security.jpg">
-    <link rel="stylesheet" href="gestoery-finalizar.css?v=4">
+    <link rel="stylesheet" href="gestoery-finalizar.css?v=5">
     <link rel="stylesheet" href="membership-card.css?v=4">
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script defer src="supabase-client.js"></script>
     <script defer src="qrcode.min.js"></script>
-    <script defer src="gestoery-finalizar.js?v=7"></script>
+    <script defer src="gestoery-finalizar.js?v=8"></script>
 </head>
 <body>
     <main class="shell">
@@ -78,7 +78,10 @@
                     </div>
                     <p id="expiryLine" class="expiry-line"></p>
                     <p class="send-note">El QR cuadrado incluye nombre, folio de cliente y acceso al pase. En caja, al escanearlo se valida y canjea una vez el cupón vigente.</p>
-                    <button id="downloadCard" class="secondary-button" type="button">Descargar tarjeta 4K</button>
+                    <div class="card-actions">
+                        <button id="downloadCard" class="secondary-button" type="button">Descargar tarjeta</button>
+                        <a id="sendCardWhatsapp" class="whatsapp-send" href="#" target="_blank" rel="noopener noreferrer" hidden>Enviar por WhatsApp</a>
+                    </div>
                     <button id="retryCardUpload" class="secondary-button" type="button" hidden>Reintentar envío de tarjeta</button>
                 </div>
             </article>

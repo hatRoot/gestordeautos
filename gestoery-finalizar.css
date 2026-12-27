@@ -129,6 +129,11 @@ h1 { margin: 12px 0 6px; font-size: clamp(28px, 6vw, 42px); letter-spacing: -.05
 .send-note { max-width: 550px; margin: 9px auto 13px; }
 .secondary-button { display: block; min-height: 43px; margin: 0 auto; padding: 0 17px; border: 1px solid rgba(255,255,255,.15); border-radius: 12px; color: #e2e8f0; background: rgba(255,255,255,.06); }
 .secondary-button + .secondary-button { margin-top: 8px; }
+.card-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 12px auto 0; }
+.card-actions .secondary-button, .whatsapp-send { flex: 1 1 170px; min-width: 0; min-height: 44px; margin: 0; padding: 0 12px; border: 1px solid rgba(255,255,255,.16); border-radius: 12px; font-size: 13px; font-weight: 700; }
+.whatsapp-send { display: inline-flex; align-items: center; justify-content: center; color: #052e1c; background: linear-gradient(135deg,#4ade80,#22c55e); border-color: rgba(134,239,172,.55); box-shadow: 0 7px 20px rgba(34,197,94,.2); text-decoration: none; transition: filter .18s ease, transform .18s ease, box-shadow .18s ease; }
+.whatsapp-send:hover { filter: brightness(1.06); transform: translateY(-1px); box-shadow: 0 10px 24px rgba(34,197,94,.28); }
+.whatsapp-send:focus-visible { outline: 2px solid #86efac; outline-offset: 3px; }
 .recovery { display: grid; grid-template-columns: 1fr 1fr; align-items: end; gap: 14px 22px; margin-top: 18px; padding: 22px; }
 .recovery h2 { margin: 7px 0 3px; font-size: 21px; letter-spacing: -.035em; }
 .recovery p { margin: 0; font-size: 12px; }
@@ -162,6 +167,8 @@ footer { padding: 17px 8px 0; text-align: center; font-size: 11px; }
     .details { grid-template-columns: 1fr; }
     .details div { padding: 8px 0; }
     .member-card { min-height: 300px; padding: 18px; border-radius: 19px; }
+    .card-actions { gap: 8px; }
+    .card-actions .secondary-button, .whatsapp-send { flex-basis: 140px; padding-inline: 8px; font-size: 12px; }
     .card-brand { font-size: 13px; }
     .card-code, .card-qr { width: 126px; }
     .card-qr { height: 126px; padding: 7px; }
