@@ -131,15 +131,18 @@
         const password = input.value;
         const min = 4;
         if (Array.from(password).length < min || password.length > 64 || new TextEncoder().encode(password).length > 72) {
+            el('userPasswordNotice').className = '';
             el('userPasswordNotice').textContent = `Usa entre ${min} y 64 caracteres; máximo 72 bytes.`;
             return;
         }
         if (password !== confirmation.value) {
+            el('userPasswordNotice').className = '';
             el('userPasswordNotice').textContent = 'Las contraseñas no coinciden.';
             confirmation.focus();
             return;
         }
         button.disabled = input.disabled = confirmation.disabled = true;
+        el('userPasswordNotice').className = '';
         el('userPasswordNotice').textContent = 'Guardando…';
         try {
             if (selected.options.mode === 'local') {
@@ -159,8 +162,11 @@
                 if (error || data?.ok !== true) throw new Error();
             }
             input.value = confirmation.value = '';
-            el('userPasswordNotice').textContent = 'Contraseña actualizada.';
+            const notice = el('userPasswordNotice');
+            notice.className = 'password-success';
+            notice.innerHTML = '<span class="password-success-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m6.5 12.5 3.7 3.7 7.4-8"/></svg></span><span>Contraseña actualizada</span>';
         } catch {
+            el('userPasswordNotice').className = '';
             el('userPasswordNotice').textContent = 'No se pudo cambiar la contraseña.';
         } finally {
             input.disabled = confirmation.disabled = button.disabled = false;

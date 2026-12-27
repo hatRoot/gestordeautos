@@ -2910,6 +2910,72 @@ body {
     opacity: 0.8;
 }
 
+.user-password #userPasswordNotice.password-success {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 14px 0 0;
+    padding: 12px 16px;
+    border: 1px solid rgba(34, 197, 94, .22);
+    border-radius: 16px;
+    color: #14532d;
+    background: linear-gradient(135deg, #f0fdf4, #dcfce7);
+    box-shadow: 0 8px 24px rgba(22, 163, 74, .12), inset 0 1px 0 rgba(255, 255, 255, .9);
+    font-size: 14px;
+    font-weight: 700;
+    animation: password-success-arrive .42s cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.password-success-mark {
+    display: grid;
+    flex: 0 0 38px;
+    width: 38px;
+    height: 38px;
+    place-items: center;
+    border-radius: 50%;
+    background: linear-gradient(145deg, #34d66b, #19a84b);
+    box-shadow: 0 4px 12px rgba(22, 163, 74, .28), inset 0 1px 1px rgba(255, 255, 255, .48);
+    animation: password-mark-pop .5s cubic-bezier(.18, .89, .32, 1.28) both;
+}
+
+.password-success-mark svg {
+    width: 22px;
+    height: 22px;
+}
+
+.password-success-mark path {
+    stroke: #fff;
+    stroke-width: 2.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 22;
+    stroke-dashoffset: 22;
+    animation: password-check-draw .38s .18s ease-out forwards;
+}
+
+@keyframes password-success-arrive {
+    from { opacity: 0; transform: translateY(5px) scale(.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes password-mark-pop {
+    from { opacity: 0; transform: scale(.55); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes password-check-draw {
+    to { stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .user-password #userPasswordNotice.password-success,
+    .password-success-mark,
+    .password-success-mark path {
+        animation: none;
+    }
+    .password-success-mark path { stroke-dashoffset: 0; }
+}
+
 @media (max-width: 900px) {
     .socios-kpi-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
