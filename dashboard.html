@@ -2285,7 +2285,8 @@
                 }
                 searchBox.querySelector('input').dispatchEvent(new Event('input', {bubbles:true}));
             }
-            window.dashboardReady?.then(() => {
+            window.documentsReady?.then(ready => {
+                if (!ready) return;
                 const role = window.dashboardProfile?.role;
                 const profile = window.dashboardProfile || {};
                 const userName = document.getElementById('sidebarUserName');
