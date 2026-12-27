@@ -39,10 +39,11 @@
     function isMembershipCardQr(text) {
         try {
             const url = new URL(text);
-            const token = url.searchParams.get('t');
+            const queryToken = url.searchParams.get('t');
+            const queryFormat = url.searchParams.size === 1 && /^[a-f0-9]{64}$/i.test(queryToken || '') && url.hash === '';
+            const cardFormat = url.search === '' && /^#t=[a-f0-9]{64}$/i.test(url.hash);
             return url.origin === location.origin && url.pathname.split('/').pop() === 'ticket.html' &&
-                !url.username && !url.password && url.hash === '' &&
-                url.searchParams.size === 1 && /^[a-z0-9_-]{20,80}$/i.test(token || '');
+                !url.username && !url.password && (queryFormat || cardFormat);
         } catch { return false; }
     }
 
