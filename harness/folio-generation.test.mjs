@@ -1,0 +1,18 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+
+const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
+
+test('El folio público empieza en 100 y reserva cada consecutivo de forma única', async()=>{
+    const migration = await read('supabase/migrations/20261226100000_start_wash_prefolios_at_100.sql');
+    assert.match(migration, /FOR n IN 100\.\.999 LOOP/);
+    assert.match(migration, /day_code \|\| lpad\(n::text, 3, '0'\)/);
+    assert.match(migration, /INSERT INTO private\.referral_suffixes \(suffix\) VALUES \(candidate\)\s+ON CONFLICT DO NOTHING/);
+    assert.match(migration, /\^PRO\[0-9\]\{8,9\}\$/);
+});
+
+test('Un envío idéntico nuevo no reutiliza el id de idempotencia de un envío ya confirmado', async()=>{
+    const form = await read('qr-prospecto.js');
+    assert.match(form, /pending = undefined;\s+const message =/);
+});

@@ -137,7 +137,7 @@ BEGIN
             THEN 1 ELSE private.wash_manager_lookup_limits.attempts + 1 END
     RETURNING attempts INTO lookup_attempts;
     IF lookup_attempts > 30 THEN RAISE EXCEPTION 'Demasiadas consultas. Intenta de nuevo en 15 minutos.'; END IF;
-    IF p_prefolio IS NULL OR UPPER(BTRIM(p_prefolio)) !~ '^PRO[0-9]{8}$' THEN
+    IF p_prefolio IS NULL OR UPPER(BTRIM(p_prefolio)) !~ '^PRO[0-9]{8,9}$' THEN
         RAISE EXCEPTION 'Escribe un folio PRO válido';
     END IF;
     SELECT * INTO f FROM public.referral_folios
@@ -219,7 +219,7 @@ DECLARE
     finished_at TIMESTAMPTZ := clock_timestamp();
 BEGIN
     IF NOT private.can_finalize_wash() THEN RAISE EXCEPTION 'Acceso denegado'; END IF;
-    IF p_prefolio IS NULL OR UPPER(BTRIM(p_prefolio)) !~ '^PRO[0-9]{8}$' THEN
+    IF p_prefolio IS NULL OR UPPER(BTRIM(p_prefolio)) !~ '^PRO[0-9]{8,9}$' THEN
         RAISE EXCEPTION 'Escribe un folio PRO válido';
     END IF;
     SELECT * INTO f FROM public.referral_folios
@@ -293,7 +293,7 @@ BEGIN
     IF NOT private.can_finalize_wash() THEN RAISE EXCEPTION 'Acceso denegado'; END IF;
     IF NOT EXISTS (SELECT FROM public.profiles AS profile WHERE profile.user_id = auth.uid()
         AND profile.status = 'active' AND role IN ('owner', 'admin')) THEN RAISE EXCEPTION 'Acceso denegado'; END IF;
-    IF p_prefolio IS NULL OR UPPER(BTRIM(p_prefolio)) !~ '^PRO[0-9]{8}$' THEN
+    IF p_prefolio IS NULL OR UPPER(BTRIM(p_prefolio)) !~ '^PRO[0-9]{8,9}$' THEN
         RAISE EXCEPTION 'Escribe un folio PRO válido';
     END IF;
     SELECT * INTO f FROM public.referral_folios
@@ -351,7 +351,7 @@ DECLARE
     outbox_id UUID;
 BEGIN
     IF NOT private.can_finalize_wash() THEN RAISE EXCEPTION 'Acceso denegado'; END IF;
-    IF p_prefolio IS NULL OR UPPER(BTRIM(p_prefolio)) !~ '^PRO[0-9]{8}$'
+    IF p_prefolio IS NULL OR UPPER(BTRIM(p_prefolio)) !~ '^PRO[0-9]{8,9}$'
        OR p_ticket_token IS NULL OR p_ticket_token !~ '^[0-9a-f]{64}$'
        OR p_object_path IS NULL OR p_object_path !~ ('^' || auth.uid()::TEXT || '/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.png$') THEN
         RAISE EXCEPTION 'Datos de tarjeta inválidos';

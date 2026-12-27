@@ -16,14 +16,14 @@ CREATE SCHEMA IF NOT EXISTS private;
 -- Las reservas sobreviven al borrado del expediente y a nuevas migraciones.
 -- La clave única arbitra altas concurrentes y reserva el par PRO/CL.
 CREATE TABLE IF NOT EXISTS private.referral_suffixes (
-    suffix TEXT PRIMARY KEY CHECK (suffix ~ '^[0-9]{8}$')
+    suffix TEXT PRIMARY KEY CHECK (suffix ~ '^[0-9]{8,9}$')
 );
 REVOKE ALL ON private.referral_suffixes FROM PUBLIC, anon, authenticated, service_role;
 INSERT INTO private.referral_suffixes (suffix)
-SELECT RIGHT(code, 8)
+SELECT SUBSTRING(code FROM 4)
 FROM public.referral_folios AS f
 CROSS JOIN LATERAL (VALUES (f.folio), (f.prefolio)) AS codes(code)
-WHERE code ~ '^(PRO|CL)[0-9]{8}$'
+WHERE code ~ '^(PRO|CL)[0-9]{8,9}$'
 ON CONFLICT DO NOTHING;
 CREATE SEQUENCE IF NOT EXISTS private.client_number MAXVALUE 99999999 NO CYCLE;
 ALTER SEQUENCE private.client_number MAXVALUE 99999999;
@@ -37,17 +37,18 @@ SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
     day_code TEXT;
     candidate TEXT;
+    n INTEGER;
 BEGIN
     IF TG_OP = 'INSERT' THEN
         NEW.folio_historico_fijo := FALSE;
         day_code := to_char(NEW.created_at AT TIME ZONE 'America/Mexico_City', 'DDMMYY');
-        FOR n IN 0..99 LOOP
-            candidate := day_code || lpad(n::text, 2, '0');
+        FOR n IN 100..999 LOOP
+            candidate := day_code || lpad(n::text, 3, '0');
             INSERT INTO private.referral_suffixes (suffix) VALUES (candidate)
             ON CONFLICT DO NOTHING;
             EXIT WHEN FOUND;
-            IF n = 99 THEN
-                RAISE EXCEPTION 'Se agotaron los folios del día % en Ciudad de México (00 a 99)', day_code USING ERRCODE = 'P1001';
+            IF n = 999 THEN
+                RAISE EXCEPTION 'Se agotaron los folios del día % en Ciudad de México (100 a 999)', day_code USING ERRCODE = 'P1001';
             END IF;
         END LOOP;
         NEW.prefolio := 'PRO' || candidate;
@@ -65,14 +66,14 @@ BEGIN
     END IF;
 
     -- Al iniciar el trámite el prospecto ya es cliente. Conserva el mismo
-    -- consecutivo: PRO17122600 pasa a CL17122600; el PRO permanece visible.
+-- consecutivo: PRO171226100 pasa a CL171226100; el PRO permanece visible.
     IF NEW.status IN ('generado', 'no_concretado')
        AND NEW.partner_code = 'AL1' AND NEW.qr_request_id IS NOT NULL
-       AND NEW.prefolio ~ '^PRO[0-9]{8}$' THEN
+       AND NEW.prefolio ~ '^PRO[0-9]{8,9}$' THEN
         NEW.folio := NEW.prefolio;
     ELSIF NEW.status = 'concluido' OR (NEW.status = 'en_proceso'
        AND NEW.partner_code = 'AL1' AND NEW.qr_request_id IS NOT NULL) THEN
-        IF NEW.prefolio ~ '^PRO[0-9]{8}$' THEN
+        IF NEW.prefolio ~ '^PRO[0-9]{8,9}$' THEN
             IF EXISTS (SELECT FROM public.referral_folios
                 WHERE folio = 'CL' || SUBSTRING(NEW.prefolio FROM 4) AND id <> NEW.id) THEN
                 RAISE EXCEPTION 'El folio CL equivalente ya está asignado; revisa el expediente antes de concluir';
@@ -101,7 +102,7 @@ CREATE TRIGGER assign_referral_codes
 -- hubiera convertido al confirmar la transferencia.
 UPDATE public.referral_folios
 SET folio = prefolio
-WHERE prefolio ~ '^PRO[0-9]{8}$' AND status <> 'concluido' AND folio <> prefolio;
+WHERE prefolio ~ '^PRO[0-9]{8,9}$' AND status <> 'concluido' AND folio <> prefolio;
 
 -- La respuesta pública conserva el código inicial incluso después de la conversión.
 CREATE OR REPLACE FUNCTION public.create_qr_prospect(

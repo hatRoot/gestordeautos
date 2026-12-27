@@ -71,6 +71,9 @@
                 else if (result.code === 'P0001') status.textContent = 'No se pudo validar el autolavado. Revisa el código QR.';
                 throw new Error('Prefolio no confirmado');
             }
+            // Un envío nuevo con los mismos datos debe pedir un folio nuevo;
+            // el mismo id solo se conserva para reintentar una respuesta incierta.
+            pending = undefined;
             const message = [
                 '¡Hola, GESTOERY! Soy ' + client + '.',
                 'Quiero cotizar hoy este trámite: ' + service.value + '.',

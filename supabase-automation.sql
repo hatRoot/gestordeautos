@@ -137,7 +137,7 @@ DECLARE
 BEGIN
     IF p_source IS NULL OR p_kind IS NULL OR (p_source,p_kind) NOT IN
        (('meta','whatsapp'),('billing','paid'),('fulfillment','completed'))
-       OR p_reference IS NULL OR p_reference !~ '^PRO[0-9]{8}$'
+       OR p_reference IS NULL OR p_reference !~ '^PRO[0-9]{8,9}$'
        OR NULLIF(trim(p_event_id),'') IS NULL OR length(p_event_id)>512 THEN
         RETURN jsonb_build_object('ok',false,'code','INVALID_EVENT');
     END IF;
@@ -177,7 +177,7 @@ BEGIN
             UPDATE public.referral_folios SET status='concluido', concluded_at=ts,
                 expires_at=ts + make_interval(days=>days)
             WHERE id=f.id RETURNING * INTO f;
-            IF f.folio !~ '^CL[0-9]{8}$' THEN RAISE EXCEPTION 'Falta migración de prefolios'; END IF;
+            IF f.folio !~ '^CL[0-9]{8,9}$' THEN RAISE EXCEPTION 'Falta migración de prefolios'; END IF;
             INSERT INTO public.wash_outbox(folio_id,folio,client_name,phone,token)
             VALUES(f.id,f.folio,f.client_name,'52'||f.client_phone,
                 replace(gen_random_uuid()::text||gen_random_uuid()::text,'-',''));

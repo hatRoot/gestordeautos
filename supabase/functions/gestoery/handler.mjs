@@ -1,6 +1,6 @@
 const encoder = new TextEncoder();
 const response = (status, body = '') => new Response(body, {status});
-const reference = /\bPRO[0-9]{8}\b/gi;
+const reference = /\bPRO[0-9]{8,9}\b/gi;
 const deliveryStates = ['accepted', 'sent', 'delivered', 'read', 'failed'];
 
 async function validSignature(secret, signature, payload) {
@@ -163,7 +163,7 @@ export function createHandler(env, request = fetch) {
             if (meta) return await receiveMeta(data);
             const kind = route === 'billing' ? 'paid' : 'completed';
             if (!/^[A-Za-z0-9_.:-]{1,128}$/.test(data?.id || '') || typeof data.id !== 'string' ||
-                !/^PRO\d{8}$/.test(data.prefolio) || data.kind !== kind) return response(400);
+                !/^PRO\d{8,9}$/.test(data.prefolio) || data.kind !== kind) return response(400);
             const result = await record(route,data.id,data.prefolio,kind);
             return response(result.ok ? 200 : 409, JSON.stringify(result));
         } catch {

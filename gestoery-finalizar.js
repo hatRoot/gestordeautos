@@ -78,10 +78,10 @@
     async function findProspect(raw) {
         if (busy) return;
         const folio = String(raw || '').trim().toUpperCase();
-        if (!/^PRO[0-9]{8}$/.test(folio)) {
+        if (!/^PRO[0-9]{8,9}$/.test(folio)) {
             currentProspect = null;
             el('prospectCard').hidden = true;
-            say('lookupStatus', 'Escribe un folio con formato PRO17122600.', true);
+            say('lookupStatus', 'Escribe un folio con formato PRO261226100.', true);
             return;
         }
         lock(true);
@@ -408,8 +408,8 @@
                 currentProspect = currentCardData = null;
                 el('prospectCard').hidden = true;
                 say('lookupStatus', '');
-                if (standardFinishUser) el('lookupButton').disabled = !/^PRO[0-9]{8}$/.test(input.value);
-                if (!standardFinishUser && /^PRO[0-9]{8}$/.test(input.value)) findProspect(input.value);
+                if (standardFinishUser) el('lookupButton').disabled = !/^PRO[0-9]{8,9}$/.test(input.value);
+                if (!standardFinishUser && /^PRO[0-9]{8,9}$/.test(input.value)) findProspect(input.value);
             });
             el('completeSwitch').addEventListener('click', completeCurrent);
             el('downloadCard').addEventListener('click', downloadCard);

@@ -29,7 +29,7 @@
         if (!['owner', 'admin'].includes(profile.role)) return null;
         const target = new URLSearchParams(location.search).get('redirect') || '';
         if (profile.role === 'owner' && /^dashboard\.html\?admin=1&tab=users(?:&add=1)?$/.test(target)) return target;
-        const match = /^\/?gestoery-finalizar\.html(?:\?folio=(PRO[0-9]{8}))?$/.exec(target);
+        const match = /^\/?gestoery-finalizar\.html(?:\?folio=(PRO[0-9]{8,9}))?$/.exec(target);
         if (match) {
             return 'gestoery-finalizar.html' + (match?.[1] ? '?folio=' + match[1] : '');
         }
