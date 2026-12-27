@@ -16,3 +16,11 @@ test('Un envío idéntico nuevo no reutiliza el id de idempotencia de un envío 
     const form = await read('qr-prospecto.js');
     assert.match(form, /pending = undefined;\s+const message =/);
 });
+
+test('Concretado convierte PRO en CL y cotización/no concluido regresan a PRO', async()=>{
+    const migration = await read('supabase/migrations/20261226120000_promote_concretado_wash_prospects.sql');
+    assert.match(migration, /NEW\.status IN \('contactado', 'en_proceso'\)/);
+    assert.match(migration, /NEW\.folio := 'CL' \|\| SUBSTRING\(NEW\.prefolio FROM 4\)/);
+    assert.match(migration, /NEW\.status IN \('generado', 'no_concretado'\)[\s\S]*?NEW\.folio := NEW\.prefolio/);
+    assert.match(migration, /status = 'contactado'[\s\S]*?folio = prefolio/);
+});

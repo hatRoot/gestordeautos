@@ -58,7 +58,7 @@ BEGIN
         NEW.prefolio := OLD.prefolio;
         NEW.folio := OLD.folio;
         IF OLD.prefolio IS NULL AND OLD.status IN ('generado', 'contactado', 'en_proceso')
-           AND (NEW.status = 'concluido' OR (NEW.status = 'en_proceso'
+           AND (NEW.status = 'concluido' OR (NEW.status IN ('contactado', 'en_proceso')
                AND NEW.partner_code = 'AL1' AND NEW.qr_request_id IS NOT NULL))
            AND NOT OLD.folio_historico_fijo THEN
             NEW.prefolio := OLD.folio;
@@ -71,7 +71,7 @@ BEGIN
        AND NEW.partner_code = 'AL1' AND NEW.qr_request_id IS NOT NULL
        AND NEW.prefolio ~ '^PRO[0-9]{8,9}$' THEN
         NEW.folio := NEW.prefolio;
-    ELSIF NEW.status = 'concluido' OR (NEW.status = 'en_proceso'
+    ELSIF NEW.status = 'concluido' OR (NEW.status IN ('contactado', 'en_proceso')
        AND NEW.partner_code = 'AL1' AND NEW.qr_request_id IS NOT NULL) THEN
         IF NEW.prefolio ~ '^PRO[0-9]{8,9}$' THEN
             IF EXISTS (SELECT FROM public.referral_folios
