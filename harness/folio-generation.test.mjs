@@ -24,3 +24,17 @@ test('Concretado convierte PRO en CL y cotización/no concluido regresan a PRO',
     assert.match(migration, /NEW\.status IN \('generado', 'no_concretado'\)[\s\S]*?NEW\.folio := NEW\.prefolio/);
     assert.match(migration, /status = 'contactado'[\s\S]*?folio = prefolio/);
 });
+
+test('La membresía carga el arte optimizado y ofrece descarga 4K con confirmación animada', async()=>{
+    const {stat} = await import('node:fs/promises');
+    const [page, css, script, ticketScript] = await Promise.all([
+        read('gestoery-finalizar.html'), read('gestoery-finalizar.css'), read('gestoery-finalizar.js'), read('ticket.js')
+    ]);
+    assert.ok((await stat(new URL('../assets/images/membership-spartan-security.jpg', import.meta.url))).size < 300_000);
+    assert.match(page, /rel="preload" as="image"/);
+    assert.match(script, /buildCardCanvas\(3840\)/);
+    assert.match(script, /image\/jpeg', \.86\)/);
+    assert.match(css, /@keyframes switch-confirm/);
+    assert.match(css, /@keyframes card-reveal/);
+    assert.match(ticketScript, /classList\.add\('art-ready'\)/);
+});

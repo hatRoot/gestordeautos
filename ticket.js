@@ -2,6 +2,12 @@
     const token = /^#t=([a-f0-9]{64})$/.exec(location.hash)?.[1];
     const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
     const el = id => document.getElementById(id);
+    const cardArt = document.querySelector('.card-art');
+    if (cardArt) {
+        const revealArt = () => cardArt.closest('.member-card')?.classList.add('art-ready');
+        if (cardArt.complete && cardArt.naturalWidth) revealArt();
+        else cardArt.addEventListener('load', revealArt, {once:true});
+    }
     const formatDate = new Intl.DateTimeFormat('es-MX', {
         timeZone: 'America/Mexico_City', dateStyle: 'medium', timeStyle: 'short'
     });

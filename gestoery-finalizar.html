@@ -7,12 +7,13 @@
     <meta name="referrer" content="no-referrer">
     <title>Finalizar trámite | GESTOERY</title>
     <link rel="icon" href="assets/images/favicon.png">
-    <link rel="stylesheet" href="gestoery-finalizar.css?v=3">
-    <link rel="stylesheet" href="membership-card.css?v=3">
+    <link rel="preload" as="image" href="assets/images/membership-spartan-security.jpg">
+    <link rel="stylesheet" href="gestoery-finalizar.css?v=4">
+    <link rel="stylesheet" href="membership-card.css?v=4">
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script defer src="supabase-client.js"></script>
     <script defer src="qrcode.min.js"></script>
-    <script defer src="gestoery-finalizar.js?v=6"></script>
+    <script defer src="gestoery-finalizar.js?v=7"></script>
 </head>
 <body>
     <main class="shell">
@@ -62,6 +63,7 @@
                 <p id="completionStatus" class="notice" role="status" aria-live="polite"></p>
                 <div id="cardResult" class="card-result" hidden>
                     <div class="member-card" id="memberCard" role="group" aria-label="Tarjeta de membresía GESTOR DE AUTOS">
+                        <img class="card-art" src="assets/images/membership-spartan-security.jpg" alt="" aria-hidden="true" decoding="async" fetchpriority="high">
                         <div class="card-bottom">
                             <div class="card-identity">
                                 <span id="cardName"></span>
@@ -76,7 +78,7 @@
                     </div>
                     <p id="expiryLine" class="expiry-line"></p>
                     <p class="send-note">El QR cuadrado incluye nombre, folio de cliente y acceso al pase. En caja, al escanearlo se valida y canjea una vez el cupón vigente.</p>
-                    <button id="downloadCard" class="secondary-button" type="button">Descargar tarjeta PNG</button>
+                    <button id="downloadCard" class="secondary-button" type="button">Descargar tarjeta 4K</button>
                     <button id="retryCardUpload" class="secondary-button" type="button" hidden>Reintentar envío de tarjeta</button>
                 </div>
             </article>

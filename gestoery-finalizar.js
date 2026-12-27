@@ -26,10 +26,11 @@
         window.scrollTo({top: 0, behavior: reduceMotion ? 'auto' : 'smooth'});
     }
 
-    function say(id, text, error = false) {
+    function say(id, text, error = false, success = false) {
         const target = el(id);
         target.textContent = text || '';
         target.classList.toggle('error', Boolean(error));
+        target.classList.toggle('success', Boolean(success && !error));
     }
 
     function redirectToSignIn() {
@@ -45,6 +46,7 @@
 
     function showProspect(data) {
         currentProspect = data;
+        el('completeSwitch').classList.remove('success');
         el('prospectCard').hidden = false;
         el('prospectName').textContent = data.client_name || 'Cliente sin nombre';
         el('prospectPro').textContent = data.prefolio || '—';
@@ -133,6 +135,9 @@
             ? 'Vigencia hasta ' + byDate.format(new Date(data.expires_at)) + ' · Consulta mecánica y términos en la tarjeta.'
             : 'Consulta vigencia y mecánica en la tarjeta.';
         el('cardResult').hidden = false;
+        el('cardResult').classList.remove('is-revealing');
+        requestAnimationFrame(() => el('cardResult').classList.add('is-revealing'));
+        loadCardArtwork().catch(() => {});
         el('retryCardUpload').hidden = true;
     }
 
@@ -140,6 +145,7 @@
         if (!currentProspect?.can_complete || busy) return;
         if (requireConfirmation && !confirm('¿Confirmas que el trámite ' + currentProspect.prefolio + ' terminó y quedó liquidado? Se asignará CL con el mismo número, se emitirá el pase QR y se registrará tu usuario.')) return;
         lock(true);
+        el('completeSwitch').classList.remove('success');
         setSwitch(false, true);
         say('completionStatus', 'Cerrando el trámite y generando la tarjeta…');
         try {
@@ -152,10 +158,12 @@
             el('cardResult').hidden = true;
             el('retryCardUpload').hidden = true;
             setSwitch(true, true);
+            requestAnimationFrame(() => el('completeSwitch').classList.add('success'));
+            say('completionStatus', '¡Listo! El trámite terminó y ya se generó la tarjeta ' + data.client_folio + '. Preparando el envío…', false, true);
             if (data.ticket_token) {
                 renderCard(data);
                 if (data.card_pending === false) {
-                    say('completionStatus', 'Este trámite ya se había cerrado.');
+                    say('completionStatus', '¡Listo! El trámite ya estaba cerrado y su tarjeta está disponible.', false, true);
                     return;
                 }
                 try {
@@ -163,7 +171,7 @@
                     currentProspect.card_pending = false;
                     currentCardData.card_pending = false;
                     el('retryCardUpload').hidden = true;
-                    say('completionStatus', 'Listo: ' + data.prefolio + ' ahora es ' + data.client_folio + '. La tarjeta PNG y la felicitación quedaron en la cola de WhatsApp GESTOERY.');
+                    say('completionStatus', 'La tarjeta de membresía quedó en la cola de WhatsApp GESTOERY.', false, true);
                 } catch {
                     el('retryCardUpload').hidden = false;
                     say('completionStatus', 'El trámite ya está cerrado y la tarjeta está lista, pero no se pudo adjuntar. Pulsa «Reintentar envío de tarjeta».', true);
@@ -184,7 +192,11 @@
         if (!cardArtworkPromise) {
             cardArtworkPromise = new Promise((resolve, reject) => {
                 const image = new Image();
-                image.onload = () => resolve(image);
+                image.decoding = 'async';
+                image.onload = () => {
+                    document.querySelectorAll('.member-card').forEach(card => card.classList.add('art-ready'));
+                    resolve(image);
+                };
                 image.onerror = () => reject(new Error('No se pudo cargar el arte de la tarjeta.'));
                 image.src = new URL('assets/images/membership-spartan-security.jpg', location.href).href;
             });
@@ -192,15 +204,17 @@
         return cardArtworkPromise;
     }
 
-    async function buildCardCanvas() {
+    async function buildCardCanvas(outputWidth = 1200) {
         const qr = el('cardQr').querySelector('canvas') || el('cardQr').querySelector('img');
         if (!qr) return;
         const artwork = await loadCardArtwork();
+        const scale = outputWidth / 1200;
         const canvas = document.createElement('canvas');
-        canvas.width = 1200;
-        canvas.height = 765;
+        canvas.width = outputWidth;
+        canvas.height = Math.round(765 * scale);
         const ctx = canvas.getContext('2d');
-        ctx.drawImage(artwork, 0, 0, canvas.width, canvas.height);
+        ctx.scale(scale, scale);
+        ctx.drawImage(artwork, 0, 0, 1200, 765);
         const name = String(el('cardName').textContent || '').trim().toLocaleUpperCase('es-MX');
         ctx.fillStyle = '#f4f1e7';
         ctx.textAlign = 'left';
@@ -250,17 +264,20 @@
     }
 
     async function downloadCard() {
-        const canvas = await buildCardCanvas();
+        const canvas = await buildCardCanvas(3840);
         if (!canvas) return;
+        const blob = await new Promise((resolve, reject) => canvas.toBlob(
+            file => file ? resolve(file) : reject(new Error('No se pudo preparar la descarga.')), 'image/jpeg', .86));
         const link = document.createElement('a');
-        link.download = 'GESTOERY-' + (el('cardFolio').textContent || 'CLIENTE') + '.png';
-        link.href = canvas.toDataURL('image/png');
+        link.download = 'GESTOERY-' + (el('cardFolio').textContent || 'CLIENTE') + '-4K.jpg';
+        link.href = URL.createObjectURL(blob);
         link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 30000);
     }
 
     async function uploadCardImage(data) {
         await new Promise(resolve => requestAnimationFrame(resolve));
-        const canvas = await buildCardCanvas();
+        const canvas = await buildCardCanvas(900);
         if (!canvas || !data?.ticket_token) throw new Error('Tarjeta todavía no disponible.');
         const blob = await new Promise((resolve, reject) => canvas.toBlob(
             file => file ? resolve(file) : reject(new Error('No se pudo generar la imagen.')), 'image/png'));
