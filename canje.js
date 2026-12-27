@@ -36,15 +36,17 @@
         } catch { return null; }
     }
 
-    function isMembershipCardQr(text) {
+    function membershipTokenFromScan(text) {
         try {
             const url = new URL(text);
             const queryToken = url.searchParams.get('t');
             const queryFormat = url.searchParams.size === 1 && /^[a-f0-9]{64}$/i.test(queryToken || '') && url.hash === '';
-            const cardFormat = url.search === '' && /^#t=[a-f0-9]{64}$/i.test(url.hash);
-            return url.origin === location.origin && url.pathname.split('/').pop() === 'ticket.html' &&
-                !url.username && !url.password && (queryFormat || cardFormat);
-        } catch { return false; }
+            const hashToken = /^#t=([a-f0-9]{64})$/i.exec(url.hash)?.[1];
+            const cardFormat = url.search === '' && !!hashToken;
+            if (url.origin !== location.origin || url.pathname.split('/').pop() !== 'ticket.html' ||
+                url.username || url.password) return null;
+            return cardFormat ? hashToken : queryFormat ? queryToken : null;
+        } catch { return null; }
     }
 
     async function stop() {
@@ -69,7 +71,7 @@
     }
 
     function ready() {
-        show('info', 'Caja de autolavado', 'En el celular del cliente, abre su pase y enfoca el QR temporal que aparece en pantalla. La tarjeta impresa solo abre el pase.');
+        show('info', 'Caja de autolavado', 'Escanea el QR de la tarjeta de membresía para registrar el lavado. También puedes usar el QR temporal del pase abierto en el celular del cliente.');
         scan.hidden = false;
     }
 
@@ -97,19 +99,32 @@
         if (active !== session || session.busy) return;
         const match = tokenFromScan(text);
         const second = !!session.challenge;
-        if (!second && isMembershipCardQr(text)) {
-            if (!session.cardHelpShown) {
-                session.cardHelpShown = true;
-                show('info', 'Tarjeta reconocida', 'Este QR abre la membresía. Pídele al cliente abrir el pase en su celular y mostrar el QR temporal para canjear el lavado.');
+        const membershipToken = !second ? membershipTokenFromScan(text) : null;
+        if (membershipToken) {
+            session.busy = true;
+            show('info', 'Canjeando lavado…', 'Tarjeta reconocida. Validando el pase de un solo uso.');
+            try {
+                const cashier = await window.gaSupabase.getProfile();
+                if (!authorized(cashier) || cashier.user_id !== profile.user_id || cashier.partner_id !== profile.partner_id) {
+                    scan.hidden = true;
+                    return finish(session, 'danger', 'Acceso cambiado', 'Actualiza la página para continuar en la sucursal asignada.');
+                }
+                const {data, error} = await client.rpc('redeem_wash_card', {p_ticket_token: membershipToken});
+                if (active !== session) return;
+                if (error || !data) throw new Error();
+                if (data.ok !== true || data.code !== 'VALID_REDEEMED_CARD') {
+                    return finish(session, 'danger', 'Lavado no autorizado', data.message || 'El pase no es válido o ya fue utilizado.');
+                }
+                return finish(session, 'ok', 'Lavado autorizado', 'Cupón canjeado' + (data.folio ? ' · ' + data.folio : ''));
+            } catch {
+                return finish(session, 'warn', 'Canje sin confirmar', 'Consulta el folio antes de repetir el escaneo.');
             }
-            return;
         }
         if (second && (!match || match[1] !== 'r' || match[2] === session.first)) return;
         if (!second && match?.[1] !== 't') {
-            return show('warn', 'QR no reconocido', 'Escanea el QR temporal del pase abierto en el celular del cliente. El QR impreso de la tarjeta solo abre la membresía.');
+            return show('warn', 'QR no reconocido', 'Enfoca el QR de la tarjeta de membresía o el QR temporal del pase.');
         }
 
-        session.cardHelpShown = false;
         session.busy = true;
         const token = match[2];
         if (!second) {

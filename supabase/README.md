@@ -23,6 +23,12 @@ Desplegar juntos el SQL de automatización, ticket.html, ticket.js, canje.html y
 - Autorizar solo al ver «Lavado autorizado» en la propia caja tras el escaneo actual. Nunca aceptar una captura, un folio, un mensaje o la pantalla de otra persona como autorización. Ante un resultado sin confirmar, consultar el registro antes de dar el servicio. El servidor conserva la fecha y el identificador del cajero.
 - Estas comprobaciones no acreditan proximidad física ni impiden la retransmisión en directo. Proteger el origen web y las cuentas de cajero. El enlace se conserva en la cola hasta que se registra la aceptación del envío. Después solo queda su huella en esa tabla.
 
+## Canje automático desde la tarjeta de membresía
+
+La migración `20261226110000_redeem_wash_from_membership_card.sql` agrega `public.redeem_wash_card(text)`. El escáner reconoce el enlace `ticket.html#t=…` de la tarjeta y canjea el cupón al leerlo, sin exigir que el cliente abra el pase temporal. PostgreSQL vuelve a validar perfil activo, rol autorizado, sucursal AL1 para `standard`, estado concluido, vigencia y que `redeemed_at` aún sea nulo; el bloqueo del folio evita dos canjes simultáneos. El RPC solo es ejecutable por `authenticated`.
+
+El QR impreso es un token estático: quien tenga una copia puede intentar canjearlo antes que la tarjeta original. Se limita a un uso y a la vigencia del pase; mantener restringidas las cuentas de Autolavado y tratar la tarjeta/imagen como un cupón bearer. Los pases con QR temporal siguen usando el protocolo de dos lecturas.
+
 ## Contrato de los adaptadores externos
 
 Cada fuente debe validar el evento con su proveedor, asociar la referencia al PRO correcto y verificar el estado definitivo. Estos endpoints internos no reciben directamente formatos de bancos. No enviar datos bancarios ni credenciales por WhatsApp. Los JSON siguientes usan identificadores de ejemplo.
