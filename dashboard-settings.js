@@ -100,7 +100,7 @@
         const passwordForm = el('userPasswordForm');
         passwordForm.hidden = protectedRoot;
         passwordForm.reset();
-        const passwordMin = options.mode === 'local' ? 4 : 12;
+        const passwordMin = 4;
         el('userNewPassword').minLength = passwordMin;
         el('userConfirmPassword').minLength = passwordMin;
         el('userNewPassword').autocomplete = el('userConfirmPassword').autocomplete = 'new-password';
@@ -129,7 +129,7 @@
         const confirmation = el('userConfirmPassword');
         const button = el('saveUserPassword');
         const password = input.value;
-        const min = selected.options.mode === 'local' ? 4 : 12;
+        const min = 4;
         if (Array.from(password).length < min || password.length > 64 || new TextEncoder().encode(password).length > 72) {
             el('userPasswordNotice').textContent = `Usa entre ${min} y 64 caracteres; máximo 72 bytes.`;
             return;

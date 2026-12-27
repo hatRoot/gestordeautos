@@ -35,7 +35,7 @@ test('Solo el propietario activo puede cambiar la contraseña de otro perfil',as
 test('Rechaza root y contraseñas inválidas',async()=>{
     for (const input of [
         {targetRole:'owner'},
-        {body:{user_id:target,password:'corta'}},
+        {body:{user_id:target,password:'abc'}},
         {body:{user_id:target,password:'á'.repeat(40)}},
         {body:{user_id:actor,password}}
     ]) {
@@ -46,12 +46,13 @@ test('Rechaza root y contraseñas inválidas',async()=>{
 });
 
 test('Actualiza la contraseña por Admin API sin exponerla en respuesta o auditoría',async()=>{
-    const result=await attempt();
+    const shortPassword='abcd';
+    const result=await attempt({body:{user_id:target,password:shortPassword}});
     assert.deepEqual(result.result,{ok:true});
     const update=result.calls.find(call=>call.path==='/auth/v1/admin/users/'+target);
     assert.equal(update.key,'service');
-    assert.deepEqual(update.body,{password});
+    assert.deepEqual(update.body,{password:shortPassword});
     const audit=result.calls.find(call=>call.path==='/rest/v1/audit_logs');
     assert.equal(audit.body.target_id,target);
-    assert.ok(!JSON.stringify(audit.body).includes(password));
+    assert.ok(!JSON.stringify(audit.body).includes(shortPassword));
 });
