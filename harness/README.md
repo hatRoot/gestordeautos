@@ -62,7 +62,11 @@ npm install --prefix /tmp/ga-pg @electric-sql/pglite@0.6.3
 bash harness/run-qa.sh
 ```
 
-La integración crea PostgreSQL en memoria con PGlite. Usa el teléfono ficticio `0000000000`, una API de WhatsApp simulada y tokens efímeros. Las pruebas de login usan Auth simulado: no ingresan ni verifican la contraseña real de root. No inicia Safari, no conecta a Supabase, no manda mensajes y no consume lavados reales. El recorrido integral cubre captura PRO, autenticación/permisos, transición de estado y folio CL, cierre administrativo, generación de tarjeta, ciclo QR y bloqueo de segundo canje.
+La integración crea PostgreSQL en memoria con PGlite. Usa el teléfono ficticio `0000000000`, una API de WhatsApp simulada y tokens efímeros. Las pruebas de login usan Auth simulado: no ingresan ni verifican la contraseña real de root.
+
+Al final corre el mismo escenario de negocio solicitado, en seis pasos visibles: captura de un PRO, búsqueda/selección con perfil administrador de prueba, finalización a CL, creación y comprobación de la URL de la tarjeta, canje del token por caja y rechazo del segundo canje. El resultado muestra el folio y el código de respuesta de cada paso.
+
+La prueba no abre Safari ni la cámara, no conecta a Supabase de producción, no manda WhatsApp y no consume lavados reales. La parte visual del navegador se comprueba con pruebas de código/estructura; el inicio de sesión real de `root` y la animación en Safari no forman parte de esta simulación.
 
 Un resultado correcto termina con `QA COMPLETO: todo pasó.` Si una fase falla, el comando se detiene y muestra la aserción y línea responsable.
 

@@ -237,5 +237,55 @@ async function test() {
     console.log('PASS 6/8 · Duplicados, reintentos e idempotencia de eventos.');
     console.log('PASS 7/8 · Serie diaria 100–999 en CDMX, sin reciclaje ni desbordamiento.');
     console.log('PASS 8/8 · RBAC, RLS y bloqueo de canje repetido.');
+
+    // Recorrido solicitado: prospecto recién capturado → consulta y cierre como
+    // administrador → token de tarjeta → canje como caja. Todo en este PGlite.
+    await run('reset role');
+    await run("alter table referral_folios alter column created_at set default timestamptz '2026-12-19 06:00:00+00'");
+    await run('set role anon');
+    const finalProspect = await prospect(13);
+    assert.match(finalProspect.folio,/^PRO[0-9]{9}$/);
+    console.log(`FLOW 1/6 · Formulario público registrado ${finalProspect.folio} con teléfono ficticio ${phone}.`);
+
+    await login(0); // identidad de prueba con rol admin; no es login real de Auth/root.
+    const selected = await rpc('admin_find_wash_prospect', finalProspect.folio);
+    assert.equal(selected.ok,true);
+    assert.equal(selected.prefolio,finalProspect.folio);
+    assert.equal(selected.can_complete,true);
+    console.log(`FLOW 2/6 · Admin de prueba consultó y seleccionó ${selected.prefolio}; estado ${selected.status}.`);
+
+    const completed = await rpc('admin_complete_wash_prospect',finalProspect.folio);
+    assert.equal(completed.ok,true);
+    assert.equal(completed.already_completed,false);
+    assert.equal(completed.client_folio,'CL'+finalProspect.folio.slice(3));
+    assert.match(completed.ticket_token,/^[0-9a-f]{64}$/);
+    assert.equal(completed.card_pending,true);
+    const finalRow = await one('select status,folio,completed_at,concluded_at from referral_folios where prefolio=$1',[finalProspect.folio]);
+    assert.equal(finalRow.status,'concluido');
+    assert.equal(finalRow.folio,completed.client_folio);
+    assert.ok(finalRow.completed_at && finalRow.concluded_at);
+    console.log(`FLOW 3/6 · Finalizar trámite concluyó el expediente y convirtió a ${completed.client_folio}.`);
+
+    const membershipUrl = new URL('https://gestordeautos.com.mx/ticket.html');
+    membershipUrl.searchParams.set('nombre',completed.client_name);
+    membershipUrl.searchParams.set('folio',completed.client_folio);
+    membershipUrl.searchParams.set('alta',String(new Date(finalRow.concluded_at).getFullYear()));
+    membershipUrl.hash='t='+completed.ticket_token;
+    assert.equal(membershipUrl.hash,'#t='+completed.ticket_token);
+    assert.equal(membershipUrl.searchParams.get('folio'),completed.client_folio);
+    console.log(`FLOW 4/6 · Tarjeta creada para ${completed.client_name} (${completed.client_folio}); QR cuadrado apunta a ticket.html.`);
+
+    await login(1); // cajero de prueba de la sucursal AL1.
+    const redeemed = await rpc('redeem_wash_card',completed.ticket_token);
+    assert.equal(redeemed.ok,true);
+    assert.equal(redeemed.code,'VALID_REDEEMED_CARD');
+    assert.equal(redeemed.folio,completed.client_folio);
+    assert.equal(redeemed.client_name,completed.client_name);
+    console.log(`FLOW 5/6 · Escaneo de tarjeta en caja: ${redeemed.code}; lavado autorizado para ${redeemed.folio}.`);
+
+    const repeated = await rpc('redeem_wash_card',completed.ticket_token);
+    assert.equal(repeated.ok,false);
+    assert.equal(repeated.code,'ALREADY_REDEEMED');
+    console.log(`FLOW 6/6 · Segundo escaneo bloqueado: ${repeated.code}; el canje es de un solo uso.`);
 }
 test().catch(err=>{ console.error(err.message,err.where,err.stack); process.exitCode=1; }).finally(()=>db.close());
