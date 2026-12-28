@@ -53,6 +53,19 @@ El arnés es una **barrera de seguridad automática** que revisa el código del 
 
 ## 🚀 ¿Cómo ejecutarlo?
 
+### QA completo del flujo de Autolavado
+
+Este comando corre las pruebas de Auth, folios, pagos/WhatsApp simulados, tarjeta, QR, seguridad y el arnés del sitio:
+
+```sh
+npm install --prefix /tmp/ga-pg @electric-sql/pglite@0.6.3
+bash harness/run-qa.sh
+```
+
+La integración crea PostgreSQL en memoria con PGlite. Usa el teléfono ficticio `0000000000`, una API de WhatsApp simulada y tokens efímeros. Las pruebas de login usan Auth simulado: no ingresan ni verifican la contraseña real de root. No inicia Safari, no conecta a Supabase, no manda mensajes y no consume lavados reales. El recorrido integral cubre captura PRO, autenticación/permisos, transición de estado y folio CL, cierre administrativo, generación de tarjeta, ciclo QR y bloqueo de segundo canje.
+
+Un resultado correcto termina con `QA COMPLETO: todo pasó.` Si una fase falla, el comando se detiene y muestra la aserción y línea responsable.
+
 ### Automático (cada git push)
 Una vez instalado el hook, **no tienes que hacer nada**. Cada vez que ejecutes:
 ```sh

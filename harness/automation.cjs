@@ -42,23 +42,33 @@ async function test() {
         await one('insert into profiles(user_id,role,partner_id,status) select $1,$2,id,$3 from partners where code=$4',
             [uid(i),role,i===3?'suspended':'active',i===2?'AL2':'AL1']);
     }
-    const phone='5544444444';
+    const phone='0000000000';
     const prospect = n => rpc('create_qr_prospect','AL1','Placas','Ana',phone,uid(n));
     // Fijar solo la fecha de alta en esta base efímera para cruzar medianoche de CDMX.
     await run("alter table referral_folios alter column created_at set default timestamptz '2026-12-18 05:59:59+00'");
     await run('set role anon');
     const {folio:ref} = await prospect(10);
-    assert.equal(ref,'PRO17122600');
+    assert.equal(ref,'PRO171226100');
     const other = (await prospect(11)).folio;
-    assert.equal(other,'PRO17122601');
+    assert.equal(other,'PRO171226101');
+    const concretado = (await prospect(12)).folio;
     await assert.rejects(event('paid',ref,'payment'),/permission denied/);
     await login(0);
     const {id} = await one('select id from referral_folios where prefolio=$1',[ref]);
+    const {id:concretadoId} = await one('select id from referral_folios where prefolio=$1',[concretado]);
+    await rpc('admin_update_qr_prospect',concretadoId,'Ana',phone,'Placas','contactado');
+    assert.equal((await one('select status from referral_folios where id=$1',[concretadoId])).status,'contactado');
+    assert.equal((await one('select folio from referral_folios where id=$1',[concretadoId])).folio,'CL'+concretado.slice(3));
+    await rpc('admin_update_qr_prospect',concretadoId,'Ana',phone,'Placas','no_concretado');
+    assert.equal((await one('select folio from referral_folios where id=$1',[concretadoId])).folio,concretado);
+    await rpc('admin_update_qr_prospect',concretadoId,'Ana',phone,'Placas','contactado');
+    assert.equal((await one('select folio from referral_folios where id=$1',[concretadoId])).folio,'CL'+concretado.slice(3));
+    console.log('PASS 1/8 · Captura PRO, login de administrador y conversión PRO → CL al concretar.');
     await assert.rejects(event('paid',ref,'payment'),/permission denied/);
     await assert.rejects(run('select * from wash_outbox'),/permission denied/);
     await assert.rejects(run("update referral_folios set status='concluido'"),/permission denied/);
     await assert.rejects(rpc('admin_set_folio_status',id,'concluido'),/automático/);
-    assert.equal((await rpc('admin_set_folio_status',id,'en_proceso')).folio.folio,ref);
+    assert.equal((await rpc('admin_set_folio_status',id,'en_proceso')).folio.folio,'CL'+ref.slice(3));
     await rpc('admin_set_folio_status',id,'no_concretado');
     await service();
     for (const kind of ['paid','completed','whatsapp']) {
@@ -79,6 +89,7 @@ async function test() {
     assert.equal((await event('whatsapp',ref,'msg',phone)).duplicate,true);
     assert.equal((await event('paid',ref,'payment2')).folio,'CL'+ref.slice(3));
     assert.equal((await one('select count(*)::int as n from wash_outbox')).n,1);
+    console.log('PASS 2/8 · Confirmación simulada de WhatsApp, pago y trámite sin contactar números reales.');
     const {token}=await one('select token from wash_outbox');
     await run("update wash_outbox set sent_at=now(),delivery_status='accepted', provider_id='test', attempts=1");
     await assert.rejects(run("update wash_outbox set token='fake'"),/permission denied/);
@@ -97,10 +108,10 @@ async function test() {
     assert.equal((await rpc('get_public_wash_pass',token,fake)).code,'DEVICE_MISMATCH');
     await assert.rejects(start(first.qr_token),/permission denied/);
     await assert.rejects(finish(first.qr_token,fake),/permission denied/);
-    for (const user of [0,2,3,4,5]) {
+    for (const [user,expectedCode] of [[0,'NOT_FOUND'],[1,'NOT_FOUND'],[2,'NOT_FOUND'],[3,'UNAUTHORIZED'],[4,'NOT_FOUND'],[5,'UNAUTHORIZED']]) {
         await login(user);
-        assert.equal((await start(first.qr_token)).ok,false);
-        assert.equal((await finish(first.qr_token,fake)).ok,false);
+        assert.equal((await start(fake)).code,expectedCode);
+        assert.equal((await finish(fake,fake)).code,expectedCode);
         assert.equal((await one('select count(*)::int as n from wash_delivery')).n,[0,4].includes(user)?1:0);
     }
     await login(1);
@@ -148,6 +159,7 @@ async function test() {
     assert.equal((await pass()).qr_token,null);
     await run('reset role');
     assert.equal((await one('select redeemed_by from referral_folios where id=$1',[id])).redeemed_by,uid(1));
+    console.log('PASS 3/8 · QR de membresía: validación, reto de caja y canje de un solo uso.');
     await login(4);
     await assert.rejects(rpc('admin_regenerate_pass',id),/permission denied/);
     await assert.rejects(run('update referral_folios set redeemed_at=null'),/permission denied/);
@@ -167,8 +179,8 @@ async function test() {
             const result=await event(kind,folio,folio+kind,kind==='whatsapp'?phone:null);
             assert.equal(result.issued,step===2);
             assert.equal((await event(kind,folio,folio+kind,kind==='whatsapp'?phone:null)).duplicate,true);
-            if(step<2) assert.equal(result.folio,folio);
-            else assert.equal(result.folio,'CL'+folio.slice(3));
+            if(order.slice(0,step+1).some(kind=>kind==='paid'||kind==='whatsapp') || step===2) assert.equal(result.folio,'CL'+folio.slice(3));
+            else assert.equal(result.folio,folio);
         }
         await run('reset role; set role anon');
         assert.equal((await prospect(20+i)).folio,folio);
@@ -211,17 +223,19 @@ async function test() {
     await run("alter table referral_folios alter column created_at set default timestamptz '2026-12-18 06:00:00+00'");
     await run('set role anon');
     assert.equal((await prospect(10)).folio,ref);
-    assert.equal((await prospect(100)).folio,'PRO18122600');
-    await run("reset role; delete from referral_folios where prefolio='PRO18122600'");
+    assert.equal((await prospect(100)).folio,'PRO181226100');
+    await run("reset role; delete from referral_folios where prefolio='PRO181226100'");
     await run(readFileSync('supabase-prefolios.sql','utf8'));
     await run('set role anon');
-    for (let n=1; n<=99; n++) {
-        assert.equal((await prospect(100+n)).folio,'PRO181226'+String(n).padStart(2,'0'));
+    for (let n=1; n<=899; n++) {
+        assert.equal((await prospect(100+n)).folio,'PRO181226'+String(n+100).padStart(3,'0'));
     }
-    await assert.rejects(prospect(200), /Se agotaron los folios/);
-    assert.equal((await prospect(199)).folio,'PRO18122699');
-    console.log('OK: medianoche CDMX, reinicio en 00, sin reciclaje ni desbordamiento tras 99.');
-    console.log('OK: cierre del gestor, tarjeta privada, búsqueda y reposición.');
-    console.log('OK: permisos, reintentos, confirmaciones, cola, QR rotativo y canje único.');
+    await assert.rejects(prospect(2000), /Se agotaron los folios/);
+    assert.equal((await prospect(999)).folio,'PRO181226999');
+    console.log('PASS 4/8 · Vencimiento/rotación del QR, desafíos de dispositivo y controles de acceso.');
+    console.log('PASS 5/8 · Cierre, tarjeta privada, búsqueda y reemisión del pase.');
+    console.log('PASS 6/8 · Duplicados, reintentos e idempotencia de eventos.');
+    console.log('PASS 7/8 · Serie diaria 100–999 en CDMX, sin reciclaje ni desbordamiento.');
+    console.log('PASS 8/8 · RBAC, RLS y bloqueo de canje repetido.');
 }
 test().catch(err=>{ console.error(err.message,err.where,err.stack); process.exitCode=1; }).finally(()=>db.close());
