@@ -558,11 +558,11 @@
                     </div>
                 </div>
                 <ul class="nav-list">
-                    <li><a href="#" id="navDashboard" class="nav-item active"><span class="nav-left"><i class="fas fa-home"></i> Dashboard</span></a></li>
-                    <li><a href="#" id="navCotizador" class="nav-item"><span class="nav-left"><i class="fas fa-calculator"></i> Cotizador Vehicular</span></a></li>
-                    <li><a href="#" id="navRemisiones" class="nav-item"><span class="nav-left"><i class="fas fa-receipt"></i> Notas de Remisión</span></a></li>
-                    <li><a href="#" id="navAutoLavado" class="nav-item"><span class="nav-left"><i class="fas fa-car"></i> Auto Lavado</span></a></li>
-                    <li><a href="#" id="navConfig" class="nav-item"><span class="nav-left"><i class="fas fa-cog"></i> Configuración</span></a></li>
+                    <li><a href="#" id="navDashboard" data-dashboard-module="dashboard" class="nav-item active"><span class="nav-left"><i class="fas fa-home"></i> Dashboard</span></a></li>
+                    <li><a href="#" id="navCotizador" data-dashboard-module="cotizador" class="nav-item"><span class="nav-left"><i class="fas fa-calculator"></i> Cotizador Vehicular</span></a></li>
+                    <li><a href="#" id="navRemisiones" data-dashboard-module="remisiones" class="nav-item"><span class="nav-left"><i class="fas fa-receipt"></i> Notas de Remisión</span></a></li>
+                    <li><a href="#" id="navAutoLavado" data-dashboard-module="autolavado" class="nav-item"><span class="nav-left"><i class="fas fa-car"></i> Auto Lavado</span></a></li>
+                    <li><a href="#" id="navConfig" data-dashboard-module="config" class="nav-item"><span class="nav-left"><i class="fas fa-cog"></i> Configuración</span></a></li>
                 </ul>
             </div>
             <button type="button" class="nav-item sidebar-logout" id="navLogout">
@@ -2226,6 +2226,7 @@
             }
         })();
     </script>
+    <script src="dashboard-role-access.js?v=1"></script>
     <script src="dashboard-settings.js?v=27"></script>
     <script>
         (function () {
@@ -2243,8 +2244,9 @@
 
             function switchView(target) {
                 const role = window.dashboardProfile?.role;
-                if (role === 'standard' && target !== 'autolavado') target = 'autolavado';
-                if (role === 'admin' && target === 'config') target = 'dashboard';
+                if (role && !window.canAccessDashboardModule?.(role, target)) {
+                    target = role === 'standard' ? 'autolavado' : 'dashboard';
+                }
                 const wash = target === 'autolavado';
                 document.querySelector('.topbar').hidden = false;
                 document.querySelector('.topbar').classList.toggle('wash-view', wash);
@@ -2294,11 +2296,11 @@
                 const roleNames = {owner:'Superadministrador',admin:'Administrador',standard:'Usuario estándar'};
                 userName.textContent = String(profile.full_name || profile.email?.split('@')[0] || (role === 'owner' ? 'root' : 'Usuario')).trim();
                 userRole.textContent = roleNames[role] || 'Usuario';
-                if (role === 'standard') {
-                    [navDash, navCot, navRem, navCfg].forEach(item => { if (item) item.closest('li').hidden = true; });
-                } else if (role === 'admin' && navCfg) {
-                    navCfg.closest('li').hidden = true;
-                }
+                document.querySelectorAll('[data-dashboard-module]').forEach(item => {
+                    item.closest('li').hidden = !window.canAccessDashboardModule?.(role, item.dataset.dashboardModule);
+                });
+                // La barra completa no amplía la administración de cuentas: Usuarios sigue siendo de root.
+                if (!local && role !== 'owner') document.getElementById('showUsers').hidden = true;
             });
             if (documentsOnly) {
                 if (!localAllowed) return;
@@ -2374,7 +2376,7 @@
                 privateQueueCell.colSpan = 7;
                 privateQueueCell.textContent = 'Cargando prospectos…';
                 const role = window.dashboardProfile?.role;
-                switchView(publicAutoLavado || role === 'standard' ? 'autolavado' : window.settingsStartView);
+                switchView(publicAutoLavado || role === 'standard' ? 'autolavado' : 'dashboard');
                 if (publicAutoLavado) renderPublicProspects();
                 document.documentElement.classList.add('access-ready');
             }
