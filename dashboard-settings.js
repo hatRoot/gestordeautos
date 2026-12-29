@@ -189,7 +189,10 @@
                 const {data,error} = await window.gaSupabase.client.functions.invoke('admin-set-user-password',{
                     body:{user_id:selected.user.user_id,password}
                 });
-                if (error || data?.ok !== true) throw new Error();
+                if (error || data?.ok !== true) {
+                    const status = error?.context?.status || error?.status || '';
+                    throw new Error(status ? `HTTP ${status}` : (error?.message || 'Error en servidor'));
+                }
                 auditWarning = data.audit_warning === true;
             }
             input.value = confirmation.value = '';
@@ -198,9 +201,10 @@
             const message = auditWarning ? 'Contraseña actualizada; no se pudo confirmar su registro en bitácora' : 'Contraseña actualizada';
             notice.innerHTML = '<span class="password-success-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m6.5 12.5 3.7 3.7 7.4-8"/></svg></span><span></span>';
             notice.querySelector('span:last-child').textContent = message;
-        } catch {
+        } catch (err) {
             el('userPasswordNotice').className = '';
-            el('userPasswordNotice').textContent = 'No se pudo cambiar la contraseña.';
+            const detail = err?.message ? ` (${err.message})` : '';
+            el('userPasswordNotice').textContent = `No se pudo cambiar la contraseña${detail}.`;
         } finally {
             input.disabled = confirmation.disabled = button.disabled = false;
         }
