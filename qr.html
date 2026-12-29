@@ -555,11 +555,12 @@
     </div>
     <section id="intro" class="qr-screen" aria-label="Bienvenida a GESTOERY" inert>
         <div class="intro-frame">
-            <video id="introVideo" muted playsinline preload="none" width="720" height="1280"
+            <video id="introVideo" autoplay muted playsinline preload="none" width="720" height="1280"
                    aria-label="Presentación de GESTOERY">
                 <track default kind="captions" srclang="es" label="Español" src="assets/qr-intro.vtt">
             </video>
             <div class="intro-controls">
+                <button type="button" id="playIntro" hidden>Reproducir video</button>
                 <button type="button" id="introSound">Activar sonido</button>
                 <button type="button" id="skipIntro">Saltar</button>
             </div>
@@ -782,10 +783,16 @@
         const intro = document.getElementById('intro');
         const video = document.getElementById('introVideo');
         const sound = document.getElementById('introSound');
+        const playButton = document.getElementById('playIntro');
         const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-        const playIntro = !reducedMotion.matches && !navigator.connection?.saveData;
-        if (playIntro) {
-            // El navegador descarga una sola versión mientras se muestra el logo.
+        const autoPlayIntro = !reducedMotion.matches && !navigator.connection?.saveData;
+        let introSourcesReady = false;
+        let introFinished = false;
+        let playbackTimer;
+        let startupTimer;
+
+        function prepareIntroVideo() {
+            if (introSourcesReady) return;
             video.poster = 'assets/qr-intro.webp';
             video.preload = 'auto';
             video.muted = true;
@@ -800,21 +807,20 @@
                 video.insertBefore(source, video.querySelector('track'));
             }
             video.load();
+            introSourcesReady = true;
         }
+        if (autoPlayIntro) prepareIntroVideo();
+        else video.poster = 'assets/qr-intro.webp';
 
         function startIntro() {
-            if (!playIntro || reducedMotion.matches || video.error) {
-                showScreen(promo);
-                return;
-            }
             showScreen(intro);
             video.textTracks[0].mode = "showing";
-            let finished = false;
-            let timeout;
+            playButton.hidden = autoPlayIntro;
             function finish() {
-                if (finished) return;
-                finished = true;
-                clearTimeout(timeout);
+                if (introFinished) return;
+                introFinished = true;
+                clearTimeout(playbackTimer);
+                clearTimeout(startupTimer);
                 video.pause();
                 showScreen(promo);
                 setTimeout(peekBelowPromo, 550);
@@ -825,10 +831,21 @@
                 }, 450);
             }
             function watchPlayback() {
-                if (!finished) {
-                    clearTimeout(timeout);
-                    timeout = setTimeout(finish, 2500);
-                }
+                if (introFinished || video.paused || video.ended) return;
+                clearTimeout(playbackTimer);
+                playbackTimer = setTimeout(showPlaybackFallback, 5000);
+            }
+            function showPlaybackFallback() {
+                if (introFinished) return;
+                clearTimeout(playbackTimer);
+                clearTimeout(startupTimer);
+                video.pause();
+                playButton.hidden = false;
+                showScreen(intro);
+            }
+            function beginPlayback() {
+                clearTimeout(startupTimer);
+                watchPlayback();
             }
             sound.addEventListener('click', () => {
                 video.muted = !video.muted;
@@ -836,10 +853,20 @@
             });
             document.getElementById('skipIntro').addEventListener('click', finish);
             video.addEventListener('ended', finish);
-            video.addEventListener('error', finish);
+            video.addEventListener('error', showPlaybackFallback);
+            video.addEventListener('playing', beginPlayback);
+            video.addEventListener('waiting', () => clearTimeout(playbackTimer));
             video.addEventListener('timeupdate', watchPlayback);
-            watchPlayback();
-            video.play().catch(finish);
+            playButton.addEventListener('click', () => {
+                if (!introSourcesReady) prepareIntroVideo();
+                playButton.hidden = true;
+                startupTimer = setTimeout(showPlaybackFallback, 15000);
+                video.play().then(beginPlayback).catch(showPlaybackFallback);
+            });
+            if (autoPlayIntro && !video.error) {
+                startupTimer = setTimeout(showPlaybackFallback, 15000);
+                video.play().then(beginPlayback).catch(showPlaybackFallback);
+            }
         }
 
         // El logo permanece en el encabezado. Solo se transforma durante la carga.
