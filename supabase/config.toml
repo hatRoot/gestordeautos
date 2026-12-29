@@ -15,6 +15,10 @@ verify_jwt = true
 [functions.admin-user-details]
 verify_jwt = true
 
+[functions.delete-user]
+# El handler valida la sesión y exige el perfil owner activo.
+verify_jwt = false
+
 [functions.create-user]
 # La función también valida el JWT y el rol owner antes de crear cada cuenta.
 verify_jwt = false

@@ -301,6 +301,8 @@
                 return deny('No se pudo verificar el acceso administrativo.');
             }
             window.dashboardProfile = profile;
+            const auditButton = byId('showAuditLog');
+            if (auditButton) auditButton.hidden = profile.role !== 'owner';
             if (profile.role === 'standard') {
                 const action = byId('deleteSelectedWashLeads');
                 action.hidden = true;

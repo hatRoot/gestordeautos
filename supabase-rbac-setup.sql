@@ -50,11 +50,13 @@ END $$;
 -- 3. Tabla de Auditoría (Quién hizo qué, cuándo y qué modificó)
 CREATE TABLE IF NOT EXISTS public.audit_logs (
     id BIGSERIAL PRIMARY KEY,
-    actor_id UUID REFERENCES auth.users(id),
+    actor_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
     actor_email TEXT,
     action TEXT NOT NULL,
     target_table TEXT,
     target_id TEXT,
+    remote_ip TEXT,
+    user_agent TEXT,
     details JSONB DEFAULT '{}'::jsonb,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );

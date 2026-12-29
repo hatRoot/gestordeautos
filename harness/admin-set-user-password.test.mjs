@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {createHmac} from 'node:crypto';
 import {createHandler} from '../supabase/functions/admin-set-user-password/index.ts';
 
 const actor='11111111-1111-4111-8111-111111111111';
@@ -16,8 +17,8 @@ async function attempt({actorRole='owner',targetRole='admin',authorization=true,
         if(path.endsWith('/profiles?select=user_id,role,status&user_id=eq.'+actor)) {
             return Response.json([{user_id:actor,role:actorRole,status:'active'}]);
         }
-        if(path.endsWith('/profiles?select=user_id,role&user_id=eq.'+target)) {
-            return Response.json([{user_id:target,role:targetRole}]);
+        if(path.endsWith('/profiles?select=user_id,email,role&user_id=eq.'+target)) {
+            return Response.json([{user_id:target,email:'autolavado@accounts.gestor-autos.invalid',role:targetRole}]);
         }
         return Response.json({id:target});
     });
@@ -46,13 +47,16 @@ test('Rechaza root y contraseñas inválidas',async()=>{
 });
 
 test('Actualiza la contraseña por Admin API sin exponerla en respuesta o auditoría',async()=>{
-    const shortPassword='abcd';
+    const shortPassword='1234';
     const result=await attempt({body:{user_id:target,password:shortPassword}});
-    assert.deepEqual(result.result,{ok:true});
+    assert.deepEqual(result.result,{ok:true,audit_warning:false});
     const update=result.calls.find(call=>call.path==='/auth/v1/admin/users/'+target);
     assert.equal(update.key,'service');
-    assert.deepEqual(update.body,{password:shortPassword});
+    const expected=createHmac('sha256','service').update(target+'\0'+shortPassword).digest('hex');
+    assert.deepEqual(update.body,{password:expected});
     const audit=result.calls.find(call=>call.path==='/rest/v1/audit_logs');
     assert.equal(audit.body.target_id,target);
+    assert.equal(audit.body.details.username,'autolavado');
     assert.ok(!JSON.stringify(audit.body).includes(shortPassword));
+    assert.equal(result.calls.some(call=>call.path.includes('/auth/v1/token?grant_type=password')),false);
 });

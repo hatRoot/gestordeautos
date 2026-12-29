@@ -1620,6 +1620,12 @@
                                 </svg>
                                 <span>Finanzas</span>
                             </button>
+                            <button id="showAuditLog" type="button" class="settings-app">
+                                <svg viewBox="0 0 48 40" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">
+                                    <path d="M8 7h32v29H8zM15 14h18M15 21h18M15 28h11" stroke-linecap="round"/>
+                                </svg>
+                                <span>Bitácora</span>
+                            </button>
                         </section>
                     </section>
                     <section id="financesPane" hidden>
@@ -1632,6 +1638,12 @@
                         <h1>Usuarios</h1>
                         <div class="settings-group" id="usersList" role="list" aria-label="Lista de usuarios"></div>
                         <button type="button" id="addUserButton">Agregar usuario</button>
+                    </section>
+                    <section id="auditLogPane" hidden aria-labelledby="auditLogTitle">
+                        <button type="button" id="auditLogBack">‹ Configuración</button>
+                        <h1 id="auditLogTitle">Bitácora de usuarios</h1>
+                        <p>Altas, bajas y cambios de contraseña. La contraseña nunca se guarda en esta bitácora.</p>
+                        <div id="auditLogList" class="audit-log-list" aria-live="polite"></div>
                     </section>
                     <dialog id="addUserDialog" aria-labelledby="addUserHeading">
                         <form id="addUserForm">

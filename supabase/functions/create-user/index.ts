@@ -108,9 +108,13 @@ export function createHandler(env: (key: string) => string | undefined, send = f
                 return fail(500, 'No se pudo guardar el perfil. Se revirtió el alta.');
             }
             try {
+                const forwarded = req.headers.get('x-forwarded-for')?.split(',').map(value => value.trim()).filter(Boolean);
                 const audit = await api('/rest/v1/audit_logs', 'POST', {
                     actor_id:actor.id, actor_email:actor.email, action:'create_user',
-                    target_table:'profiles', target_id:id, details:{role,partner_id}
+                    target_table:'profiles', target_id:id,
+                    remote_ip:req.headers.get('cf-connecting-ip') || forwarded?.at(-1) || null,
+                    user_agent:req.headers.get('user-agent') || null,
+                    details:{username,role,partner_id}
                 }, auth);
                 if (!audit.ok) throw new Error();
             } catch {

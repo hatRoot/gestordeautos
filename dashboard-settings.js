@@ -42,7 +42,36 @@
         info.setAttribute('aria-label','Información de ' + name.textContent);
         info.onclick = () => showDetails(user, options);
         row.append(identity,info);
+        const canDelete = options.mode !== 'local' && !options.protected &&
+            window.dashboardProfile?.role === 'owner' && user.user_id !== window.dashboardProfile?.user_id;
+        if (canDelete) {
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'user-delete';
+            remove.textContent = 'Eliminar';
+            remove.setAttribute('aria-label','Eliminar usuario ' + name.textContent);
+            remove.onclick = () => deleteUser(user, remove);
+            row.append(remove);
+        }
         return row;
+    }
+
+    async function deleteUser(user, button) {
+        const username = user.full_name || 'este usuario';
+        if (!window.confirm(`¿Eliminar la cuenta de ${username}? Se cerrará su acceso y no podrá iniciar sesión.`)) return;
+        button.disabled = true;
+        try {
+            const {data,error} = await window.gaSupabase.client.functions.invoke('delete-user',{
+                body:{user_id:user.user_id}
+            });
+            if (error || data?.ok !== true) throw new Error();
+            await window.loadManagedUsers?.();
+            if (data.audit_warning) window.alert('Usuario eliminado. No se pudo confirmar el registro en la bitácora.');
+            else window.alert('Usuario eliminado y registrado en la bitácora.');
+        } catch {
+            button.disabled = false;
+            window.alert('No se pudo eliminar el usuario. Revisa la conexión y el registro de auditoría.');
+        }
     }
 
     function renderUsers(users, mode = 'server') {
@@ -144,6 +173,7 @@
         button.disabled = input.disabled = confirmation.disabled = true;
         el('userPasswordNotice').className = '';
         el('userPasswordNotice').textContent = 'Guardando…';
+        let auditWarning = false;
         try {
             if (selected.options.mode === 'local') {
                 const rows = readLocal();
@@ -160,11 +190,14 @@
                     body:{user_id:selected.user.user_id,password}
                 });
                 if (error || data?.ok !== true) throw new Error();
+                auditWarning = data.audit_warning === true;
             }
             input.value = confirmation.value = '';
             const notice = el('userPasswordNotice');
             notice.className = 'password-success';
-            notice.innerHTML = '<span class="password-success-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m6.5 12.5 3.7 3.7 7.4-8"/></svg></span><span>Contraseña actualizada</span>';
+            const message = auditWarning ? 'Contraseña actualizada; no se pudo confirmar su registro en bitácora' : 'Contraseña actualizada';
+            notice.innerHTML = '<span class="password-success-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m6.5 12.5 3.7 3.7 7.4-8"/></svg></span><span></span>';
+            notice.querySelector('span:last-child').textContent = message;
         } catch {
             el('userPasswordNotice').className = '';
             el('userPasswordNotice').textContent = 'No se pudo cambiar la contraseña.';
@@ -178,6 +211,7 @@
         el('usersPane').hidden = true;
         el('userDetailPane').hidden = true;
         el('financesPane').hidden = true;
+        if (auditPane) auditPane.hidden = true;
     }
     el('navConfig').addEventListener('click',home);
     el('settingsBack').onclick = () => { home(); el('showUsers').focus(); };
@@ -196,12 +230,68 @@
         el('settingsHome').hidden = true;
         el('financesPane').hidden = true;
         el('userDetailPane').hidden = true;
+        if (auditPane) auditPane.hidden = true;
         el('usersPane').hidden = false;
         if (local) drawLocal();
         else window.loadManagedUsers?.();
         el('addUserButton').hidden = !local && window.dashboardProfile?.role !== 'owner';
         el('settingsBack').focus();
     };
+    const auditButton = el('showAuditLog');
+    const auditPane = el('auditLogPane');
+    if (auditButton) {
+        auditButton.hidden = window.dashboardProfile?.role !== 'owner';
+        auditButton.onclick = async () => {
+            el('settingsHome').hidden = true;
+            el('usersPane').hidden = true;
+            el('userDetailPane').hidden = true;
+            el('financesPane').hidden = true;
+            auditPane.hidden = false;
+            const output = el('auditLogList');
+            output.replaceChildren();
+            const status = document.createElement('p');
+            status.textContent = 'Cargando bitácora…';
+            output.append(status);
+            try {
+                const {data,error} = await window.gaSupabase.client.from('audit_logs')
+                    .select('id,actor_email,action,target_id,details,remote_ip,user_agent,created_at')
+                    .order('created_at',{ascending:false}).limit(200);
+                if (error) throw error;
+                output.replaceChildren();
+                if (!data?.length) {
+                    status.textContent = 'Aún no hay movimientos registrados.';
+                    output.append(status);
+                    return;
+                }
+                for (const entry of data) {
+                    const item = document.createElement('article');
+                    item.className = 'audit-entry';
+                    const title = document.createElement('strong');
+                    const labels = {create_user:'Usuario creado',reset_password:'Contraseña cambiada',
+                        delete_user:'Usuario eliminado',delete_user_requested:'Eliminación solicitada',delete_user_failed:'Eliminación fallida'};
+                    title.textContent = labels[entry.action] || entry.action;
+                    const detail = document.createElement('p');
+                    const targetName = entry.details?.username || entry.target_id || '—';
+                    detail.textContent = `${targetName} · por ${entry.actor_email || 'cuenta eliminada'} · ` +
+                        `${new Date(entry.created_at).toLocaleString('es-MX')}`;
+                    const meta = document.createElement('small');
+                    meta.textContent = `IP: ${entry.remote_ip || 'no disponible'} · ${entry.user_agent || 'dispositivo no identificado'}`;
+                    item.append(title,detail,meta);
+                    output.append(item);
+                }
+            } catch {
+                output.replaceChildren();
+                status.textContent = 'No se pudo leer la bitácora. Verifica que la migración de auditoría esté instalada.';
+                output.append(status);
+            }
+            el('auditLogBack').focus();
+        };
+        el('auditLogBack').onclick = () => {
+            auditPane.hidden = true;
+            el('settingsHome').hidden = false;
+            auditButton.focus();
+        };
+    }
 
     const addDialog = el('addUserDialog');
     const addForm = el('addUserForm');
