@@ -44,8 +44,7 @@ export function createHandler(env:(key:string)=>string|undefined, send=fetch) {
             const id=typeof input?.user_id==='string' ? input.user_id : '';
             const password=input?.password;
             if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id) || id===actor.id ||
-                typeof password!=='string' || password.trim().length<4 || password.length>64 ||
-                new TextEncoder().encode(password).length>72) return reply(false,400);
+                typeof password!=='string' || password.length===0 || password.length>64) return reply(false,400);
 
             const targetResponse=await api('/rest/v1/profiles?select=user_id,email,role&user_id=eq.'+encodeURIComponent(id),service,service);
             if (!targetResponse.ok) return reply(false,503);
