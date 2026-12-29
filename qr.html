@@ -160,6 +160,10 @@
             justify-content: space-between;
         }
         .intro-controls button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
             min-height: 44px;
             min-width: 44px;
             border: 1px solid #ffffff55;
@@ -170,6 +174,7 @@
             padding: 0 4cqw;
             cursor: pointer;
         }
+        .intro-controls button svg { width: 19px; height: 19px; flex: 0 0 auto; }
         /* El cartel y sus controles comparten las coordenadas del original. */
         #promo {
             height: calc(100% - var(--bar));
@@ -561,7 +566,14 @@
             </video>
             <div class="intro-controls">
                 <button type="button" id="playIntro" hidden>Reproducir video</button>
-                <button type="button" id="introSound">Activar sonido</button>
+                <button type="button" id="introSound" aria-label="Activar audio" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 9v6h4l5 4V5L7 9H3"/>
+                        <path class="sound-waves" d="M16 9a5 5 0 0 1 0 6M19 6a9 9 0 0 1 0 12" hidden/>
+                        <path class="sound-muted" d="m16 9 5 6m0-6-5 6"/>
+                    </svg>
+                    <span>Activar audio</span>
+                </button>
                 <button type="button" id="skipIntro">Saltar</button>
             </div>
         </div>
@@ -796,16 +808,10 @@
             video.poster = 'assets/qr-intro.webp';
             video.preload = 'auto';
             video.muted = true;
-            const formats = [
-                ['assets/qr-intro-av1.mp4', 'video/mp4; codecs="av01.0.05M.08, mp4a.40.2"'],
-                ['assets/qr-intro.mp4', 'video/mp4']
-            ];
-            for (const [src, type] of formats) {
-                const source = document.createElement('source');
-                source.src = src;
-                source.type = type;
-                video.insertBefore(source, video.querySelector('track'));
-            }
+            const source = document.createElement('source');
+            source.src = 'assets/qr-intro.mp4';
+            source.type = 'video/mp4';
+            video.insertBefore(source, video.querySelector('track'));
             video.load();
             introSourcesReady = true;
         }
@@ -849,7 +855,12 @@
             }
             sound.addEventListener('click', () => {
                 video.muted = !video.muted;
-                sound.textContent = video.muted ? 'Activar sonido' : 'Silenciar';
+                const label = video.muted ? 'Activar audio' : 'Silenciar audio';
+                sound.setAttribute('aria-label', label);
+                sound.setAttribute('aria-pressed', String(!video.muted));
+                sound.querySelector('span').textContent = label;
+                sound.querySelector('.sound-waves').hidden = video.muted;
+                sound.querySelector('.sound-muted').hidden = !video.muted;
             });
             document.getElementById('skipIntro').addEventListener('click', finish);
             video.addEventListener('ended', finish);
